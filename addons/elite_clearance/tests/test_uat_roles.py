@@ -389,7 +389,7 @@ class TestUatRoles(TransactionCase):
             self.check('action_approve_opening' in self._arch(self.csm), "the CS head sees Approve Opening")
             self.check('action_approve_opening' not in self._arch(self.opsm), "the Ops head does not")
             self.check('action_mark_complete' in self._arch(self.csm), "the CS head sees Close the File")
-            self.check('action_mark_complete' not in self._arch(self.bill), "Billing does not")
+            self.check('action_mark_complete' in self._arch(self.bill), "Billing sees it too (24/10/2026)")
             for user in self.roles.values():
                 self.env['clearance.task'].with_user(user).search([], limit=1)
 
@@ -942,15 +942,15 @@ class TestUatRoles(TransactionCase):
             self.check(sum(second.invoice_line_ids.filtered(lambda l: l.clearance_category == 'debours').mapped('price_subtotal')) == 90000,
                        "for the new cost alone")
 
-        with self.case('UAT-28', "The Head of Customer Service closes the file", 'BILL, CSM'):
+        with self.case('UAT-28', "Billing closes the file once the bill is issued", 'BILL, CSM'):
             file = self._ready()
             inv = self._bill(file, post=False)
-            self.check(file not in self._queue(self.csm, 'file_close').mapped('file_id'), "not in the queue until posted")
+            self.check(file in self._queue(self.bill, 'file_close').mapped('file_id'), "in Billing's close queue once issued")
+            self.check(file in self._queue(self.csm, 'file_close').mapped('file_id'), "and in the CS head's")
+            file.with_user(self.bill).action_mark_complete()
+            self.check(file.state == 'done', "Closed by Billing")
             inv.with_user(self.bill).action_post()
-            self.refused(lambda: file.with_user(self.bill).action_mark_complete(), "Billing has no Close the File")
-            self.check(file in self._queue(self.csm, 'file_close').mapped('file_id'), "the CS head's queue")
-            file.with_user(self.csm).action_mark_complete()
-            self.check(file.state == 'done', "Closed")
+            self.check(inv.state == 'posted' and file.state == 'done', "confirmed on the closed file")
 
         with self.case('UAT-29', "A closed file is closed", 'BILL, OPSM'):
             file = self._ready()

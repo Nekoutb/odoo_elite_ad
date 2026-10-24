@@ -49,7 +49,7 @@ class TestExpensesAndBilling(TransactionCase):
             'name': "Import test", 'code': "T-IMP2", 'commission_rate': 2.0})
         cls.file = env['logistics.file'].create({
             'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW000001",
+            'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': cls.client.id, 'service_type_id': cls.service.id})
@@ -152,9 +152,7 @@ class TestExpensesAndBilling(TransactionCase):
         fee_lines = real.filtered(lambda l: l.account_id == self.fee_account)
         self.assertEqual(sum(oop_lines.mapped('price_unit')), 1000000)
         self.assertEqual(sorted(fee_lines.mapped('price_unit')), [20000, 75000])
-        # complete only after the invoice is posted
-        with self.assertRaises(UserError):
-            self.file.action_mark_complete()
+        # closing waits for the bill to be ISSUED, not posted (24/10/2026)
         inv.action_post()
         # posted invoice credits OOP by the recharge amount
         oop_move_lines = inv.line_ids.filtered(
@@ -202,13 +200,13 @@ class TestExpensesAndBilling(TransactionCase):
                 [('code', '=', 'IM')], limit=1)
         f1 = self.env['logistics.file'].create({
             'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW000001",
+            'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': self.client.id, 'service_type_id': st_im.id})
         f2 = self.env['logistics.file'].create({
             'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW000001",
+            'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': self.client.id, 'service_type_id': st_im.id})

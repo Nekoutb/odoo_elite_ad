@@ -1,6 +1,6 @@
 from odoo import api, fields, models
 
-from .logistics_expense import UNJUSTIFIED_ADVANCE_STATES
+from .logistics_expense import BILL_SIDES, UNJUSTIFIED_ADVANCE_STATES
 from odoo.exceptions import RedirectWarning, UserError, ValidationError
 
 
@@ -161,9 +161,14 @@ class LogisticsFile(models.Model):
              "the nearest whole number and never below 1.")
     package_count = fields.Integer(string="Packages")
     weight_kg = fields.Float(string="Weight (kg)", digits=(16, 3))
-    cargo_value = fields.Monetary(
-        string="Cargo Value", currency_field='currency_id',
-        help="Declared value of the goods.")
+    # A Float with two decimals, NOT a Monetary on the company currency:
+    # a Monetary rounds to its currency on every write, and XAF has no
+    # cents, so 21 894,54 EUR was stored as 21 895 (owner's Teese
+    # invoice, 24/10/2026). The widget reads the cargo currency for the
+    # symbol and the decimals it shows.
+    cargo_value = fields.Float(
+        string="Cargo Value", digits=(16, 2),
+        help="Declared value of the goods, in the cargo value currency.")
     legacy_customs_regime = fields.Char(
         string="Legacy Regime", readonly=True, copy=False,
         help="Whatever Teese recorded as the regime, kept verbatim. New "
@@ -175,13 +180,42 @@ class LogisticsFile(models.Model):
     supplier_name = fields.Char(
         string="Supplier", help="The shipper or supplier, printed on the "
                                 "invoice as Fournisseur.")
+    # "Reference" (owner 24/10/2026): free text keyed by the operator when
+    # the file is opened, printed under Reference on the invoice.
     client_reference = fields.Char(
-        string="Client Reference",
-        help="The client's own reference for this shipment.")
+        string="Reference",
+        help="Free text keyed when the file is opened - the client's own "
+             "reference for this shipment. Printed under Reference on the "
+             "invoice, and demanded before the file is billed.")
     cargo_value_currency_id = fields.Many2one(
         'res.currency', string="Cargo Value Currency",
+        context={'active_test': False},
         help="The currency the declared value is expressed in - often not "
-             "XAF. Empty prints in the company currency.")
+             "XAF. Offered from the cargo currencies Customer Service "
+             "maintains (Configuration -> Cargo Currencies). Empty prints "
+             "in the company currency.")
+    cargo_currency_ids = fields.Many2many(
+        'res.currency', compute='_compute_cargo_currencies',
+        string="Offered Cargo Currencies",
+        help="The company's cargo currencies plus its own: what the Cargo "
+             "Value Currency field offers.")
+    cargo_display_currency_id = fields.Many2one(
+        'res.currency', compute='_compute_cargo_currencies',
+        string="Cargo Value Shown In",
+        help="The cargo value currency, or the company's when none is set: "
+             "what the Cargo Value widget formats with.")
+
+    @api.depends('cargo_value_currency_id', 'company_id',
+                 'company_id.clearance_cargo_currency_ids')
+    def _compute_cargo_currencies(self):
+        for file in self:
+            company = file.company_id or self.env.company
+            file.cargo_currency_ids = (
+                company.sudo().clearance_cargo_currency_ids
+                | company.currency_id
+                | file.cargo_value_currency_id)
+            file.cargo_display_currency_id = (
+                file.cargo_value_currency_id or company.currency_id)
     incoterm_id = fields.Many2one('account.incoterms', string="Incoterm")
     importer_name = fields.Char(
         string="Importer",
@@ -325,16 +359,37 @@ class LogisticsFile(models.Model):
              "Kept across a recharge review.")
     billing_split = fields.Boolean(
         string="Split the bill", readonly=True, copy=False,
-        help="Chosen on the billing screen: the disbursements on one "
-             "invoice (no VAT), the commission and fees on another. Kept "
+        help="Chosen on the billing screen: two invoices, the biller "
+             "deciding which lines go on which (owner 24/10/2026). Kept "
              "across a recharge review so Resume Billing issues what was "
              "asked for.")
+    # The second invoice of a split bill may be addressed to ANOTHER
+    # client (owner 24/10/2026): some of the file's components are billed
+    # to somebody else, as a new invoice in the same series.
+    billing_second_partner_id = fields.Many2one(
+        'res.partner', string="Invoice B Billed To", readonly=True, copy=False,
+        help="The client the second invoice of a split bill is addressed "
+             "to. Empty: the file's own client.")
+    billing_commission_side = fields.Selection(
+        BILL_SIDES, string="Commission On", readonly=True, copy=False,
+        default='services')
+    billing_customs_fee_side = fields.Selection(
+        BILL_SIDES, string="Customs Fee On", readonly=True, copy=False,
+        default='services')
+    billing_file_fee_side = fields.Selection(
+        BILL_SIDES, string="File Fee On", readonly=True, copy=False,
+        default='services')
     commission_amount = fields.Monetary(
         compute='_compute_fee_amounts', store=True, currency_field='currency_id',
         string="Commission (on OOP)")
     customs_fee_amount = fields.Monetary(
         string="Customs Service Fee", currency_field='currency_id', tracking=True,
         help="Keyed by the billing agent from the customs declaration.")
+    unjustified_advance_summary = fields.Text(
+        compute='_compute_unjustified_advance_summary', compute_sudo=True,
+        string="Unjustified Advances",
+        help="One line per settled staff advance still waiting for its "
+             "documents: reference, holder, amount.")
     unjustified_advance_total = fields.Monetary(
         compute='_compute_unjustified_advance_total', store=True,
         currency_field='currency_id', string="Unjustified Staff Advances",
@@ -631,9 +686,11 @@ class LogisticsFile(models.Model):
         variance = (self.recharge_amount - self.oop_total
                     if self.recharge_amount else 0.0)
         # A total at cost with lines off it is still a recharge to approve
-        # (owner 10/10/2026).
+        # (owner 10/10/2026) - unless the lines' differences add up to
+        # ZERO (owner 24/10/2026): an amount moved from one item to
+        # another charges the client exactly what was disbursed.
         target = ('none' if self.currency_id.is_zero(variance)
-                  and not self._recharge_lines_differ() else 'requested')
+                  and not self._recharge_needs_approval() else 'requested')
         if self.recharge_state == target and target == 'none':
             return
         self.with_context(clearance_recharge_sync=True).write({
@@ -665,6 +722,23 @@ class LogisticsFile(models.Model):
     def _recharge_lines_differ(self):
         """Is any disbursement charged at other than its cost?"""
         return bool(self._recharge_lines())
+
+    def _recharge_lines_net(self):
+        """What the line-level differences add up to."""
+        self.ensure_one()
+        return sum(e.recharge_amount - e.amount for e in self._recharge_lines())
+
+    def _recharge_needs_approval(self):
+        """Lines off cost whose differences do NOT cancel out.
+
+        Owner 24/10/2026: when the variances sum to zero - an amount
+        negated on one item and added to another - the client is charged
+        exactly what was disbursed and nobody needs to approve it. Any
+        other difference is still approved line by line (10/10/2026).
+        """
+        self.ensure_one()
+        return (self._recharge_lines_differ()
+                and not self.currency_id.is_zero(self._recharge_lines_net()))
 
     def _recharge_below_cost(self):
         """Does the company absorb a difference anywhere - on the total,
@@ -971,12 +1045,13 @@ class LogisticsFile(models.Model):
                     "A recharge BELOW cost is waiting for approval.")
             if self.has_billable:
                 return self.env._("Billing"), self.env._(
-                    "OK for billing. The invoice has not been raised yet.")
+                    "OK for billing. The invoice has not been issued yet.")
             if not self.invoices_posted:
                 return self.env._("Billing"), self.env._(
-                    "The invoice is raised and waiting to be posted.")
-            return self.env._("Head of Customer Service"), self.env._(
-                "Billed and posted. The file can be closed.")
+                    "The invoice is issued, not yet confirmed. The file "
+                    "can be closed.")
+            return self.env._("Billing"), self.env._(
+                "Billed and confirmed. The file can be closed.")
         return (self.user_id.name or self.env._("Operations"),
                 self.env._("Work in progress."))
 
@@ -1226,6 +1301,36 @@ class LogisticsFile(models.Model):
         for file in self:
             file.company_id._clearance_check_approver('waiver')
 
+    def _unjustified_advances(self):
+        """The settled staff advances still waiting for their documents -
+        what `unjustified_advance_total` adds up."""
+        self.ensure_one()
+        return self.expense_ids.filtered(
+            lambda e: not e.is_legacy and e.payment_mode == 'advance'
+            and e.justification_required
+            and e.state in UNJUSTIFIED_ADVANCE_STATES)
+
+    def _unjustified_advance_lines(self):
+        """One line per unjustified advance: reference, holder, amount
+        (owner 24/10/2026: list them, not just the total)."""
+        self.ensure_one()
+        places = self.currency_id.decimal_places or 0
+        return [
+            "%s - %s - %s %s" % (
+                e.name, e.employee_id.name or "-",
+                "{:,.{p}f}".format(e.amount, p=places).replace(",", " "),
+                self.currency_id.name or "")
+            for e in self._unjustified_advances()]
+
+    @api.depends('expense_ids.state', 'expense_ids.amount',
+                 'expense_ids.payment_mode', 'expense_ids.employee_id',
+                 'expense_ids.justification_required')
+    def _compute_unjustified_advance_summary(self):
+        for file in self:
+            lines = file._unjustified_advance_lines()
+            file.unjustified_advance_summary = (
+                "\n".join("- %s" % line for line in lines) if lines else False)
+
     def _check_advances_billable(self):
         """Only engaged disbursements are billable.
 
@@ -1239,15 +1344,17 @@ class LogisticsFile(models.Model):
             return
         if self.advance_waiver_state == 'approved':
             return
-        holders = self.expense_ids.filtered(
-            lambda e: e.payment_mode == 'advance' and e.state == 'settled'
-        ).mapped('employee_id.name')
+        # Every advance named, with its holder and its amount (owner
+        # 24/10/2026): the person refused has to know WHICH documents to
+        # chase, not only how much is outstanding.
         raise UserError(self.env._(
-            "%(name)s carries %(amount)s advanced to staff (%(who)s) that is "
-            "still unjustified on 421101. Justify it with the supporting "
-            "documents, or obtain an Head of Service Operations's waiver.",
+            "%(name)s carries %(amount)s advanced to staff that is still "
+            "unjustified on 421101:%(gap)s  - %(lines)s%(gap)sJustify each "
+            "with its supporting documents, or obtain an Head of Service "
+            "Operations's waiver.",
             name=self.name, amount=self.unjustified_advance_total,
-            who=", ".join(sorted(set(holders))) or "-"))
+            gap=chr(10) * 2,
+            lines=(chr(10) + "  - ").join(self._unjustified_advance_lines())))
 
     # =====================================================================
     # Actions
@@ -1270,10 +1377,11 @@ class LogisticsFile(models.Model):
         # 21/10/2026): an incomplete record never stops a file from
         # opening, it stops the invoice - _check_client_billable().
 
-    def _client_missing_details(self):
-        """The client details the invoice prints and the record lacks."""
+    def _client_missing_details(self, partner=None):
+        """The client details the invoice prints and the record lacks -
+        the file's client, or the other client a split bill names."""
         self.ensure_one()
-        partner = self.partner_id.sudo()
+        partner = (partner or self.partner_id).sudo()
         return [label for name, label in self.CLIENT_ESSENTIALS
                 if not partner[name]]
 
@@ -1570,6 +1678,17 @@ class LogisticsFile(models.Model):
         ('goods_description', "Produits (the goods being cleared)"),
         ('cargo_value', "Valeur RVC"),
     ]
+    # Everything the invoice's shipment boxes print, demanded before the
+    # file is BILLED (owner 24/10/2026: "all the information required on
+    # top left of the invoice are mandatory prior to billing"). The three
+    # above are demanded at the opening as well; these are offered on the
+    # billing screen for a file opened without them.
+    BILLING_ESSENTIALS = INVOICE_ESSENTIALS + [
+        ('client_reference', "Reference"),
+        ('supplier_name', "Fournisseur (the supplier)"),
+        ('package_count', "Nombre de colis (packages)"),
+        ('weight_kg', "Poids (weight in kg)"),
+    ]
     # The e-mail address is NOT on this list (owner, 21/10/2026): it is
     # useful, it is not a condition of opening a file or billing it.
     CLIENT_ESSENTIALS = [
@@ -1854,7 +1973,8 @@ class LogisticsFile(models.Model):
              'amount': expense.amount,
              'charged': expense.recharge_amount or expense.amount,
              'unit': expense.unit_label or "Par dossier",
-             'expense_id': expense.id}
+             'expense_id': expense.id,
+             'side': expense.billing_side or 'debours'}
             for expense in self._billable_expenses()
         ]
 
@@ -1874,6 +1994,7 @@ class LogisticsFile(models.Model):
                 'account_id': (
                     self.company_id.clearance_commission_account_id or fee).id,
                 'kind': 'commission',
+                'side': self.billing_commission_side or 'services',
             })
         if self.customs_fee_amount:
             services.append({
@@ -1884,6 +2005,7 @@ class LogisticsFile(models.Model):
                 'account_id': (
                     self.company_id.clearance_service_fee_account_id or fee).id,
                 'kind': 'customs_fee',
+                'side': self.billing_customs_fee_side or 'services',
             })
         if self.file_fee_amount:
             services.append({
@@ -1892,6 +2014,7 @@ class LogisticsFile(models.Model):
                 'account_id': (
                     self.company_id.clearance_file_fee_account_id or fee).id,
                 'kind': 'file_fee',
+                'side': self.billing_file_fee_side or 'services',
             })
         return services
 
@@ -1939,17 +2062,19 @@ class LogisticsFile(models.Model):
                         'clearance_billing_review': True},
         }
 
-    def _check_client_billable(self):
+    def _check_client_billable(self, partner=None):
         """The client block on the invoice cannot be printed blank.
 
         Asked here rather than at file creation: this is the moment the
         detail is genuinely needed, and the billing agent is the person
-        who can obtain it. The billing screen offers the same four fields
-        so they can be filled in without leaving the invoice.
+        who can obtain it. The billing screen shows the same four fields
+        and a button to the customer record. Checked for the file's
+        client and, on a split bill, for the other client an invoice is
+        addressed to (owner 24/10/2026).
         """
         self.ensure_one()
-        partner = self.partner_id
-        missing = self._client_missing_details()
+        partner = partner or self.partner_id
+        missing = self._client_missing_details(partner)
         if missing:
             # A RedirectWarning: the dialog carries a button straight to
             # the customer record (owner, 21/10/2026), so whoever is
@@ -1963,13 +2088,14 @@ class LogisticsFile(models.Model):
                     client=partner.display_name,
                     gap=chr(10) * 2,
                     missing=(chr(10) + "  - ").join(missing)),
-                self._customer_record_action(),
+                self._customer_record_action(partner),
                 self.env._("Open the Customer Record"))
 
-    def _customer_record_action(self):
+    def _customer_record_action(self, partner=None):
         """The customer's own form, as an action."""
         self.ensure_one()
-        partner = self.partner_id.commercial_partner_id or self.partner_id
+        partner = partner or self.partner_id
+        partner = partner.commercial_partner_id or partner
         return {
             'type': 'ir.actions.act_window',
             'name': partner.display_name,
@@ -1984,16 +2110,28 @@ class LogisticsFile(models.Model):
         """The button beside the banner: the customer record."""
         return self._customer_record_action()
 
-    def _check_shipment_billable(self):
-        """The shipment box on the invoice cannot be printed blank either.
+    def _shipment_missing_details(self):
+        """What the invoice's shipment boxes print and this file lacks."""
+        self.ensure_one()
+        missing = [label for name, label in self.BILLING_ESSENTIALS
+                   if not self[name]]
+        if not self.not_containerised and not (
+                self.container_count and self.container_type):
+            missing.append("Nombre et type de TC (containers), or tick "
+                           "Not Containerised")
+        return missing
 
-        Every file opened since the rule exists carries these; one opened
-        before it, or reopened from Teese, may not. The billing screen
-        offers the three fields so they can be completed on the spot.
+    def _check_shipment_billable(self):
+        """The shipment boxes on the invoice cannot be printed blank.
+
+        Every file opened since the rule exists carries most of these; one
+        opened before it, or reopened from Teese, may not. The billing
+        screen offers every field so they can be completed on the spot
+        (owner 24/10/2026: the whole of the top-left block is mandatory
+        before a bill is issued).
         """
         self.ensure_one()
-        missing = [label for name, label in self.INVOICE_ESSENTIALS
-                   if not self[name]]
+        missing = self._shipment_missing_details()
         if missing:
             raise UserError(self.env._(
                 "%(name)s cannot be invoiced until these are on record - "
@@ -2003,7 +2141,8 @@ class LogisticsFile(models.Model):
                 gap=chr(10) * 2,
                 missing=(chr(10) + "  - ").join(missing)))
 
-    def _create_client_invoice(self, debours, services, split=False):
+    def _create_client_invoice(self, debours, services, split=False,
+                               second_partner=None):
         """Build the client invoice from explicit lines - or two of them.
 
         `debours` are recharged AT COST so the out-of-pocket account clears
@@ -2011,10 +2150,15 @@ class LogisticsFile(models.Model):
         further line in its own P&L account. `services` are the fee lines,
         which unlike disbursements keep their default taxes.
 
-        `split` (owner 07/09/2026) issues the disbursements on one invoice
-        and the services on another, each printed as the usual document:
-        the first carries no VAT at all, the second carries it on every
-        line. Returns the invoice, or the pair (disbursements first).
+        `split` (owner 07/09/2026) issues two invoices. Since 24/10/2026
+        the biller decides which lines go on which: every line carries a
+        `side` ('services' = invoice A, the file's invoice_id; 'debours'
+        = invoice B, its debours_invoice_id), the defaults being what the
+        split always did - the disbursements on B, the fees on A. Invoice
+        B may be addressed to ANOTHER client (`second_partner`), as a new
+        invoice in the same series. Each document prints as the usual
+        one, the VAT row and the advance rows following what it carries.
+        Returns the invoice, or the pair (B first).
         """
         self.ensure_one()
         self._check_client_billable()
@@ -2032,25 +2176,32 @@ class LogisticsFile(models.Model):
                 file=self.name,
                 inv=", ".join(move.name or "in draft"
                               for move in self._client_invoices())))
-        # One half of a split bill was cancelled and the other stands: only
-        # the missing half is issued again. The standing one - posted,
-        # perhaps - keeps its number and its lines.
         # What the file was already carrying, so the chatter can say that
         # this is a further bill and not the bill.
         earlier = self._client_invoices().filtered(
             lambda move: move.move_type == 'out_invoice')
+        # One half of a split bill was cancelled and the other stands: only
+        # the missing half is issued again, and everything still unbilled
+        # goes on it. The standing one - posted, perhaps - keeps its number
+        # and its lines.
         standing = self._standing_half()
         reissue = False
         if standing:
             reissue = ('services' if standing.clearance_invoice_kind == 'debours'
                        else 'debours')
             split = True
-            self._check_standing_half(standing, debours, services)
+        if split:
+            second_partner = (second_partner or self.billing_second_partner_id
+                              or self.partner_id)
+            if second_partner != self.partner_id:
+                self._check_client_billable(second_partner)
+        else:
+            second_partner = self.partner_id
         if self.recharge_state in ('requested', 'ops_approved'):
             raise UserError(self.env._(
                 "The recharge adjustment on %s is still awaiting approval.",
                 self.name))
-        if self.recharge_state != 'approved' and self._recharge_lines_differ():
+        if self.recharge_state != 'approved' and self._recharge_needs_approval():
             raise UserError(self.env._(
                 "%s charges at least one disbursement at other than its "
                 "cost and nobody has approved it. Send it for review from "
@@ -2076,157 +2227,167 @@ class LogisticsFile(models.Model):
         analytic = ({str(self.analytic_account_id.id): 100}
                     if self.analytic_account_id else False)
 
-        debours_lines = []
-        service_lines = []
-        if debours:
-            debours_lines.append(fields.Command.create({
-                'display_type': 'line_section',
-                'name': self.env._("Out-of-pocket expenses recharged at cost"),
-            }))
-        for line in debours:
-            debours_lines.append(fields.Command.create({
-                'name': line['name'],
-                'quantity': 1.0,
-                'price_unit': line['amount'],
-                'account_id': oop_account.id,
-                # Disbursements are recharged at cost and carry no tax: they
-                # are the client's own liability paid on their behalf. The
-                # fee lines below deliberately keep the default taxes.
-                'tax_ids': [fields.Command.clear()],
-                'clearance_category': 'debours',
-                # The DIFFERENCE between what this one cost and what the
-                # client is charged for it. The document prints
-                # price_subtotal + this, so correcting the line on a draft
-                # invoice moves the printed figure with it, and the block
-                # still ties to the invoice total. Storing the absolute
-                # charge froze it (found by review, 08/09/2026).
-                'clearance_adjustment': (line.get('charged', line['amount'])
-                                         - line['amount']),
-                'clearance_unit': line.get('unit') or "Par dossier",
-                'clearance_print_name': line.get('print_name') or False,
-                'analytic_distribution': analytic,
-            }))
-
-        # 47xx clears in full whatever the client is charged; the difference
-        # is the company's own gain or loss and lands in its own account.
-        # Read off the lines being billed NOW rather than off the file's
-        # totals: a file may be billed more than once (owner 13/09/2026),
-        # and the second invoice knows nothing of the first one's figures.
-        #
-        # The file-level recharge still decides it when this bill covers
-        # the whole file, because then the two ARE the same figure - and
-        # that is the only figure a bill raised without the billing screen
-        # carries: action_create_invoice reads recharge_amount off the
-        # file, which is what the Operations and General Manager approved.
-        adjustment = sum(line.get('charged', line['amount']) - line['amount']
-                         for line in debours)
-        engaged_now = sum(line['amount'] for line in debours)
-        if (self.currency_id.is_zero(adjustment)
-                and not self.currency_id.compare_amounts(engaged_now,
-                                                         self.oop_total)):
-            adjustment = self._recharge_total() - self.oop_total
-        if not self.currency_id.is_zero(adjustment):
-            if adjustment < 0:
-                variance_account = (
-                    self.company_id.clearance_oop_undercharge_account_id)
-                label = self.env._("Ajustement sur débours")
-                missing = "Disbursement Undercharge"
-            else:
-                variance_account = (
-                    self.company_id.clearance_oop_overcharge_account_id)
-                label = self.env._("Ajustement sur débours")
-                missing = "Disbursement Overcharge"
-            if not variance_account:
-                raise UserError(self.env._(
-                    "Configure the %s account under Clearance → "
-                    "Configuration → Settings before billing an adjusted "
-                    "recharge.", missing))
-            # Accounting only, and neutrally worded. The client is told
-            # what they are charged, never what it cost us and never that
-            # we discounted it: the printed débours lines carry the
-            # charged figures and add up to the same total, so this line
-            # is left off OUR document (owner spec, 08/09/2026) - and its
-            # label is innocuous for the routes we do not control, a
-            # credit note through Odoo's own template above all. The
-            # figures behind it are in the chatter and on the account.
-            debours_lines.append(fields.Command.create({
-                'name': label,
-                'quantity': 1.0,
-                'price_unit': adjustment,
-                'account_id': variance_account.id,
-                'tax_ids': [fields.Command.clear()],
-                'clearance_category': 'adjustment',
-                'analytic_distribution': analytic,
-            }))
-
-        if services:
-            service_lines.append(fields.Command.create({
-                'display_type': 'line_section',
-                'name': self.env._("Service fees"),
-            }))
-        # VAT applies to what the company sells - its commission and its
-        # fees - and never to disbursements, which are the client's own
-        # liability settled on their behalf. The tax is named in Settings
-        # rather than inherited from whichever account a line lands on, so
-        # the invoice does not change meaning when an account does.
-        service_taxes = self.company_id._clearance_service_taxes(self.partner_id)
-        taxable = [line for line in services if not line.get('is_handling')]
-        if (taxable and not service_taxes
-                and not self.partner_id.commercial_partner_id.clearance_vat_exempt):
-            raise UserError(self.env._(
-                "No VAT is configured, so %(client)s would be billed without "
-                "it. Set VAT on Service Fees under Clearance -> "
-                "Configuration -> Settings, or the Default Sales Tax in the "
-                "Accounting settings - or, if this client does not pay VAT, "
-                "tick Exempt from VAT on the customer.",
-                client=self.partner_id.display_name))
-        for line in services:
-            if line.get('is_handling'):
-                # Handling (owner's brief, 20/10/2026): printed with the
-                # services, but not revenue and never incurred - credited
-                # to the customer's own receivable (or the Handling
-                # account), no VAT, and matched against the invoice's
-                # receivable debit when it posts. The ledger label is set
-                # at posting; the client's document keeps this wording.
-                handling_account = self.company_id._clearance_handling_account(
-                    self.partner_id)
-                if not handling_account:
-                    raise UserError(self.env._(
-                        "%s has no receivable account, so the Handling "
-                        "cannot be credited to it. Set one on the customer, "
-                        "or a Handling account under Clearance -> "
-                        "Configuration -> Settings.",
-                        self.partner_id.display_name))
-                service_lines.append(fields.Command.create({
+        def debours_commands(side_debours):
+            """The disbursement block of one document: the lines at cost,
+            and the difference the client is charged as one further
+            line in its own account."""
+            commands = []
+            if side_debours:
+                commands.append(fields.Command.create({
+                    'display_type': 'line_section',
+                    'name': self.env._("Out-of-pocket expenses recharged at cost"),
+                }))
+            for line in side_debours:
+                commands.append(fields.Command.create({
                     'name': line['name'],
                     'quantity': 1.0,
                     'price_unit': line['amount'],
-                    'account_id': handling_account.id,
+                    'account_id': oop_account.id,
+                    # Disbursements are recharged at cost and carry no tax:
+                    # they are the client's own liability paid on their
+                    # behalf. The fee lines deliberately keep the taxes.
                     'tax_ids': [fields.Command.clear()],
-                    # a product line, whatever the account: Odoo would
-                    # otherwise read the receivable and make it a term line
-                    'display_type': 'product',
-                    'is_handling': True,
-                    'clearance_category': 'prestation',
+                    'clearance_category': 'debours',
+                    # The DIFFERENCE between what this one cost and what
+                    # the client is charged. The document prints
+                    # price_subtotal + this, so correcting the line on a
+                    # draft invoice moves the printed figure with it, and
+                    # the block still ties to the invoice total. Storing
+                    # the absolute charge froze it (review, 08/09/2026).
+                    'clearance_adjustment': (line.get('charged', line['amount'])
+                                             - line['amount']),
                     'clearance_unit': line.get('unit') or "Par dossier",
-                    'clearance_service_kind': 'handling',
-                    'clearance_print_name': line['name'],
+                    'clearance_print_name': line.get('print_name') or False,
                     'analytic_distribution': analytic,
                 }))
-                continue
-            service_lines.append(fields.Command.create({
-                'name': line['name'],
-                'quantity': 1.0,
-                'price_unit': line['amount'],
-                'account_id': line.get('account_id') or fee_account.id,
-                'tax_ids': [fields.Command.set(service_taxes.ids)],
-                'clearance_category': 'prestation',
-                'clearance_unit': line.get('unit') or "Par dossier",
-                'clearance_service_kind': line.get('kind') or 'other',
-                'analytic_distribution': analytic,
-            }))
+            # 47xx clears in full whatever the client is charged; the
+            # difference is the company's own gain or loss and lands in
+            # its own account. Read off the lines being billed NOW rather
+            # than off the file's totals: a file may be billed more than
+            # once (owner 13/09/2026), and the second invoice knows
+            # nothing of the first one's figures.
+            #
+            # The file-level recharge still decides it when this document
+            # covers the whole file, because then the two ARE the same
+            # figure - and that is the only figure a bill raised without
+            # the billing screen carries: action_create_invoice reads
+            # recharge_amount off the file, which is what the Operations
+            # and General Manager approved.
+            adjustment = sum(line.get('charged', line['amount']) - line['amount']
+                             for line in side_debours)
+            engaged_now = sum(line['amount'] for line in side_debours)
+            if (self.currency_id.is_zero(adjustment) and side_debours
+                    and not self.currency_id.compare_amounts(engaged_now,
+                                                             self.oop_total)):
+                adjustment = self._recharge_total() - self.oop_total
+            if not self.currency_id.is_zero(adjustment):
+                if adjustment < 0:
+                    variance_account = (
+                        self.company_id.clearance_oop_undercharge_account_id)
+                    missing = "Disbursement Undercharge"
+                else:
+                    variance_account = (
+                        self.company_id.clearance_oop_overcharge_account_id)
+                    missing = "Disbursement Overcharge"
+                if not variance_account:
+                    raise UserError(self.env._(
+                        "Configure the %s account under Clearance → "
+                        "Configuration → Settings before billing an adjusted "
+                        "recharge.", missing))
+                # Accounting only, and neutrally worded. The client is told
+                # what they are charged, never what it cost us and never
+                # that we discounted it: the printed débours lines carry
+                # the charged figures and add up to the same total, so
+                # this line is left off OUR document (owner spec,
+                # 08/09/2026) - and its label is innocuous for the routes
+                # we do not control, a credit note through Odoo's own
+                # template above all.
+                commands.append(fields.Command.create({
+                    'name': self.env._("Ajustement sur débours"),
+                    'quantity': 1.0,
+                    'price_unit': adjustment,
+                    'account_id': variance_account.id,
+                    'tax_ids': [fields.Command.clear()],
+                    'clearance_category': 'adjustment',
+                    'analytic_distribution': analytic,
+                }))
+            return commands
 
-        def new_invoice(lines, kind):
+        def service_commands(side_services, partner):
+            """The service block of one document, with VAT for the
+            client it is addressed to."""
+            commands = []
+            if side_services:
+                commands.append(fields.Command.create({
+                    'display_type': 'line_section',
+                    'name': self.env._("Service fees"),
+                }))
+            # VAT applies to what the company sells - its commission and
+            # its fees - and never to disbursements, which are the
+            # client's own liability settled on their behalf. The tax is
+            # named in Settings rather than inherited from whichever
+            # account a line lands on, so the invoice does not change
+            # meaning when an account does.
+            service_taxes = self.company_id._clearance_service_taxes(partner)
+            taxable = [line for line in side_services
+                       if not line.get('is_handling')]
+            if (taxable and not service_taxes
+                    and not partner.commercial_partner_id.clearance_vat_exempt):
+                raise UserError(self.env._(
+                    "No VAT is configured, so %(client)s would be billed "
+                    "without it. Set VAT on Service Fees under Clearance -> "
+                    "Configuration -> Settings, or the Default Sales Tax in "
+                    "the Accounting settings - or, if this client does not "
+                    "pay VAT, tick Exempt from VAT on the customer.",
+                    client=partner.display_name))
+            for line in side_services:
+                if line.get('is_handling'):
+                    # Handling (owner's brief, 20/10/2026): printed with
+                    # the services, but not revenue and never incurred -
+                    # credited to the customer's own receivable (or the
+                    # Handling account), no VAT, and matched against the
+                    # invoice's receivable debit when it posts.
+                    handling_account = (
+                        self.company_id._clearance_handling_account(partner))
+                    if not handling_account:
+                        raise UserError(self.env._(
+                            "%s has no receivable account, so the Handling "
+                            "cannot be credited to it. Set one on the "
+                            "customer, or a Handling account under Clearance "
+                            "-> Configuration -> Settings.",
+                            partner.display_name))
+                    commands.append(fields.Command.create({
+                        'name': line['name'],
+                        'quantity': 1.0,
+                        'price_unit': line['amount'],
+                        'account_id': handling_account.id,
+                        'tax_ids': [fields.Command.clear()],
+                        # a product line, whatever the account: Odoo would
+                        # otherwise read the receivable and make it a term
+                        # line
+                        'display_type': 'product',
+                        'is_handling': True,
+                        'clearance_category': 'prestation',
+                        'clearance_unit': line.get('unit') or "Par dossier",
+                        'clearance_service_kind': 'handling',
+                        'clearance_print_name': line['name'],
+                        'analytic_distribution': analytic,
+                    }))
+                    continue
+                commands.append(fields.Command.create({
+                    'name': line['name'],
+                    'quantity': 1.0,
+                    'price_unit': line['amount'],
+                    'account_id': line.get('account_id') or fee_account.id,
+                    'tax_ids': [fields.Command.set(service_taxes.ids)],
+                    'clearance_category': 'prestation',
+                    'clearance_unit': line.get('unit') or "Par dossier",
+                    'clearance_service_kind': line.get('kind') or 'other',
+                    'analytic_distribution': analytic,
+                }))
+            return commands
+
+        def new_invoice(lines, kind, partner):
             return self.env['account.move'].create({
                 'move_type': 'out_invoice',
                 'journal_id': journal.id,
@@ -2235,48 +2396,74 @@ class LogisticsFile(models.Model):
                 # The billing reference is imposed rather than taken from
                 # the journal sequence: Elite Advisors numbers invoices per
                 # service type (EL26IM0001). A split bill takes two numbers,
-                # one after the other.
+                # one after the other. The number is the invoice's from
+                # the moment it is ISSUED (owner 24/10/2026); confirming
+                # it later keeps it.
                 'name': self._next_reference('billing', self.service_type_id,
                                              self.company_id,
-                                             partner=self.partner_id),
-                'partner_id': self.partner_id.id,
+                                             partner=partner),
+                'partner_id': partner.id,
                 'invoice_origin': self.name,
                 'ref': self.name,
                 'invoice_line_ids': lines,
             })
 
+        side_labels = dict(BILL_SIDES)
         if split:
-            issue_debours = reissue != 'services'
-            issue_services = reissue != 'debours'
-            if (issue_debours and not debours) or (issue_services and not services):
+            partners = {'services': self.partner_id, 'debours': second_partner}
+            issue = [side for side in ('debours', 'services')
+                     if not reissue or reissue == side]
+            by_side = {}
+            for side in issue:
+                # the missing half of a split bill takes EVERYTHING still
+                # unbilled, whatever side the screen put it on
+                by_side[side] = (
+                    [l for l in debours
+                     if reissue or (l.get('side') or 'debours') == side],
+                    [l for l in services
+                     if reissue or (l.get('side') or 'services') == side])
+            empty = [side for side in issue
+                     if not by_side[side][0] and not by_side[side][1]]
+            if empty:
                 raise UserError(self.env._(
-                    "Nothing to split on %s: a split bill needs both "
-                    "disbursements and services. Untick 'Split the bill' "
-                    "to issue one invoice.", self.name))
-            vals = {'billing_split': True}
+                    "Nothing on %(side)s of the split bill on %(file)s: put "
+                    "at least one line on each invoice, or untick 'Split "
+                    "the bill' to issue one invoice.",
+                    side=side_labels[empty[0]], file=self.name))
+            vals = {'billing_split': True,
+                    'billing_second_partner_id': (
+                        second_partner.id
+                        if second_partner != self.partner_id else False)}
             invoices = self.env['account.move']
-            if issue_debours:
-                invoice = new_invoice(debours_lines, 'debours')
-                vals['debours_invoice_id'] = invoice.id
-                invoices |= invoice
-            if issue_services:
-                invoice = new_invoice(service_lines, 'services')
-                vals['invoice_id'] = invoice.id
+            for side in issue:
+                partner = partners[side]
+                lines = (debours_commands(by_side[side][0])
+                         + service_commands(by_side[side][1], partner))
+                invoice = new_invoice(lines, side, partner)
+                vals['debours_invoice_id' if side == 'debours'
+                     else 'invoice_id'] = invoice.id
                 invoices |= invoice
             self.write(vals)
         else:
-            invoice = new_invoice(debours_lines + service_lines, 'full')
+            invoice = new_invoice(
+                debours_commands(debours)
+                + service_commands(services, self.partner_id),
+                'full', self.partner_id)
             self.write({'invoice_id': invoice.id,
                         'debours_invoice_id': False,
-                        'billing_split': False})
+                        'billing_split': False,
+                        'billing_second_partner_id': False})
             invoices = invoice
         self._link_billed_expenses(invoices, debours)
         self.date_billed = fields.Datetime.now()
         self.message_post(body=self.env._(
-            "Draft invoice%(s)s created (%(names)s): disbursements %(oop)s "
+            "Invoice%(s)s issued (%(names)s): disbursements %(oop)s "
             "recharged at %(charged)s, services %(fees)s.",
             s="s" if len(invoices) > 1 else "",
-            names=", ".join(invoices.mapped('name')),
+            names=", ".join(
+                "%s to %s" % (move.name, move.partner_id.display_name)
+                if move.partner_id != self.partner_id else move.name
+                for move in invoices),
             oop=sum(line['amount'] for line in debours),
             charged=sum(line.get('charged', line['amount'])
                         for line in debours),
@@ -2289,11 +2476,9 @@ class LogisticsFile(models.Model):
                 earlier=", ".join(earlier.mapped('name'))))
         if reissue:
             self.message_post(body=self.env._(
-                "Only the %(kind)s half of the split bill was issued again; "
+                "Only %(side)s of the split bill was issued again; "
                 "%(standing)s stands.",
-                kind=dict(self.env['account.move']._fields[
-                    'clearance_invoice_kind'].selection)[reissue].lower(),
-                standing=standing.name))
+                side=side_labels[reissue], standing=standing.name))
         if self.unjustified_advance_total:
             self.message_post(body=self.env._(
                 "Billed under an approved waiver: %(amount)s of staff "
@@ -2302,33 +2487,22 @@ class LogisticsFile(models.Model):
                 amount=self.unjustified_advance_total))
         return invoices
 
-    def _check_standing_half(self, standing, debours, services):
-        """The half that stands cannot be re-negotiated.
-
-        Only the missing half is issued again, so anything the biller
-        changed on the OTHER side would be recorded on the file and
-        printed nowhere.
-
-        When it is the DISBURSEMENTS half that stands, the disbursements
-        themselves hold it frozen: each one it billed is marked billed,
-        is listed on the screen greyed and unbillable, and is not there to
-        change. The services side has no such anchor - the commission rate
-        and the customs fee are typed in - so that is what is checked. A
-        services invoice's untaxed total is what its lines came to.
-        """
+    def _standing_debours_charged(self):
+        """What the standing half of a split bill recharged in
+        disbursements: the base of a commission issued on the other half.
+        Zero when the standing half carries the commission itself."""
         self.ensure_one()
-        if standing.clearance_invoice_kind == 'debours':
-            return
-        currency = self.currency_id
-        now = sum(line['amount'] for line in services)
-        label = self.env._("services")
-        if currency.compare_amounts(standing.amount_untaxed, now):
-            raise UserError(self.env._(
-                "The %(side)s invoice %(inv)s stands at %(was)s and the "
-                "screen now comes to %(now)s. Cancel it as well to bill "
-                "%(side)s differently, or put the figure back.",
-                side=label, inv=standing.name,
-                was=standing.amount_untaxed, now=now))
+        standing = self._standing_half()
+        if not standing:
+            return 0.0
+        lines = standing.invoice_line_ids
+        if lines.filtered(lambda l: l.clearance_service_kind == 'commission'
+                          and not l.clearance_credited):
+            return 0.0
+        debours = lines.filtered(lambda l: l.clearance_category == 'debours'
+                                 and not l.clearance_credited)
+        return (sum(debours.mapped('price_subtotal'))
+                + sum(debours.mapped('clearance_adjustment')))
 
     def _client_advances_in_the_ledger(self):
         """What the client has put up on this file, read off the ledger.
@@ -2384,14 +2558,14 @@ class LogisticsFile(models.Model):
         customs fee, so a second bill on the same file does not propose
         it again (owner 13/09/2026).
 
-        The standing half of a split bill is left out: it belongs to the
-        bill being issued and not to an earlier one, its figures are
-        frozen, and the screen is still showing them.
+        The standing half of a split bill COUNTS (owner 24/10/2026, the
+        halves being freely composed): what it carries is billed and
+        frozen, and only what is not on it is issued again on the
+        missing half.
         """
         self.ensure_one()
         invoices = self._client_invoices().filtered(
             lambda move: move.move_type == 'out_invoice')
-        invoices -= self._standing_half()
         return invoices.invoice_line_ids.filtered(
             lambda line: line.clearance_service_kind == kind
             and not line.clearance_credited)
@@ -2424,31 +2598,29 @@ class LogisticsFile(models.Model):
         moment that invoice is cancelled or its line credited, it is.
 
         The lines were created in the order they were passed, so they are
-        matched in that order - and the count is checked rather than
-        trusted, because a silent mismatch would bill somebody else's
-        disbursement twice.
+        matched in that order, document by document - a split bill puts
+        each disbursement on the side the biller chose (owner 24/10/2026)
+        - and the count is checked rather than trusted, because a silent
+        mismatch would bill somebody else's disbursement twice.
         """
         self.ensure_one()
         billed = [line for line in debours if line.get('expense_id')]
         if not billed:
             return
-        # The disbursements sit on the unsplit invoice, or on the
-        # disbursements half. Reissuing only the services half bills no
-        # disbursement at all, and there is nothing to link.
-        move = invoices.filtered(
-            lambda m: m.clearance_invoice_kind != 'services')[:1]
-        if not move:
-            return
-        rows = move.invoice_line_ids.filtered(
-            lambda line: line.clearance_category == 'debours')
-        if len(rows) != len(billed):
-            raise UserError(self.env._(
-                "%(count)s disbursement(s) were billed on %(inv)s but "
-                "%(rows)s line(s) reached it. Nothing was invoiced.",
-                count=len(billed), inv=move.name or self.name, rows=len(rows)))
-        for line, row in zip(billed, rows):
-            self.env['logistics.expense'].browse(
-                line['expense_id']).billed_line_id = row.id
+        for move in invoices:
+            mine = billed if len(invoices) == 1 else [
+                line for line in billed
+                if (line.get('side') or 'debours') == move.clearance_invoice_kind]
+            rows = move.invoice_line_ids.filtered(
+                lambda line: line.clearance_category == 'debours')
+            if len(rows) != len(mine):
+                raise UserError(self.env._(
+                    "%(count)s disbursement(s) were billed on %(inv)s but "
+                    "%(rows)s line(s) reached it. Nothing was invoiced.",
+                    count=len(mine), inv=move.name or self.name, rows=len(rows)))
+            for line, row in zip(mine, rows):
+                self.env['logistics.expense'].browse(
+                    line['expense_id']).billed_line_id = row.id
 
     def _invoices_action(self, invoices):
         """Open what billing produced: the invoice, or the pair."""
@@ -2495,22 +2667,27 @@ class LogisticsFile(models.Model):
         return self._invoices_action(invoices)
 
     def action_mark_complete(self):
-        """Final close: only once the client invoice is posted."""
+        """Final close: once the bill is ISSUED (owner 24/10/2026).
+
+        The Billing Agent closes the file after the bill has been issued;
+        that closes it for billing and for the whole company. Confirming
+        the issued invoice - posting it - is Accounting's act and still
+        happens on a closed file; withdrawing it is not, and needs the
+        file reopened first. Until 24/10/2026 the gate was every invoice
+        POSTED and the Head of Customer Service's hand (02/10/2026); the
+        head may still close.
+        """
         for file in self:
-            # Billing bills; Customer Service closes (owner spec
-            # 02/10/2026). The precondition is still Billing's work -
-            # every invoice posted - and the head sees it is ready in
-            # their own queue.
             file.company_id._clearance_check_approver('file_close')
             if file.state != 'ops_closed':
                 raise UserError(self.env._(
                     "%s must be closed for operations first.", file.name))
-            if not file.invoices_posted:
+            if not file.bill_stands:
                 sides = file._bill_sides()
                 states = dict(sides._fields['state'].selection)
                 raise UserError(self.env._(
-                    "Post the client invoice(s) on %(file)s before marking "
-                    "it complete - a split bill is completed whole.%(gap)s%(detail)s",
+                    "Issue the client invoice(s) on %(file)s before closing "
+                    "it - a split bill is closed whole.%(gap)s%(detail)s",
                     file=file.name, gap=chr(10) * 2 if sides else "",
                     detail=chr(10).join(
                         "%s: %s" % (m.name, states.get(m.state, m.state))

@@ -84,8 +84,11 @@ APPROVAL_KINDS = {
     'file_open': ("clearance_file_open_approver_ids",
                   ('elite_clearance.group_clearance_customer_service_manager',),
                   "approve the opening of a file"),
+    # The Billing Agent closes the file once its bill is issued (owner
+    # 24/10/2026); the Head of Customer Service still may.
     'file_close': ("clearance_file_close_approver_ids",
-                   ('elite_clearance.group_clearance_customer_service_manager',),
+                   ('elite_clearance.group_clearance_billing',
+                    'elite_clearance.group_clearance_customer_service_manager'),
                    "close a file for good"),
     'ops_close': ("clearance_ops_close_approver_ids",
                   ('elite_clearance.group_clearance_ops_manager',),
@@ -207,6 +210,18 @@ class ResCompany(models.Model):
     # Equivalent containers (owner 16/10/2026): cargo that is not
     # containerised still counts as a number of containers, the weight
     # divided by this, so a file is sized the same way whatever it carries.
+    # The currencies a cargo value may be declared in (owner 24/10/2026):
+    # EUR on day one, and Customer Service adds others under Clearance ->
+    # Configuration -> Cargo Currencies without an administrator. The
+    # list is the company's own: it does not activate the currency for
+    # Accounting, which is a different decision.
+    clearance_cargo_currency_ids = fields.Many2many(
+        'res.currency', 'clearance_company_cargo_currency_rel',
+        'company_id', 'currency_id', string="Cargo Currencies",
+        context={'active_test': False},
+        help="The currencies offered for a file's Valeur RVC, besides the "
+             "company's own. Customer Service maintains the list under "
+             "Clearance -> Configuration -> Cargo Currencies.")
     clearance_tonnes_per_container = fields.Float(
         string="Tonnes per Equivalent Container", digits=(8, 2),
         help="For a file ticked Not Containerised: the cargo weight is "

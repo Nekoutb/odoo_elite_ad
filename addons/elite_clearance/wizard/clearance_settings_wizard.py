@@ -55,6 +55,8 @@ class ClearanceSettingsWizard(models.TransientModel):
         related='company_id.clearance_invoice_complaint_days', readonly=False)
     clearance_tonnes_per_container = fields.Float(
         related='company_id.clearance_tonnes_per_container', readonly=False)
+    clearance_cargo_currency_ids = fields.Many2many(
+        related='company_id.clearance_cargo_currency_ids', readonly=False)
     clearance_invoice_bank_ids = fields.Many2many(
         related='company_id.clearance_invoice_bank_ids', readonly=False)
     clearance_waiver_approver_ids = fields.Many2many(
@@ -183,6 +185,8 @@ class ClearanceSettingsWizard(models.TransientModel):
         # Handling and the disbursement series (owner, 20/10/2026)
         'clearance_handling_account_id',
         'clearance_legacy_last_expense_ref',
+        # cargo currencies (owner, 24/10/2026)
+        'clearance_cargo_currency_ids',
     )
 
     def _check_manager(self):

@@ -30,7 +30,10 @@ KIND_GROUPS = {
     'recharge_gm': ('elite_clearance.group_clearance_manager',),
     'reopen_imported': ('elite_clearance.group_clearance_ops_manager',),
     'file_open': ('elite_clearance.group_clearance_customer_service_manager',),
-    'file_close': ('elite_clearance.group_clearance_customer_service_manager',),
+    # the Billing Agent closes the file once its bill is issued (owner
+    # 24/10/2026); the Head of Customer Service still may
+    'file_close': ('elite_clearance.group_clearance_billing',
+                   'elite_clearance.group_clearance_customer_service_manager'),
     'ops_close': ('elite_clearance.group_clearance_ops_manager',),
     'billing': ('elite_clearance.group_clearance_billing',),
     'billing_service': ('elite_clearance.group_clearance_ops_manager',),
@@ -250,16 +253,13 @@ class ClearanceTask(models.Model):
                 detail="'New file awaiting the Head of Customer Service'",
                 amount='0.0',
                 where="f.state = 'draft' AND f.opening_state = 'requested'"),
-            # billed and every document posted: ready to be closed for good
+            # billed - every document issued, confirmed or not (owner
+            # 24/10/2026) - and nothing left to bill: ready to close
             file_task % dict(
                 offset=18, kind='file_close',
-                detail="'Billed and posted; ready to close'",
+                detail="'Billed; ready to close'",
                 amount='f.oop_total',
                 where="f.state = 'ops_closed' AND f.invoice_id IS NOT NULL "
-                      "AND NOT EXISTS (SELECT 1 FROM account_move m "
-                      "WHERE m.logistics_file_id = f.id "
-                      "AND m.move_type IN ('out_invoice', 'out_refund') "
-                      "AND m.state = 'draft') "
                       "AND NOT EXISTS (SELECT 1 FROM account_move m "
                       "WHERE m.id IN (f.invoice_id, f.debours_invoice_id) "
                       "AND (m.state = 'cancel' "

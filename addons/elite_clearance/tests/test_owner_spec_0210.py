@@ -83,7 +83,7 @@ class TestOwnerSpec0210(TransactionCase):
         file = model.create({
             'customs_regime': 'im4', 'partner_id': self.client.id,
             'service_type_id': self.service.id,
-            'bl_awb_ref': "MEDUR000077",
+            'bl_awb_ref': "MEDUR000077", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'package_count': 12, 'weight_kg': 800.0,
@@ -322,23 +322,27 @@ class TestOwnerSpec0210(TransactionCase):
         file.action_create_invoice()
         return file
 
-    def test_09_the_head_of_customer_service_closes_not_the_biller(self):
+    def test_09_the_biller_or_the_head_of_customer_service_closes_once_billed(self):
+        # Since 24/10/2026 (owner) the file is closed once its bill is
+        # ISSUED, by the Billing Agent or the Head of Customer Service;
+        # the Head of Service Operations still may not.
         file = self._billed()
-        self.assertFalse(self._tasks(self.cs_head, 'file_close'),
-                         "not until the invoice is posted")
-        file.invoice_id.action_post()
-        self.assertEqual(file.stage_owner, "Head of Customer Service")
+        self.assertEqual(file.stage_owner, "Billing")
+        self.assertIn("can be closed", file.stage_detail)
         self.assertEqual(self._tasks(self.cs_head, 'file_close')
                          .mapped('res_id'), [file.id])
-        self.assertFalse(self._tasks(self.biller, 'file_close'))
-
-        with self.assertRaises(UserError):
-            file.with_user(self.biller).action_mark_complete()
+        self.assertEqual(self._tasks(self.biller, 'file_close')
+                         .mapped('res_id'), [file.id],
+                         "the biller's queue too: closing is theirs")
         with self.assertRaises(UserError):
             file.with_user(self.ops_head).action_mark_complete()
         file.with_user(self.cs_head).action_mark_complete()
         self.assertEqual(file.state, 'done')
         self.assertFalse(self._tasks(self.cs_head, 'file_close'))
+        # the issued invoice is confirmed on the closed file
+        file.invoice_id.action_post()
+        self.assertEqual(file.invoice_id.state, 'posted')
+        self.assertTrue(file.invoices_posted)
 
     def test_10_a_file_with_a_cost_still_to_bill_is_not_in_the_close_queue(self):
         file = self._billed()
@@ -384,5 +388,6 @@ class TestOwnerSpec0210(TransactionCase):
         self.assertIn('action_mark_complete', head)
         self.assertNotIn('action_approve_waiver', arch(self.gm),
                          "the waiver left the General Manager on 01/10/2026")
-        self.assertNotIn('action_mark_complete', arch(self.biller))
+        self.assertIn('action_mark_complete', arch(self.biller),
+                      "the biller closes the file once billed (24/10/2026)")
         self.assertNotIn('action_approve_opening', arch(self.ops_head))

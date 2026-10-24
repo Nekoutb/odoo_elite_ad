@@ -55,6 +55,13 @@ COLLECTOR_FINANCE_STATES = ('approved', 'settlement_submitted',
 UNJUSTIFIED_ADVANCE_STATES = (
     'settled', 'justification_submitted', 'justification_ops_approved')
 
+# The two invoices of a split bill (owner 24/10/2026: the biller decides
+# which lines go on which). The values are the account.move kinds the
+# halves have always carried - 'services' is the file's invoice_id,
+# 'debours' its debours_invoice_id - so a bill split before this rule
+# reads the same way; the labels no longer promise what each holds.
+BILL_SIDES = [('services', "Invoice A"), ('debours', "Invoice B")]
+
 
 class LogisticsExpenseCategory(models.Model):
     _name = 'logistics.expense.category'
@@ -390,6 +397,13 @@ class LogisticsExpense(models.Model):
         help="The biller's reason for charging this disbursement at other "
              "than cost, keyed on its own line of the billing screen "
              "(owner 10/10/2026).")
+    # Which invoice of a split bill this disbursement goes on (owner
+    # 24/10/2026), kept across a recharge review like the figures.
+    billing_side = fields.Selection(
+        BILL_SIDES, string="Invoice (split bill)", copy=False,
+        default='debours',
+        help="On a split bill, the invoice this disbursement is recharged "
+             "on. Chosen on the billing screen.")
     billing_name_id = fields.Many2one(
         'logistics.expense.category.name', string="Printed on the Invoice As",
         copy=False, ondelete='set null',

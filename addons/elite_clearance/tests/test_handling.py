@@ -113,7 +113,7 @@ class TestHandling(TransactionCase):
         vals = {'name': name, 'partner_id': self.client.id,
                 'service_type_id': self.service.id, 'date_opened': opened,
                 'not_containerised': True,
-                'customs_regime': 'im4', 'bl_awb_ref': "BL" + name,
+                'customs_regime': 'im4', 'bl_awb_ref': "BL" + name, 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
                 'goods_description': "Marchandises",
                 'cargo_value': 1000000.0, 'package_count': 10,
                 'weight_kg': 500.0, 'shipment_type': 'conventional',

@@ -29,7 +29,7 @@ class TestTaskSystrayTour(HttpCase):
             'name': "Systray service", 'code': "T-SYS"})
         file = env['logistics.file'].create({
             'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW000099",
+            'bl_awb_ref': "MEDUW000099", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': client.id, 'service_type_id': service.id})
@@ -76,7 +76,7 @@ class TestTaskSystrayTour(HttpCase):
         client = env['res.partner'].create({
             'name': "Bus Client", 'is_company': True})
         file = env['logistics.file'].create({
-            'customs_regime': 'im4', 'bl_awb_ref': "MEDUW000098",
+            'customs_regime': 'im4', 'bl_awb_ref': "MEDUW000098", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 500000.0,
             'partner_id': client.id, 'service_type_id': service.id})

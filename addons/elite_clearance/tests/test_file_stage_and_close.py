@@ -60,7 +60,7 @@ class TestFileStageAndClose(TransactionCase):
         super().setUp()
         self.file = self.env['logistics.file'].create({
             'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW000077",
+            'bl_awb_ref': "MEDUW000077", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': self.client.id,
@@ -128,9 +128,11 @@ class TestFileStageAndClose(TransactionCase):
 
         self.file.action_create_invoice()
         self.assertEqual(self.file.stage_owner, "Billing")
-        self.assertIn("waiting to be posted", self.file.stage_detail)
+        self.assertIn("not yet confirmed", self.file.stage_detail)
+        self.assertIn("can be closed", self.file.stage_detail)
 
         self.file.invoice_id.action_post()
+        self.assertIn("confirmed", self.file.stage_detail)
         self.assertIn("can be closed", self.file.stage_detail)
 
         self.file.action_mark_complete()

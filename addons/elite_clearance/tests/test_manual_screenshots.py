@@ -564,7 +564,7 @@ class TestManualScreenshots(HttpCase):
             vals = {'name': name, 'partner_id': cls.client.id,
                     'service_type_id': cls.service.id,
                     'date_opened': opened, 'customs_regime': 'im4',
-                    'bl_awb_ref': "MSCU" + name[-4:] + "118",
+                    'bl_awb_ref': "MSCU" + name[-4:] + "118", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
                     'goods_description': "PIECES DETACHEES AUTOMOBILES",
                     'cargo_value': 18500000.0, 'package_count': 120,
                     'weight_kg': 9800.0, 'shipment_type': 'container',

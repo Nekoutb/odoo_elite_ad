@@ -24,15 +24,16 @@
                 </div>
                 <div class="alert alert-info" role="alert" invisible="not reissue_kind">
                     <field name="standing_invoice_id" readonly="1" class="fw-bold"/>
-                    stands and stays as it is. Only the
+                    stands and stays as it is. Only
                     <b><field name="reissue_kind" readonly="1" class="d-inline"/></b>
-                    invoice of the split bill is issued again.
+                    of the split bill is issued again, with everything still unbilled on it.
                 </div>
                 <div class="alert alert-warning" role="alert" invisible="not needs_review">
                     <b>At least one disbursement is charged at other than what was disbursed.</b>
                     No invoice can be raised until the Head of Service Operations approves it — and where
                     any line or the total is <i>below</i> cost, the General Manager as well. Say why on each
-                    line (or in the overall note) and send it for review.
+                    line (or in the overall note) and send it for review. Differences that add up to
+                    zero across the lines need no approval.
                 </div>
                 <group>
                     <group>
@@ -54,10 +55,21 @@
                             class="btn btn-link p-0 ms-1" icon="fa-external-link"
                             string="Open the Customer Record"/>
                 </div>
+                <field name="second_client_details_missing" invisible="1"/>
+                <div class="alert alert-warning" role="alert"
+                     invisible="not second_client_details_missing">
+                    The record of the client invoice B is billed to is missing
+                    details the invoice prints. Customer Service completes it;
+                    invoice B cannot be issued before.
+                    <button name="action_open_second_customer_record" type="object"
+                            class="btn btn-link p-0 ms-1" icon="fa-external-link"
+                            string="Open the Customer Record"/>
+                </div>
                 <div class="alert alert-warning" role="alert"
                      invisible="not shipment_details_missing">
-                    This file was opened without shipment details the invoice
-                    prints. Fill them in below - they are saved to the file.
+                    This file is missing shipment details the invoice prints.
+                    Every box of the shipment block is mandatory before a bill
+                    is issued. Fill them in below - they are saved to the file.
                 </div>
                 <separator string="Printed on the invoice"/>
                 <group>
@@ -73,8 +85,28 @@
                     </group>
                     <group string="Shipment">
                         <field name="shipment_bl_awb_ref" readonly="review_mode"/>
+                        <field name="shipment_reference" readonly="review_mode"/>
+                        <field name="shipment_supplier" readonly="review_mode"/>
                         <field name="shipment_goods" readonly="review_mode"/>
-                        <field name="shipment_cargo_value" readonly="review_mode"/>
+                        <field name="cargo_currency_ids" invisible="1"/>
+                        <label for="shipment_cargo_value"/>
+                        <div class="d-flex gap-2">
+                            <field name="shipment_cargo_value" readonly="review_mode"
+                                   widget="monetary"
+                                   options="{'currency_field': 'shipment_cargo_currency_id'}"/>
+                            <field name="shipment_cargo_currency_id" readonly="review_mode"
+                                   domain="[('id', 'in', cargo_currency_ids)]"
+                                   context="{'active_test': False}"
+                                   options="{'no_create': True, 'no_open': True}"
+                                   placeholder="currency"/>
+                        </div>
+                        <field name="shipment_package_count" readonly="review_mode"/>
+                        <field name="shipment_weight_kg" readonly="review_mode"/>
+                        <field name="shipment_not_containerised" readonly="review_mode"/>
+                        <field name="shipment_container_count" readonly="review_mode"
+                               invisible="shipment_not_containerised"/>
+                        <field name="shipment_container_type" readonly="review_mode"
+                               invisible="shipment_not_containerised"/>
                     </group>
                 </group>
 
@@ -95,15 +127,34 @@
                         <field name="split_invoices" readonly="reissue_kind or review_mode"/>
                     </group>
                     <group string="Advances already paid by the client">
-                        <field name="advance_had_amount" readonly="1"/>
-                        <field name="advance_had_vat_amount" readonly="1"/>
+                        <field name="advance_had_amount" readonly="review_mode"/>
+                        <field name="advance_had_vat_amount" readonly="review_mode"/>
                         <field name="advance_other_amount" readonly="1"/>
                         <div class="text-muted" colspan="2">
-                            None of these is typed. The first two follow the Honoraires Agréés
-                            en Douane above; the third is every posting that credits this
-                            client's account carrying this file's analytic — record the advance
-                            in Accounting and it appears here.
+                            The first two are proposed from the Honoraires Agréés en Douane
+                            above and may be changed here; the VAT is recomputed at the
+                            applicable rate whenever the HAD advance is. The third is every
+                            posting that credits this client's account carrying this file's
+                            analytic — record the advance in Accounting and it appears here.
                         </div>
+                    </group>
+                </group>
+                <group string="Split bill: which invoice carries what" invisible="not split_invoices">
+                    <group>
+                        <field name="second_partner_id" readonly="reissue_kind or review_mode"
+                               options="{'no_create': True}"/>
+                        <div class="text-muted" colspan="2">
+                            Invoice A is addressed to the file's client. Invoice B goes to the
+                            client named here — the file's own, or another one — as a new
+                            invoice in the same series. Each disbursement and service line
+                            below says which invoice it goes on.
+                        </div>
+                    </group>
+                    <group>
+                        <field name="commission_side" readonly="reissue_kind or review_mode"
+                               invisible="skip_commission"/>
+                        <field name="customs_fee_side" readonly="reissue_kind or review_mode"/>
+                        <field name="file_fee_side" readonly="reissue_kind or review_mode"/>
                     </group>
                 </group>
 
@@ -122,6 +173,8 @@
                                decoration-danger="variance &lt; 0"
                                decoration-success="variance &gt; 0"/>
                         <field name="comment" placeholder="why it differs from cost"/>
+                        <field name="side" column_invisible="not parent.split_invoices"
+                               readonly="parent.reissue_kind"/>
                         <field name="currency_id" column_invisible="1"/>
                     </list>
                 </field>
@@ -159,6 +212,8 @@
                         <field name="account_id" options="{'no_create': True}" invisible="is_handling"/>
                         <field name="is_handling" readonly="1" optional="show"/>
                         <field name="amount" sum="Services"/>
+                        <field name="side" column_invisible="not parent.split_invoices"
+                               readonly="parent.reissue_kind"/>
                         <field name="currency_id" column_invisible="1"/>
                     </list>
                 </field>
@@ -172,8 +227,8 @@
                     <field name="service_tax_total" readonly="1"
                            invisible="not service_tax_total"/>
                     <field name="invoice_total" readonly="1" class="oe_subtotal_footer_separator"/>
-                    <field name="split_debours_total" readonly="1" invisible="not split_invoices"/>
                     <field name="split_services_total" readonly="1" invisible="not split_invoices"/>
+                    <field name="split_debours_total" readonly="1" invisible="not split_invoices"/>
                 </group>
 
                 <field name="review_reason" invisible="not needs_review" readonly="review_mode"

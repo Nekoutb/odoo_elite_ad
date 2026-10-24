@@ -159,6 +159,14 @@
                                        and never below 1.">
                             <field name="clearance_tonnes_per_container"/>
                         </setting>
+                        <setting string="Cargo currencies"
+                                 help="The currencies a file's Valeur RVC may be declared in,
+                                       besides the company's own. Customer Service maintains
+                                       the same list under Clearance > Configuration > Cargo
+                                       Currencies.">
+                            <field name="clearance_cargo_currency_ids" widget="many2many_tags"
+                                   context="{'active_test': False}"/>
+                        </setting>
                         <setting string="Bank accounts on the invoice"
                                  help="Which accounts print, and in what order.
                                        Empty prints the first two the company has.

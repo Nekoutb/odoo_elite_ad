@@ -89,11 +89,14 @@
                     <button name="action_preview_invoice" type="object"
                             string="Preview Invoice" invisible="not invoice_id"
                             groups="account.group_account_invoice,account.group_account_readonly"/>
-                    <!-- both invoices of a split bill: a file is completed whole -->
-                    <!-- Billing bills; Customer Service closes (owner 02/10/2026). -->
+                    <!-- both invoices of a split bill: a file is closed whole -->
+                    <!-- The Billing Agent closes the file once its bill is
+                         issued (owner 24/10/2026) - confirmed or not; the
+                         Head of Customer Service may too (02/10/2026). -->
                     <button name="action_mark_complete" type="object" string="Close the File"
-                            invisible="state != 'ops_closed' or not invoices_posted"
-                            groups="elite_clearance.group_clearance_customer_service_manager"/>
+                            class="oe_highlight"
+                            invisible="state != 'ops_closed' or has_billable"
+                            groups="elite_clearance.group_clearance_billing,elite_clearance.group_clearance_customer_service_manager"/>
                     <!-- Reopening is the Head of Customer Service's (owner
                          20/10/2026). A billed file is locked: its reopening
                          is "Re-open for additional billing", below. -->
@@ -198,7 +201,8 @@
                          invisible="not unjustified_advance_total or advance_waiver_state == 'approved'">
                         <field name="unjustified_advance_total" class="fw-bold" nolabel="1" readonly="1"/>
                         advanced to staff is still unjustified on 421101. It cannot be billed.
-                        Justify it with the supporting documents, or ask an Head of Service Operations to waive it.
+                        Justify each with its supporting documents, or ask an Head of Service Operations to waive it:
+                        <field name="unjustified_advance_summary" nolabel="1" readonly="1" class="d-block mt-1"/>
                     </div>
                     <div class="alert alert-warning" role="alert"
                          invisible="not unjustified_advance_total or advance_waiver_state != 'approved'">
@@ -222,7 +226,8 @@
                             <field name="transit_authorisation_ref"/>
                             <field name="customs_declaration_ref"/>
                             <field name="bl_awb_ref" required="state in ('draft', 'in_progress')"/>
-                            <field name="client_reference"/>
+                            <!-- free text, printed under Reference (owner 24/10/2026) -->
+                            <field name="client_reference" placeholder="the client's reference, printed on the invoice"/>
                             <field name="supplier_name"/>
                             <field name="goods_description" required="state in ('draft', 'in_progress')"/>
                             <field name="date_opened"/>
@@ -264,8 +269,17 @@
                             <field name="weight_kg" required="state == 'draft'"/>
                             <field name="equivalent_container_count"
                                    invisible="not not_containerised"/>
-                            <field name="cargo_value" required="state in ('draft', 'in_progress')"/>
-                            <field name="cargo_value_currency_id" required="state == 'draft'"/>
+                            <field name="cargo_currency_ids" invisible="1"/>
+                            <field name="cargo_display_currency_id" invisible="1"/>
+                            <field name="cargo_value" required="state in ('draft', 'in_progress')"
+                                   widget="monetary"
+                                   options="{'currency_field': 'cargo_display_currency_id'}"/>
+                            <!-- offered from the company's cargo currencies, active
+                                 in Accounting or not (owner 24/10/2026) -->
+                            <field name="cargo_value_currency_id" required="state == 'draft'"
+                                   domain="[('id', 'in', cargo_currency_ids)]"
+                                   context="{'active_test': False}"
+                                   options="{'no_create': True, 'no_open': True}"/>
                             <field name="importer_name" required="state == 'draft'"/>
                         </group>
                     </group>

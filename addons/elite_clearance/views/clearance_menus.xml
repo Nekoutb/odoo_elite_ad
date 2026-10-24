@@ -106,6 +106,13 @@
     <!-- The Clearance Administrator sets each user's language (owner
          14/10/2026). The action lives in the wizard file, which loads
          before this one; the menu lives here because its parent does. -->
+    <!-- Customer Service maintains the currencies a cargo value may be
+         declared in (owner 24/10/2026). -->
+    <menuitem id="menu_clearance_cargo_currencies" name="Cargo Currencies"
+              parent="menu_clearance_config"
+              action="action_clearance_cargo_currency_wizard" sequence="6"
+              groups="group_clearance_customer_service,group_clearance_manager,group_clearance_admin"/>
+
     <menuitem id="menu_clearance_user_languages" name="User Languages"
               parent="menu_clearance_config"
               action="action_clearance_user_language_wizard" sequence="7"

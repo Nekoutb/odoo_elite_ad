@@ -77,7 +77,7 @@ class TestClearanceAdmin(TransactionCase):
         file = File.create({
             'customs_regime': 'im4', 'partner_id': self.client.id,
             'service_type_id': self.service.id,
-            'bl_awb_ref': "MEDUA000077",
+            'bl_awb_ref': "MEDUA000077", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0, 'package_count': 12,
             'weight_kg': 800.0, 'not_containerised': True})

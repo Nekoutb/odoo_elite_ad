@@ -77,7 +77,7 @@ class AccrualCase(TransactionCase):
         super().setUp()
         self.file = self.env['logistics.file'].create({
             'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUA000001",
+            'bl_awb_ref': "MEDUA000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': self.client.id,

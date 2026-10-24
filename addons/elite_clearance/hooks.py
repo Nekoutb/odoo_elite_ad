@@ -210,3 +210,21 @@ def seed_clearance_master_data(env):
     # the Handling component and the disbursement series (owner 20/10/2026)
     seed_handling_service(env)
     configure_expense_sequence(env)
+    # the cargo currencies (owner 24/10/2026)
+    seed_cargo_currencies(env)
+
+
+def seed_cargo_currencies(env):
+    """EUR and USD offered for the Valeur RVC from day one (owner
+    24/10/2026: "include EURO as an option"). Only a company with NO
+    list yet is touched: a list Customer Service trimmed stays trimmed.
+    The currencies are not activated for Accounting - the file's field
+    reads the company's list with active_test off."""
+    Currency = env['res.currency'].with_context(active_test=False)
+    seeds = Currency.search([('name', 'in', ('EUR', 'USD'))])
+    for company in env['res.company'].search([]):
+        if company.clearance_cargo_currency_ids:
+            continue
+        company.write({'clearance_cargo_currency_ids': [
+            (4, currency.id) for currency in seeds
+            if currency != company.currency_id]})

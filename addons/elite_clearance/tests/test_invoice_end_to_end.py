@@ -289,7 +289,7 @@ class TestExpenseCapture(TransactionCase):
             'name': "Capture", 'code': "C-CAP", 'commission_rate': 2.0})
         cls.file = env['logistics.file'].create({
             'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW000001",
+            'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': cls.client.id,
