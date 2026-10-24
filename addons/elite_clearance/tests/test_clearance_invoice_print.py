@@ -101,7 +101,9 @@ class TestClearanceInvoicePrint(TransactionCase):
         if quantity is not None:
             line = file.invoice_id.invoice_line_ids.filtered(
                 lambda l: l.clearance_category == 'debours')[0]
-            line.quantity = quantity
+            # an issued invoice is frozen (24/10/2026); this is the
+            # printer's fixture, not a user editing the document
+            line.with_context(clearance_unlock=True).quantity = quantity
         return file
 
     def _html(self, invoice):

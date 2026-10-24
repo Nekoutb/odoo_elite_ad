@@ -268,15 +268,25 @@ class LogisticsFile(models.Model):
         ('weight_kg', "Weight (kg)"),
     ]
 
-    def _get_missing_mandatory_fields(self, full=True, client=False):
+    def _get_missing_mandatory_fields(self, full=True, client=False,
+                                      billing=False):
         """The labels of what a new file must carry and this one lacks.
         `full` adds the cargo figures and the customer record: what the
         START of work and the opening demand, and what a re-opened
-        legacy file must complete before it is billed again."""
+        legacy file must complete before it is billed again. `billing`
+        adds the rest of the invoice's shipment block (owner 24/10/2026):
+        the reference, the supplier, the cargo figures, the containers."""
         self.ensure_one()
-        missing = [label for name, label in self.MANDATORY_FIELDS
-                   if not self[name]]
-        if full:
+        if billing:
+            # the invoice's own list and wording: the regime, then every
+            # box of the shipment block
+            missing = ([label for name, label in self.MANDATORY_FIELDS
+                        if name == 'customs_regime' and not self[name]]
+                       + self._shipment_missing_details())
+        else:
+            missing = [label for name, label in self.MANDATORY_FIELDS
+                       if not self[name]]
+        if full and not billing:
             missing += [label for name, label in self.CARGO_MANDATORY
                         if not self[name]]
             if not self.not_containerised and not self.container_count:
@@ -308,11 +318,13 @@ class LogisticsFile(models.Model):
             return True
         return self.legacy_relief and not self.completion_required
 
-    def _check_mandatory_complete(self, what, full=None, client=False):
+    def _check_mandatory_complete(self, what, full=None, client=False,
+                                  billing=False):
         """The server-side gate every state-changing button runs. The
         full list applies at the start of work and to a file re-opened
         for additional billing; a file that started under the full check
-        is held to the invoice essentials afterwards."""
+        is held to the invoice essentials afterwards - and, at billing,
+        to the whole shipment block (24/10/2026)."""
         for file in self:
             if file._mandatory_relieved():
                 continue
@@ -320,7 +332,7 @@ class LogisticsFile(models.Model):
             # a file opened under the strict rule passed it at the start
             missing = file._get_missing_mandatory_fields(
                 full=(file.completion_required and file.legacy_relief)
-                if full is None else full, client=client)
+                if full is None else full, client=client, billing=billing)
             if missing:
                 raise UserError(self.env._(
                     "%(name)s cannot be %(what)s until every mandatory "
@@ -484,7 +496,7 @@ class LogisticsFile(models.Model):
                                second_partner=None):
         # the customer record is _check_client_billable()'s to refuse,
         # with the button to the record (owner 21/10/2026)
-        self._check_mandatory_complete(self.env._("billed"))
+        self._check_mandatory_complete(self.env._("billed"), billing=True)
         invoices = super()._create_client_invoice(
             debours, services, split=split, second_partner=second_partner)
         self._after_billing(invoices)

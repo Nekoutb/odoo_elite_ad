@@ -322,13 +322,15 @@ class TestOwnerSpec1010b(TransactionCase):
         self.assertEqual(wizard.debours_variance, 0.0, "the total is at cost")
         self.assertFalse(wizard.needs_review,
                          "and the lines cancel out: nothing to approve")
-        wizard.action_create_invoice()
-        self.assertEqual(file.recharge_state, 'none')
-        self.assertTrue(file.invoice_id)
+        wizard._persist()
         self.assertEqual(first.recharge_amount, 120000)
         self.assertEqual(second.recharge_amount, 60000)
         self.assertTrue(file._recharge_lines_differ())
         self.assertFalse(file._recharge_needs_approval())
+        self.assertEqual(file.recharge_state, 'none')
+        wizard.action_create_invoice()
+        self.assertEqual(file.recharge_state, 'none')
+        self.assertTrue(file.invoice_id)
         # the lines post at cost and each carries its share of the
         # adjustment: +20,000 on one, -20,000 on the other, and no
         # adjustment line because the shares add up to nothing
@@ -395,7 +397,7 @@ class TestOwnerSpec1010b(TransactionCase):
             {'amount_recharged': 120000, 'comment': "uplift"})
         wizard.debours_line_ids.filtered(
             lambda l: l.expense_id == second).write(
-            {'amount_recharged': 60000, 'comment': "gesture"})
+            {'amount_recharged': 70000, 'comment': "gesture"})
         wizard.action_submit_for_review()
         file.with_user(self.ops_head).with_context(
             clearance_rejection_reason="Not agreed with the client"

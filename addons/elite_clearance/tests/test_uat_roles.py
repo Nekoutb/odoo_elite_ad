@@ -801,13 +801,16 @@ class TestUatRoles(TransactionCase):
             self.check(invoices and invoices.state == 'posted', "Resume Billing issues the invoice")
             adjust = invoices.invoice_line_ids.filtered(lambda l: l.clearance_category == 'adjustment')
             self.check(adjust and adjust.account_id == self.under, "the undercharge on its own P&L account")
-            # offsetting lines still need the review; the refusal resets the figures
+            # offsetting lines need no review (24/10/2026); a pair that does
+            # not cancel out does, and the refusal resets the figures
             second = self._ready()
             w = self._wizard(second)
             a, b = w.debours_line_ids[0], w.debours_line_ids[1]
             a.write({'amount_recharged': a.amount_engaged + 30000, 'comment': "Majoration."})
             b.write({'amount_recharged': b.amount_engaged - 30000, 'comment': "Geste."})
-            self.check(w.needs_review, "the pair that cancels out still needs the review")
+            self.check(not w.needs_review, "the pair that cancels out needs no review")
+            b.write({'amount_recharged': b.amount_engaged - 20000})
+            self.check(w.needs_review, "a pair that does not cancel out does")
             w.action_submit_for_review()
             self.refused(lambda: self._refuse(self.opsm, second, 'action_refuse_recharge', ""), "no empty reason")
             self._refuse(self.opsm, second, 'action_refuse_recharge', "Pas d'accord.")
