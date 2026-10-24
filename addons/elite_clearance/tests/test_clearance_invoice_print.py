@@ -198,7 +198,9 @@ class TestClearanceInvoicePrint(TransactionCase):
         invoice = self._billed_file().invoice_id
         xaf = self.env.ref('base.XAF')
         xaf.active = True
-        invoice.currency_id = xaf
+        # the currency of an issued invoice is frozen (24/10/2026): this
+        # swaps it only to exercise the formatter
+        invoice.with_context(clearance_unlock=True).currency_id = xaf
         self.assertEqual(invoice._clearance_money(6049966),
                          "6" + nbsp + "049" + nbsp + "966")
         self.assertEqual(invoice._clearance_money(53504),
