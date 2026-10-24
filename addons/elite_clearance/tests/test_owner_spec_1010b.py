@@ -302,8 +302,11 @@ class TestOwnerSpec1010b(TransactionCase):
             wizard.action_pay()
         self.assertFalse(exp.cash_voucher_ids, "no voucher for a bank")
 
-    # 6. a recharge is reviewed line by line, never on the total
-    def test_06_an_overcharge_and_an_undercharge_that_cancel_out_still_need_approval(self):
+    # 6. a recharge is reviewed line by line, never on the total - EXCEPT
+    # when the lines' differences cancel out exactly (owner 24/10/2026,
+    # revising 10/10/2026): an amount negated on one item and added to
+    # another charges the client what was disbursed, and nobody approves.
+    def test_06_an_overcharge_and_an_undercharge_that_cancel_out_need_no_approval(self):
         file = self._working_file()
         first = self._settled(file, 100000)
         second = self._settled(file, 80000)
@@ -314,37 +317,30 @@ class TestOwnerSpec1010b(TransactionCase):
         line2 = wizard.debours_line_ids.filtered(lambda l: l.expense_id == second)
         self.assertFalse(wizard.needs_review)
         line1.amount_recharged = 120000
+        self.assertTrue(wizard.needs_review, "20 000 over: a recharge")
         line2.amount_recharged = 60000
         self.assertEqual(wizard.debours_variance, 0.0, "the total is at cost")
-        self.assertTrue(wizard.needs_review,
-                        "and the lines are not: this is a recharge")
-        with self.assertRaises(UserError):
-            wizard.action_create_invoice()
-        line1.comment = "Agreed uplift"
-        line2.comment = "Commercial gesture"
-        wizard.action_submit_for_review()
-        self.assertEqual(file.recharge_state, 'requested')
-        self.assertEqual(file.recharge_amount, 180000)
+        self.assertFalse(wizard.needs_review,
+                         "and the lines cancel out: nothing to approve")
+        wizard.action_create_invoice()
+        self.assertEqual(file.recharge_state, 'none')
+        self.assertTrue(file.invoice_id)
         self.assertEqual(first.recharge_amount, 120000)
         self.assertEqual(second.recharge_amount, 60000)
         self.assertTrue(file._recharge_lines_differ())
-        self.assertTrue(file._recharge_below_cost())
-        with self.assertRaises(UserError, msg="no screen, no shortcut"):
-            file.action_create_invoice()
-        # Operations, then the General Manager because one line is below cost
-        file.with_user(self.ops_head).action_approve_recharge_ops()
-        self.assertEqual(file.recharge_state, 'ops_approved')
-        file.with_user(self.gm).action_approve_recharge_gm()
-        self.assertEqual(file.recharge_state, 'approved')
-        wizard = self._wizard(file, user=self.biller)
-        self.assertFalse(wizard.needs_review, "approved for exactly these lines")
-        wizard.action_create_invoice()
-        self.assertTrue(file.invoice_id)
+        self.assertFalse(file._recharge_needs_approval())
         # the lines post at cost and each carries its share of the
-        # adjustment: +20,000 on one, -20,000 on the other
+        # adjustment: +20,000 on one, -20,000 on the other, and no
+        # adjustment line because the shares add up to nothing
         self.assertEqual(first.billed_line_id.move_id, file.invoice_id)
         self.assertEqual(first.billed_line_id.clearance_adjustment, 20000)
         self.assertEqual(second.billed_line_id.clearance_adjustment, -20000)
+        self.assertFalse(file.invoice_id.invoice_line_ids.filtered(
+            lambda l: l.clearance_category == 'adjustment'))
+        self.assertEqual(file.invoice_id.amount_untaxed - sum(
+            file.invoice_id.invoice_line_ids.filtered(
+                lambda l: l.clearance_category == 'prestation'
+            ).mapped('price_subtotal')), 180000)
 
     def test_07_moving_the_lines_after_approval_tears_the_approval_up(self):
         file = self._working_file()
@@ -352,24 +348,33 @@ class TestOwnerSpec1010b(TransactionCase):
         second = self._settled(file, 80000)
         file.action_close_operations()
         wizard = self._wizard(file, user=self.biller)
+        # 190 000 against 180 000: a recharge, approved line by line
         wizard.debours_line_ids.filtered(
             lambda l: l.expense_id == first).write(
             {'amount_recharged': 120000, 'comment': "uplift"})
         wizard.debours_line_ids.filtered(
             lambda l: l.expense_id == second).write(
-            {'amount_recharged': 60000, 'comment': "gesture"})
+            {'amount_recharged': 70000, 'comment': "gesture"})
+        self.assertTrue(wizard.needs_review)
         wizard.action_submit_for_review()
+        self.assertEqual(file.recharge_state, 'requested')
+        self.assertEqual(file.recharge_amount, 190000)
+        self.assertTrue(file._recharge_below_cost(), "one line is below cost")
+        with self.assertRaises(UserError, msg="no screen, no shortcut"):
+            file.action_create_invoice()
         file.with_user(self.ops_head).action_approve_recharge_ops()
+        self.assertEqual(file.recharge_state, 'ops_approved')
         file.with_user(self.gm).action_approve_recharge_gm()
         self.assertEqual(file.recharge_state, 'approved')
         # same total, different lines
         wizard = self._wizard(file, user=self.biller)
+        self.assertFalse(wizard.needs_review, "approved for exactly these lines")
         wizard.debours_line_ids.filtered(
             lambda l: l.expense_id == first).write(
             {'amount_recharged': 130000, 'comment': "more uplift"})
         wizard.debours_line_ids.filtered(
             lambda l: l.expense_id == second).write(
-            {'amount_recharged': 50000, 'comment': "bigger gesture"})
+            {'amount_recharged': 60000, 'comment': "bigger gesture"})
         self.assertTrue(wizard.needs_review,
                         "the approval was for other figures")
         with self.assertRaises(UserError):

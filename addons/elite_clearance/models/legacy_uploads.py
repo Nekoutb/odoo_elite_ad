@@ -350,10 +350,10 @@ class LogisticsFile(models.Model):
             return
         return super()._check_client_complete()
 
-    def _check_client_billable(self):
+    def _check_client_billable(self, partner=None):
         if self._mandatory_relieved():
             return
-        return super()._check_client_billable()
+        return super()._check_client_billable(partner=partner)
 
     def _check_shipment_billable(self):
         if self._mandatory_relieved():
@@ -480,11 +480,13 @@ class LogisticsFile(models.Model):
         return super()._billable_expenses().filtered(
             lambda e: not (e.is_frozen and not e.billed_line_id))
 
-    def _create_client_invoice(self, debours, services, split=False):
+    def _create_client_invoice(self, debours, services, split=False,
+                               second_partner=None):
         # the customer record is _check_client_billable()'s to refuse,
         # with the button to the record (owner 21/10/2026)
         self._check_mandatory_complete(self.env._("billed"))
-        invoices = super()._create_client_invoice(debours, services, split=split)
+        invoices = super()._create_client_invoice(
+            debours, services, split=split, second_partner=second_partner)
         self._after_billing(invoices)
         return invoices
 

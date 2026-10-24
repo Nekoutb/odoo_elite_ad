@@ -183,6 +183,10 @@ class TestOwnerSpec0809(TransactionCase):
         # The gate is the request now: the agent is told at once, and the
         # head is never handed a file that cannot start.
         file = self._file(user=self.author)
+        # the fixture carries the cargo figures since 24/10/2026 (every
+        # bill needs them); this test is about a file keyed without them
+        file.write({'package_count': 0, 'weight_kg': 0.0,
+                    'not_containerised': False})
         with self.assertRaises(UserError) as caught:
             file.with_user(self.author).action_request_opening()
         self.assertIn("Packages", str(caught.exception))

@@ -235,8 +235,8 @@ class TestBillingWizard(TransactionCase):
         self.assertIn('action_open_billing', arch,
                       "the Billing button is stripped from the form")
         self.assertIn('action_request_reopen_imported', arch)
-        self.assertNotIn('action_mark_complete', arch,
-                         "closing is Customer Service's since 02/10/2026")
+        self.assertIn('action_mark_complete', arch,
+                      "the biller closes the file once billed (24/10/2026)")
         self.assertIn('bill_stands', arch)
         head = self._user("CS Head W", 'customer_service_manager')
         head_arch = self._form_arch(head)
