@@ -483,7 +483,7 @@ class LogisticsExpense(models.Model):
 
     # --- legacy (Teese) provenance -------------------------------------
     is_legacy = fields.Boolean(
-        string="Legacy", copy=False, index=True,
+        string="Legacy", copy=False, index=True, default=False,
         help="Imported from the legacy system: historical, billed there, "
              "posted nowhere here. Never feeds a new invoice or the "
              "unjustified-advance gate.")
@@ -498,9 +498,12 @@ class LogisticsExpense(models.Model):
              "the audit trail is complete and no total counts it.")
 
     # Legacy rows may carry a zero amount (reversals kept for the record);
-    # every live expense must be strictly positive.
+    # every live expense must be strictly positive. COALESCE: a NULL
+    # is_legacy made the OR unknown and the check never fired on a live
+    # row (found by test_owner_spec_2510, 25/10/2026) - a return is a
+    # cancellation, never a negative disbursement.
     _amount_positive = models.Constraint(
-        'CHECK(amount > 0 OR is_legacy)',
+        'CHECK(amount > 0 OR COALESCE(is_legacy, FALSE))',
         "The expense amount must be positive.")
 
     @api.depends('state', 'payment_mode')
