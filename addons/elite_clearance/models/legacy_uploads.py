@@ -1254,7 +1254,7 @@ class LogisticsExpense(models.Model):
                 self.env._("Approval cancelled by %(user)s: %(why)s",
                            user=self.env.user.name,
                            why=reason or "no reason given"),
-                exp.create_uid.partner_id)
+                requesters=exp.create_uid)
             exp.file_id._evaluate_debours_result()
         return True
 

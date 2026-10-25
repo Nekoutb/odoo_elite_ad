@@ -79,9 +79,11 @@ class TestExpensesAndBilling(TransactionCase):
         self.assertEqual(exp.state, 'settled')
         move = exp.settlement_move_id
         self.assertEqual(move.state, 'posted')
-        # Named to a vendor, so the entry routes through that vendor's
-        # payable account and has four lines rather than two.
-        engaged = move.line_ids.filtered(lambda l: l.account_id == self.oop_account)
+        # Named to a vendor (25/10/2026): the débours was recognised
+        # against the vendor on approval; the payment is Dr 401 / Cr
+        # the journal, the two 401 legs matched.
+        engaged = exp.accrual_move_id.line_ids.filtered(
+            lambda l: l.account_id == self.oop_account)
         self.assertEqual(engaged.debit, 500000)
         cash = move.line_ids.filtered(
             lambda l: l.account_id == self.momo_journal.default_account_id)

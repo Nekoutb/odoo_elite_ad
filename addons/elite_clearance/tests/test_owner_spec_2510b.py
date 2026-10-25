@@ -227,13 +227,13 @@ class TestVendor401(TransactionCase):
         self.assertTrue(all(legs.mapped('reconciled')))
         self.assertEqual(self._balance(self.payable, self.vendor), 0)
         self.assertEqual(self._balance(self.engaged, file=file), 0)
-        # a paid one cancelled by Finance: four 401 legs, all matched
+        # a paid one cancelled by Finance: four more 401 legs, all matched
         paid = self._paid(file, 40000, "Paid then cancelled")
         paid.action_request_cancellation('error', "wrong file")
         paid.action_execute_cancellation()
         self.assertEqual(paid.state, 'cancel')
         legs = self._lines(self.payable, self.vendor, file)
-        self.assertEqual(len(legs), 4)
+        self.assertEqual(len(legs), 6, "two for the refusal, four for the cancellation")
         self.assertTrue(all(legs.mapped('reconciled')))
         self.assertEqual(self._balance(self.payable, self.vendor), 0)
         self.assertEqual(self._balance(self.holding, file=file), 0)

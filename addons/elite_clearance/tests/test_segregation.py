@@ -236,7 +236,7 @@ class TestSegregationOfDuties(TransactionCase):
         self.assertEqual(exp.state, 'settled')
         # Named to a vendor, so the entry routes through that vendor's
         # payable: the engaged account is debited among four lines, not two.
-        engaged = exp.settlement_move_id.line_ids.filtered(
+        engaged = exp.accrual_move_id.line_ids.filtered(
             lambda l: l.account_id == self.engaged)
         self.assertEqual(engaged.debit, 100000)
 
