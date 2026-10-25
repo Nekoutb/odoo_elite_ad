@@ -35,6 +35,8 @@ KIND_GROUPS = {
     'file_close': ('elite_clearance.group_clearance_billing',
                    'elite_clearance.group_clearance_customer_service_manager'),
     'ops_close': ('elite_clearance.group_clearance_ops_manager',),
+    # a bank payment the requester asks to cancel (owner 25/10/2026)
+    'cancel_execute': ('elite_clearance.group_clearance_finance',),
     'billing': ('elite_clearance.group_clearance_billing',),
     'billing_service': ('elite_clearance.group_clearance_ops_manager',),
     # anybody who has keyed a cost on a file is working it; the row is
@@ -63,6 +65,7 @@ KINDS = [
     ('file_open', "Approve a new file"),
     ('file_close', "Close the file"),
     ('ops_close', "Close for operations"),
+    ('cancel_execute', "Execute a cancellation"),
     ('billing', "Bill the file"),
     ('billing_service', "Approve a billable service"),
     ('ongoing_file', "Ongoing files"),
@@ -244,6 +247,10 @@ class ClearanceTask(models.Model):
             """ % self._text('e.name'),
             expense % dict(offset=16, kind='justification_finance',
                            state='justification_ops_approved', extra='TRUE'),
+            # a paid bank disbursement the requester asks to cancel:
+            # Finance reverses it or re-books it (owner 25/10/2026)
+            expense % dict(offset=19, kind='cancel_execute',
+                           state='cancel_requested', extra='TRUE'),
             file_task % dict(
                 offset=11, kind='reopen_imported',
                 detail="'Reopening requested for an imported file'",

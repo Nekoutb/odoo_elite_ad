@@ -1093,6 +1093,10 @@ class LogisticsFile(models.Model):
             else:
                 who = self.env._("Cashier / Treasury")
             return who, self.env._("%s disbursement(s) to pay out.", len(rows))
+        rows = waiting('cancel_requested')
+        if rows:
+            return (self.env._("Finance"),
+                    self.env._("%s cancellation(s) to execute.", len(rows)))
         rows = waiting('justification_submitted')
         if rows:
             return (self.env._("Head of Service Operations"),

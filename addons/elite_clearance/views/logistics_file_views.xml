@@ -376,6 +376,7 @@
                             <field name="state" widget="badge" readonly="1"
                                    decoration-info="state in ('draft', 'submitted')"
                                    decoration-warning="state in ('approved', 'settlement_submitted', 'settlement_approved', 'justification_submitted')"
+                                   decoration-danger="state == 'cancel_requested'"
                                    decoration-success="state in ('settled', 'justified')"/>
                             <button name="action_submit" type="object"
                                     string="Submit" class="btn-link"

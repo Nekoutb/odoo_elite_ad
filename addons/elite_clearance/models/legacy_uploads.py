@@ -50,7 +50,9 @@ LEDGER_CUTOFF = date(2026, 8, 31)
 
 # What a disbursement must have reached for the file's débours result to
 # count it as incurred, and what counts as paid.
+# cancel_requested: paid, and still out until Finance reverses it
 INCURRED_STATES = ('approved', 'settlement_submitted', 'settlement_approved',
+                   'cancel_requested',
                    'settled', 'justification_submitted',
                    'justification_ops_approved', 'justified')
 PAID_STATES = ('settled', 'justification_submitted',
@@ -635,10 +637,15 @@ class LogisticsFile(models.Model):
         return total
 
     def _unpaid_approved_expenses(self):
+        """What holds the result: a request not yet decided
+        (submitted - owner 25/10/2026), and anything approved and not
+        yet paid, a cancellation awaiting Finance included."""
         self.ensure_one()
         return self.expense_ids.filtered(
-            lambda e: e.state in INCURRED_STATES
-            and e.state not in PAID_STATES and not e.is_legacy)
+            lambda e: (e.state == 'submitted'
+                       or (e.state in INCURRED_STATES
+                           and e.state not in PAID_STATES))
+            and not e.is_legacy)
 
     def _evaluate_debours_result(self, post=True):
         """Where the result stands, and post it when it is due

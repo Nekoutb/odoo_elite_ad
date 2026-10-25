@@ -34,3 +34,4 @@ from . import test_legacy_uploads
 from . import test_handling
 from . import test_expense_numbering
 from . import test_owner_spec_2110
+from . import test_owner_spec_2510

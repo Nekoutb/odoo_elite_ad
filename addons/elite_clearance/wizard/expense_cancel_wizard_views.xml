@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="expense_cancel_wizard_view_form" model="ir.ui.view">
+        <field name="name">logistics.expense.cancel.wizard.form</field>
+        <field name="model">logistics.expense.cancel.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Cancel the Disbursement">
+                <field name="currency_id" invisible="1"/>
+                <field name="path" invisible="1"/>
+                <field name="request_reason" invisible="1"/>
+                <group>
+                    <group>
+                        <field name="expense_id"/>
+                        <field name="file_id"/>
+                        <field name="amount"/>
+                    </group>
+                    <group>
+                        <field name="journal_id"/>
+                        <field name="vendor_id" invisible="not vendor_id"/>
+                        <field name="employee_id" invisible="not employee_id"/>
+                    </group>
+                </group>
+                <!-- the Cashier, cash back in hand -->
+                <div class="alert alert-info" role="alert" invisible="path != 'cashier'">
+                    <b>Cash returned to the till.</b> Press <b>Cancel the Disbursement</b>:
+                    the settlement entry is reversed - the money is back in the till - and
+                    the disbursement is cancelled on the file. No approval is needed.
+                </div>
+                <group invisible="path != 'cashier'">
+                    <field name="note" placeholder="optional - who returned the cash, and when"/>
+                </group>
+                <!-- the requester, on a bank payment -->
+                <div class="alert alert-info" role="alert" invisible="path != 'request'">
+                    This disbursement was paid by bank or mobile money. Say why it is to be
+                    cancelled; Finance reverses the entry, or books the payment on the file
+                    it belongs to.
+                </div>
+                <group invisible="path != 'request'">
+                    <field name="reason" widget="radio" required="path == 'request'"/>
+                    <field name="note" required="path == 'request'"
+                           placeholder="what went wrong - for a reassignment, which file the payment belongs to"/>
+                </group>
+                <!-- Finance, executing the request -->
+                <group invisible="path != 'finance'" string="The Request">
+                    <field name="cancel_requested_by_id"/>
+                    <field name="request_reason" string="Reason"/>
+                    <field name="request_note" string="Note"/>
+                </group>
+                <div class="alert alert-info" role="alert"
+                     invisible="path != 'finance' or request_reason == 'reassignment'">
+                    Press <b>Cancel the Disbursement</b>: the settlement entry is reversed
+                    and the disbursement is cancelled on the file.
+                </div>
+                <div class="alert alert-info" role="alert"
+                     invisible="path != 'finance' or request_reason != 'reassignment'">
+                    Name the file the payment belongs to. The entry on this file is
+                    reversed and the same payment is booked on that file as a
+                    disbursement already paid, with its own analytic tag.
+                </div>
+                <group invisible="path != 'finance'">
+                    <field name="reassign_file_id"
+                           invisible="request_reason != 'reassignment'"
+                           required="path == 'finance' and request_reason == 'reassignment'"/>
+                    <field name="note" placeholder="optional"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object"
+                            string="Cancel the Disbursement" class="btn-primary"/>
+                    <button string="Close" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_expense_cancel_wizard" model="ir.actions.act_window">
+        <field name="name">Cancel the Disbursement</field>
+        <field name="res_model">logistics.expense.cancel.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

@@ -8,6 +8,7 @@
             <form string="Out-of-Pocket Expense">
                 <field name="justification_required" invisible="1"/>
                 <field name="journal_type" invisible="1"/>
+                <field name="cancel_path" invisible="1"/>
                 <header>
                     <button name="action_submit" type="object" string="Submit"
                             class="oe_highlight" invisible="state != 'draft'"/>
@@ -55,12 +56,38 @@
                     <button name="action_open_rejection" type="object" context="{'rejection_method': 'action_refuse_justification'}" string="Refuse Justification"
                             invisible="state not in ('justification_submitted', 'justification_ops_approved')"
                             groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_finance_manager"/>
+                    <!-- Cancelling (owner 25/10/2026): the requester withdraws an
+                         unpaid one; the Cashier cancels a till payment with the
+                         cash back; a bank payment is requested, then Finance
+                         reverses or re-books it. cancel_path says which. -->
+                    <button name="action_cancel_expense" type="object" string="Cancel"
+                            invisible="cancel_path != 'requester'"
+                            confirm="Withdraw this disbursement? Whatever was recognised for it is reversed."/>
+                    <button name="action_open_cancel_wizard" type="object" string="Cancel - Cash Returned"
+                            invisible="cancel_path != 'cashier'"/>
+                    <button name="action_open_cancel_wizard" type="object" string="Request Cancellation"
+                            invisible="cancel_path != 'request'"/>
+                    <button name="action_open_cancel_wizard" type="object" string="Execute Cancellation"
+                            class="oe_highlight" invisible="cancel_path != 'finance'"/>
+                    <button name="action_open_rejection" type="object" context="{'rejection_method': 'action_decline_cancellation'}" string="Decline Cancellation"
+                            invisible="cancel_path != 'finance'"/>
                     <button name="action_reset_to_draft" type="object" string="Reset to Draft"
                             invisible="state not in ('submitted', 'cancel')"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,submitted,approved,settlement_submitted,settlement_approved,settled,justification_submitted,justification_ops_approved,justified"/>
                 </header>
                 <sheet>
+                    <div class="alert alert-warning" role="alert" invisible="state != 'cancel_requested'">
+                        <b>Cancellation requested</b> - with Finance: the entry is reversed, or the payment
+                        is booked on the file it belongs to.
+                    </div>
+                    <div class="alert alert-secondary" role="alert" invisible="state != 'cancel' or not reassigned_to_id">
+                        Payment reassigned to file <field name="reassign_file_id" readonly="1" class="oe_inline"/>
+                        as <field name="reassigned_to_id" readonly="1" class="oe_inline"/>.
+                    </div>
+                    <div class="alert alert-secondary" role="alert" invisible="not reassigned_from_id">
+                        Payment reassigned from <field name="reassigned_from_id" readonly="1" class="oe_inline"/>.
+                    </div>
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
@@ -144,6 +171,20 @@
                            invisible="journal_type != 'cash'">
                         <field name="signed_voucher_ids" widget="many2many_binary" nolabel="1" colspan="2"
                                readonly="state not in ('settled', 'justification_submitted', 'justification_ops_approved', 'justified')"/>
+                    </group>
+                    <group string="Cancellation" invisible="state not in ('cancel_requested', 'cancel') or not (cancel_reason or cancel_note or cancel_requested_by_id)">
+                        <group>
+                            <field name="cancel_requested_by_id" invisible="not cancel_requested_by_id"/>
+                            <field name="date_cancel_requested" invisible="not date_cancel_requested"/>
+                            <field name="cancel_reason"/>
+                            <field name="cancel_note"/>
+                        </group>
+                        <group>
+                            <field name="cancelled_by_id" invisible="not cancelled_by_id"/>
+                            <field name="date_cancelled" invisible="not date_cancelled"/>
+                            <field name="cancel_move_id" invisible="not cancel_move_id"
+                                   groups="elite_clearance.group_clearance_finance"/>
+                        </group>
                     </group>
                     <group string="Timeline">
                         <group>
@@ -267,6 +308,7 @@
                 <field name="state" widget="badge"
                        decoration-info="state in ('draft', 'submitted')"
                        decoration-warning="state in ('approved', 'settlement_submitted', 'settlement_approved', 'justification_submitted', 'justification_ops_approved')"
+                       decoration-danger="state == 'cancel_requested'"
                        decoration-success="state in ('settled', 'justified')"/>
             </list>
         </field>
@@ -291,6 +333,8 @@
                         domain="[('state', '=', 'settled'), ('payment_mode', '=', 'advance')]"/>
                 <filter name="justification_pending" string="Justification Awaiting Approval"
                         domain="[('state', 'in', ('justification_submitted', 'justification_ops_approved'))]"/>
+                <filter name="cancel_requested" string="Cancellation Requested"
+                        domain="[('state', '=', 'cancel_requested')]"/>
                 <group>
                     <filter name="group_file" string="File" context="{'group_by': 'file_id'}"/>
                     <filter name="group_category" string="Category" context="{'group_by': 'category_id'}"/>
