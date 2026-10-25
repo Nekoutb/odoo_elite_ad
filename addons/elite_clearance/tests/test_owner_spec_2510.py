@@ -411,8 +411,8 @@ class TestOwnerSpec2510(TransactionCase):
     @mute_logger('odoo.sql_db')
     def test_05b_a_negative_amount_is_refused(self):
         file = self._file()
-        from psycopg2 import IntegrityError
-        with self.assertRaises((IntegrityError, ValidationError)), self.env.cr.savepoint():
+        # Odoo 19 surfaces the CHECK violation as a ValidationError
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
             self.env['logistics.expense'].create({
                 'file_id': file.id, 'category_id': self.category.id,
                 'description': "Return", 'amount': -5000})
