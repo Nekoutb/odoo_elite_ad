@@ -317,7 +317,9 @@ class TestVendor401(TransactionCase):
         file = self._file(opened="2026-02-20")
         exp = self._load(file, 50000, 'approved', "FA2608812", channel=None)
         self.assertEqual(self._balance(self.payable, self.vendor), -50000)
-        exp.with_context(clearance_rejection_reason="never needed"
+        # the accountant's click carries no migration context
+        exp.with_context(clearance_migration=False,
+                         clearance_rejection_reason="never needed"
                          ).action_cancel_approval()
         self.assertEqual(exp.state, 'cancel')
         self.assertEqual(self._balance(self.payable, self.vendor), 0)

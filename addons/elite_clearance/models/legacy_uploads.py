@@ -929,7 +929,9 @@ class LogisticsExpense(models.Model):
                     refs=", ".join(posted.mapped(
                         lambda e: e.teese_ref or e.name))))
         res = super().write(vals)
-        if _migrating(self.env) and ('target_state' in vals or 'state' in vals):
+        # a cancellation is never replayed forward to the target state
+        if (_migrating(self.env) and ('target_state' in vals or 'state' in vals)
+                and vals.get('state') != 'cancel'):
             self._migration_replay([vals] * len(self))
         return res
 
