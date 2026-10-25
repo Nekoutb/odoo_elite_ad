@@ -15,7 +15,7 @@ débours result.
 - A submitted request, and a cancellation awaiting Finance, hold the
   file's débours result until decided.
 """
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 from odoo.tools import mute_logger
 
@@ -411,11 +411,13 @@ class TestOwnerSpec2510(TransactionCase):
     @mute_logger('odoo.sql_db')
     def test_05b_a_negative_amount_is_refused(self):
         file = self._file()
-        # Odoo 19 surfaces the CHECK violation as a ValidationError
-        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+        # the CHECK fires at flush, as a database error
+        with self.assertRaises(Exception) as caught, self.env.cr.savepoint():
             self.env['logistics.expense'].create({
                 'file_id': file.id, 'category_id': self.category.id,
                 'description': "Return", 'amount': -5000})
+            self.env.flush_all()
+        self.assertIn("positive", str(caught.exception).lower())
 
     # ------------------------------------------------------------------
     # 6. what holds the débours result
