@@ -138,11 +138,33 @@ msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid ""
+"%(exp)s is on invoice %(inv)s. Credit the invoice line first; the disbursement can be cancelled after."
+msgstr ""
+"%(exp)s figure sur la facture %(inv)s. Établissez d'abord l'avoir sur la ligne ; le débours pourra être annulé ensuite."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid ""
 "%(exp)s was keyed by %(team)s, so its head approves it - not another service's."
 msgstr ""
 "%(exp)s a été saisi par %(team)s : c'est son chef qui l'approuve, pas celui d'un autre service."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "%(exp)s was keyed by %(who)s; only they may ask for its cancellation."
+msgstr ""
+"%(exp)s a été saisi par %(who)s ; seule cette personne peut en demander l'annulation."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "%(exp)s was keyed by %(who)s; only they may withdraw it."
+msgstr ""
+"%(exp)s a été saisi par %(who)s ; seule cette personne peut le retirer."
 
 #. module: elite_clearance
 #. odoo-python
@@ -443,6 +465,18 @@ msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid "%s cancellation(s) to execute."
+msgstr "%s annulation(s) à exécuter."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "%s cannot be cancelled by you in its present state."
+msgstr "%s ne peut pas être annulé par vous dans son état actuel."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid "%s carries no payment evidence yet."
 msgstr "%s ne porte encore aucun justificatif de paiement."
@@ -495,6 +529,14 @@ msgstr "%s a déjà été annulé."
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid ""
+"%s has been paid. A paid disbursement is cancelled by the Cashier who takes the cash back, or through a cancellation request for a bank payment."
+msgstr ""
+"%s a été payé. Un débours payé est annulé par le Caissier qui reprend les espèces, ou par une demande d'annulation pour un paiement bancaire."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid ""
 "%s has been paid. Reverse the settlement entry from Accounting before refusing it."
@@ -508,6 +550,12 @@ msgid ""
 "%s has made no journal entry yet, so there is nothing to tag. Confirm the payment first."
 msgstr ""
 "%s n'a encore généré aucune écriture, il n'y a donc rien à marquer. Confirmez d'abord le paiement."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "%s has no cancellation pending."
+msgstr "%s n'a aucune annulation en attente."
 
 #. module: elite_clearance
 #. odoo-python
@@ -564,6 +612,13 @@ msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "%s is a Teese record: it is history, not cancelled."
+msgstr ""
+"%s est un enregistrement Teese : c'est de l'historique, il ne s'annule pas."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/wizard/expense_capture_wizard.py:0
 msgid ""
 "%s is a manifesting vendor: enter the manifesting date before the amount."
@@ -581,6 +636,18 @@ msgstr "%s est une avance au personnel : il n'a pas de fournisseur."
 #: code:addons/elite_clearance/models/logistics_billing_service.py:0
 msgid "%s is already approved."
 msgstr "%s est déjà approuvé."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "%s is already cancelled."
+msgstr "%s est déjà annulé."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "%s is already on that file."
+msgstr "%s est déjà sur ce dossier."
 
 #. module: elite_clearance
 #. odoo-python
@@ -609,6 +676,12 @@ msgstr "%s n'est plus en brouillon."
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "%s is not OK for billing yet."
 msgstr "%s n'est pas encore bon à facturer."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "%s is not a paid disbursement."
+msgstr "%s n'est pas un débours payé."
 
 #. module: elite_clearance
 #. odoo-python
@@ -754,6 +827,22 @@ msgstr ""
 "%s a été ouvert par %s. Un dossier ne revient en brouillon - hors de la vue des autres - que par la personne qui l'a ouvert, son responsable, ou un Directeur."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid ""
+"%s was paid by bank: its cancellation is requested by the requester and executed by Finance."
+msgstr ""
+"%s a été payé par banque : son annulation est demandée par le demandeur et exécutée par Finance."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid ""
+"%s was paid from the till: the Cashier cancels it when the cash is returned."
+msgstr ""
+"%s a été payé en caisse : le Caissier l'annule quand les espèces sont rendues."
+
+#. module: elite_clearance
 #: model:ir.actions.report,print_report_name:elite_clearance.action_report_cash_voucher
 msgid "'Avance frais - %s' % (object.name or '').replace('/', '-')"
 msgstr ""
@@ -762,6 +851,12 @@ msgstr ""
 #: model:ir.actions.report,print_report_name:elite_clearance.action_report_clearance_invoice
 msgid "'Facture - %s' % (object.name or '').replace('/', '')"
 msgstr ""
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "(none)"
+msgstr "(aucune)"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
@@ -856,6 +951,14 @@ msgid "<b>Billed and locked.</b> Round"
 msgstr "<b>Facturé et verrouillé.</b> Le tour"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+msgid ""
+"<b>Cancellation requested</b> - with Finance: the entry is reversed, or the payment\n"
+"                        is booked on the file it belongs to."
+msgstr ""
+"<b>Annulation demandée</b> - chez Finance : l'écriture est extournée, ou le paiement est enregistré sur le dossier auquel il appartient."
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_settle_wizard_view_form
 msgid ""
 "<b>Cash from the till.</b> Press <b>Disburse / Pay</b>: the journal\n"
@@ -867,6 +970,15 @@ msgid ""
 "                    receipt attached here is kept as payment evidence as well."
 msgstr ""
 "<b>Espèces de la caisse.</b> Cliquez sur <b>Décaisser / Payer</b> : l'écriture est comptabilisée et le <b>bon de caisse</b> est imprimé et conservé sur le débours. Téléchargez-le, faites-le signer par la personne qui perçoit les espèces - nommée ci-dessus sous <i>Remettre les espèces à</i> - et chargez la copie signée sous <i>Bon de caisse (signé)</i> - les opérations du dossier ne peuvent être clôturées tant qu'elle n'y est pas. Tout reçu joint ici est également conservé comme justificatif de paiement."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
+msgid ""
+"<b>Cash returned to the till.</b> Press <b>Cancel the Disbursement</b>:\n"
+"                    the settlement entry is reversed - the money is back in the till - and\n"
+"                    the disbursement is cancelled on the file. No approval is needed."
+msgstr ""
+"<b>Espèces rendues à la caisse.</b> Appuyez sur <b>Annuler le débours</b> : l'écriture de règlement est extournée - l'argent est de retour en caisse - et le débours est annulé sur le dossier. Aucune approbation n'est nécessaire."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
@@ -988,6 +1100,12 @@ msgid ""
 "A billed file whose bill stands is read-only except for its chatter and internal notes, until it is re-opened for additional billing."
 msgstr ""
 "Un dossier facturé dont la facture tient est en lecture seule, hormis sa discussion et sa note interne, jusqu'à sa réouverture pour facturation complémentaire."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "A cancellation request is answered by Finance."
+msgstr "Une demande d'annulation est traitée par Finance."
 
 #. module: elite_clearance
 #: model:ir.model.constraint,message:elite_clearance.constraint_logistics_file_name_company_uniq
@@ -1114,6 +1232,12 @@ msgid "A request to reopen an imported file is waiting."
 msgstr "Une demande de réouverture d'un dossier importé est en attente."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "A requested cancellation is executed by Finance."
+msgstr "Une annulation demandée est exécutée par Finance."
+
+#. module: elite_clearance
 #: model:ir.model.constraint,message:elite_clearance.constraint_logistics_service_type_code_company_uniq
 msgid "A service type with this code already exists for this company."
 msgstr "Un type de service porte déjà ce code pour cette société."
@@ -1131,6 +1255,13 @@ msgid ""
 "A supplier is paid OR the money is advanced to you, not both. Clear one of them."
 msgstr ""
 "Un fournisseur est payé OU l'argent vous est avancé, pas les deux. Effacez l'un des deux."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "A till payment is cancelled by the Cashier who takes the cash back."
+msgstr ""
+"Un paiement en caisse est annulé par le Caissier qui reprend les espèces."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense_capture_wizard__journal_id
@@ -1291,6 +1422,7 @@ msgstr "Détenteur de l'avance"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__employee_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__employee_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__employee_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_settle_wizard__employee_id
 msgid "Advance Holder (accountable)"
@@ -1495,6 +1627,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_task__amount
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_service__amount
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__amount
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__amount
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__amount
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_settle_wizard__amount
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_invoice_credit_wizard_line__amount
@@ -2276,11 +2409,17 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_capture_wizard_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_settle_wizard_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.invoice_credit_wizard_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_reopen_wizard_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.payment_attribution_wizard_view_form
 msgid "Cancel"
 msgstr "Annuler"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+msgid "Cancel - Cash Returned"
+msgstr "Annuler - espèces rendues"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form_legacy_uploads
@@ -2295,9 +2434,78 @@ msgid "Cancel Invoice"
 msgstr "Annuler la facture"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__cancel_path
+msgid "Cancel Path"
+msgstr "Voie d'annulation"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__cancel_prior_state
+msgid "Cancel Prior State"
+msgstr ""
+
+#. module: elite_clearance
 #: model:ir.model,name:elite_clearance.model_logistics_invoice_cancel_wizard
 msgid "Cancel a Clearance Invoice"
 msgstr "Annuler une facture de dédouanement"
+
+#. module: elite_clearance
+#: model:ir.model,name:elite_clearance.model_logistics_expense_cancel_wizard
+msgid "Cancel a Disbursement"
+msgstr "Annuler un débours"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+#: model:ir.actions.act_window,name:elite_clearance.action_expense_cancel_wizard
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
+msgid "Cancel the Disbursement"
+msgstr "Annuler le débours"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+msgid "Cancellation"
+msgstr "Annulation"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__cancel_note
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__request_note
+msgid "Cancellation Note"
+msgstr "Note d'annulation"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__cancel_reason
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__request_reason
+msgid "Cancellation Reason"
+msgstr "Motif d'annulation"
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__state__cancel_requested
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_search
+msgid "Cancellation Requested"
+msgstr "Annulation demandée"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__cancel_requested_by_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__cancel_requested_by_id
+msgid "Cancellation Requested By"
+msgstr "Annulation demandée par"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__date_cancel_requested
+msgid "Cancellation Requested On"
+msgstr "Annulation demandée le"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "Cancellation declined by %s."
+msgstr "Annulation refusée par %s."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "Cancellation requested by %(who)s: %(reason)s. %(note)s"
+msgstr "Annulation demandée par %(who)s : %(reason)s. %(note)s"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
@@ -2316,14 +2524,32 @@ msgstr "Annulé"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_account_bank_statement_line__clearance_voided_by_id
 #: model:ir.model.fields,field_description:elite_clearance.field_account_move__clearance_voided_by_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__cancelled_by_id
 msgid "Cancelled By"
 msgstr "Annulé par"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_account_bank_statement_line__clearance_void_date
 #: model:ir.model.fields,field_description:elite_clearance.field_account_move__clearance_void_date
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__date_cancelled
 msgid "Cancelled On"
 msgstr "Annulé le"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid ""
+"Cancelled by %(who)s (%(why)s). Entry %(entry)s reversed: %(amount)s back in %(journal)s."
+msgstr ""
+"Annulé par %(who)s (%(why)s). Écriture %(entry)s extournée : %(amount)s de retour dans %(journal)s."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid ""
+"Cancelled by %(who)s: the payment of %(amount)s is reassigned to file %(file)s as %(new)s. Entry %(entry)s reversed."
+msgstr ""
+"Annulé par %(who)s : le paiement de %(amount)s est réaffecté au dossier %(file)s sous %(new)s. Écriture %(entry)s extournée."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_account_bank_statement_line__clearance_voided
@@ -2461,6 +2687,7 @@ msgstr "Titre du bon de caisse"
 #. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense_cancel_wizard__path__cashier
 #: model:res.groups,name:elite_clearance.group_clearance_cashier
 msgid "Cashier"
 msgstr "Caissier"
@@ -2822,6 +3049,11 @@ msgstr ""
 "Avance client de %(amount)s reçue le %(date)s dans %(journal)s (%(payment)s). Elle est déduite de la facture de ce dossier."
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
+msgid "Close"
+msgstr "Fermer"
+
+#. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "Close %s for operations before billing it."
@@ -3154,6 +3386,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_service__create_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_document_type__create_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__create_uid
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__create_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__create_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category__create_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category_name__create_uid
@@ -3190,6 +3423,7 @@ msgstr "Créé par"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_service__create_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_document_type__create_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__create_date
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__create_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__create_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category__create_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category_name__create_date
@@ -3285,6 +3519,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_debours__currency_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_service__currency_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__currency_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__currency_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__currency_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_settle_wizard__currency_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__currency_id
@@ -3441,6 +3676,11 @@ msgid "Declared value of the goods, in the cargo value currency."
 msgstr "Valeur déclarée de la marchandise, dans la devise de la valeur."
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+msgid "Decline Cancellation"
+msgstr "Refuser l'annulation"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__default_amount
 msgid "Default Amount"
 msgstr "Montant par défaut"
@@ -3512,6 +3752,7 @@ msgid "Disbursed"
 msgstr "Décaissé"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__expense_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_settle_wizard__expense_id
 msgid "Disbursement"
 msgstr "Débours"
@@ -3546,18 +3787,24 @@ msgstr "Compte de sous-facturation des débours"
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move__clearance_entry_type__accrual
 msgid "Disbursement accrual"
-msgstr "Engagement de débours"
+msgstr "Constatation du débours"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move__clearance_entry_type__payment
 msgid "Disbursement payment"
-msgstr "Paiement de débours"
+msgstr "Paiement du débours"
 
 #. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid "Disbursement refused by %s."
 msgstr "Débours refusé par %s."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "Disbursement withdrawn by %s before payment."
+msgstr "Débours retiré par %s avant paiement."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__debours_invoice_id
@@ -3621,6 +3868,7 @@ msgstr "Divulgué"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_service__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_document_type__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__display_name
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category_name__display_name
@@ -3930,6 +4178,12 @@ msgid "Equivalent Containers"
 msgstr "Conteneurs équivalents"
 
 #. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__cancel_reason__error
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense_cancel_wizard__reason__error
+msgid "Error"
+msgstr "Erreur"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 msgid "Evaluate Débours Result"
 msgstr "Évaluer le résultat sur débours"
@@ -4087,6 +4341,16 @@ msgid "Evidence Sent to Third Party On"
 msgstr "Justificatif envoyé au tiers le"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+msgid "Execute Cancellation"
+msgstr "Exécuter l'annulation"
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__cancel_execute
+msgid "Execute a cancellation"
+msgstr "Exécuter une annulation"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_res_partner__clearance_vat_exempt
 #: model:ir.model.fields,field_description:elite_clearance.field_res_users__clearance_vat_exempt
 msgid "Exempt from VAT"
@@ -4195,6 +4459,12 @@ msgstr "Les débours ne peuvent être saisis que sur un dossier en cours (%s)."
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "Explain the cancellation of %s in a note."
+msgstr "Expliquez l'annulation de %s dans une note."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid ""
 "Explain why %s should be billed with an unsupported staff advance, and how the advance will be recovered."
@@ -4243,6 +4513,7 @@ msgstr "Compte de produits d'honoraires (par défaut)"
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_task__file_id
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_turnaround__file_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__file_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__file_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_settle_wizard__file_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file_document__file_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file_document_date_wizard__file_id
@@ -4278,6 +4549,13 @@ msgstr ""
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "File %s is not in draft."
 msgstr "Le dossier %s n'est pas en brouillon."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid ""
+"File %s is not in progress: a payment is only reassigned to a file that takes disbursements."
+msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_file_close_approver_ids
@@ -4433,6 +4711,7 @@ msgstr "Finaliser la migration (facturé, gelé, comptabilisé, écart)"
 #. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense_cancel_wizard__path__finance
 msgid "Finance"
 msgstr "Finance"
 
@@ -4448,6 +4727,11 @@ msgid ""
 "Finance does not key expenses. The team that incurred the cost enters it; Finance decides how it is paid."
 msgstr ""
 "Finance ne saisit pas les débours. L'équipe qui a engagé le coût le saisit ; Finance décide comment il est payé."
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__cancel_path__finance
+msgid "Finance executes the cancellation"
+msgstr "Finance exécute l'annulation"
 
 #. module: elite_clearance
 #. odoo-python
@@ -4808,6 +5092,13 @@ msgstr ""
 "Comment le client voit ce qui est facturé - Par dossier, Par Conteneur, Par tonne. Imprimé sur la facture."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__cancel_path
+msgid ""
+"How the current user may cancel this disbursement in its present state, if at all."
+msgstr ""
+"Comment l'utilisateur courant peut annuler ce débours dans son état actuel, le cas échéant."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__payment_mode
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense_settle_wizard__payment_mode
 msgid ""
@@ -4842,6 +5133,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_service__id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_document_type__id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category__id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category_name__id
@@ -5621,6 +5913,7 @@ msgstr "Dernier motif de réouverture"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_service__write_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_document_type__write_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__write_uid
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__write_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__write_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category__write_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category_name__write_uid
@@ -5657,6 +5950,7 @@ msgstr "Dernière mise à jour par"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_service__write_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_document_type__write_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__write_date
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__write_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__write_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category__write_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category_name__write_date
@@ -6037,6 +6331,27 @@ msgid "Name"
 msgstr "Nom"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
+msgid ""
+"Name the file the payment belongs to. The entry on this file is\n"
+"                    reversed and the same payment is booked on that file as a\n"
+"                    disbursement already paid, with its own analytic tag."
+msgstr ""
+"Nommez le dossier auquel le paiement appartient. L'écriture sur ce dossier est extournée et le même paiement est enregistré sur l'autre dossier comme débours déjà payé, avec sa propre étiquette analytique."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/wizard/expense_cancel_wizard.py:0
+msgid "Name the file the payment is reassigned to."
+msgstr "Nommez le dossier auquel le paiement est réaffecté."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "Name the file the payment of %s is reassigned to."
+msgstr "Nommez le dossier auquel le paiement de %s est réaffecté."
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__needs_delivery_date
 msgid "Needs Delivery Date"
 msgstr "Date de livraison requise"
@@ -6245,8 +6560,10 @@ msgid "Not requested"
 msgstr "Non demandée"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__note
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file_document__note
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type_document__note
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
 msgid "Note"
 msgstr "Note"
 
@@ -6312,6 +6629,12 @@ msgstr ""
 #: code:addons/elite_clearance/models/legacy_uploads.py:0
 msgid "Nothing posted: the entry is in the loaded general ledger."
 msgstr "Rien de comptabilisé : l'écriture est dans le grand livre chargé."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/wizard/expense_cancel_wizard.py:0
+msgid "Nothing to do."
+msgstr "Rien à faire."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_invoice_list
@@ -6853,6 +7176,11 @@ msgid "Partially Paid"
 msgstr "Partiellement payée"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__path
+msgid "Path"
+msgstr "Voie"
+
+#. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__disburse_bank
 msgid "Pay from bank"
 msgstr "Payer par banque"
@@ -6875,6 +7203,7 @@ msgstr "Paiement (Finance peut le modifier)"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__journal_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__journal_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__journal_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_settle_wizard__journal_id
 msgid "Payment Channel"
@@ -6931,6 +7260,24 @@ msgstr "Justificatif de paiement"
 msgid "Payment evidence is sent to the third party by Customer Service."
 msgstr ""
 "Le justificatif de paiement est envoyé au tiers par le Service Client."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid ""
+"Payment of %(amount)s reassigned from file %(file)s (%(old)s) by %(who)s: %(note)s"
+msgstr ""
+"Paiement de %(amount)s réaffecté depuis le dossier %(file)s (%(old)s) par %(who)s : %(note)s"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+msgid "Payment reassigned from"
+msgstr "Paiement réaffecté depuis"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+msgid "Payment reassigned to file"
+msgstr "Paiement réaffecté au dossier"
 
 #. module: elite_clearance
 #: model:ir.model,name:elite_clearance.model_account_payment
@@ -7023,6 +7370,14 @@ msgstr ""
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__settlement_key
 msgid "Prepare settlement"
 msgstr "Préparer le règlement"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
+msgid ""
+"Press <b>Cancel the Disbursement</b>: the settlement entry is reversed\n"
+"                    and the disbursement is cancelled on the file."
+msgstr ""
+"Appuyez sur <b>Annuler le débours</b> : l'écriture de règlement est extournée et le débours est annulé sur le dossier."
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move_line__clearance_category__prestation
@@ -7278,11 +7633,39 @@ msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_rejection_wizard__reason
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__reason
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file_reopen_wizard__reason_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file_reopening__reason_id
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_reopening_view_search
 msgid "Reason"
 msgstr "Motif"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__reassign_file_id
+msgid "Reassign the Payment To"
+msgstr "Réaffecter le paiement à"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__reassigned_to_id
+msgid "Reassigned As"
+msgstr "Réaffecté sous"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__reassigned_from_id
+msgid "Reassigned From"
+msgstr "Réaffecté depuis"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__reassign_file_id
+msgid "Reassigned To File"
+msgstr "Réaffecté au dossier"
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__cancel_reason__reassignment
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense_cancel_wizard__reason__reassignment
+msgid "Reassignment to another file"
+msgstr "Réaffectation à un autre dossier"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_payment_attribution_wizard__payment_id
@@ -7679,9 +8062,19 @@ msgid "Reporting"
 msgstr "Rapports"
 
 #. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense_cancel_wizard__path__request
+msgid "Request"
+msgstr "Demande"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 msgid "Request Advance Waiver"
 msgstr "Demander une dérogation sur avance"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+msgid "Request Cancellation"
+msgstr "Demander l'annulation"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
@@ -7766,6 +8159,17 @@ msgstr "Renvoyer à Finance"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__legacy_reversal
 msgid "Reversal (legacy)"
 msgstr "Extourne (ancien système)"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__cancel_move_id
+msgid "Reversal Entry"
+msgstr "Écriture d'extourne"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "Reversal of %(entry)s - %(why)s"
+msgstr "Extourne de %(entry)s - %(why)s"
 
 #. module: elite_clearance
 #. odoo-python
@@ -7914,6 +8318,13 @@ msgstr "Indiquez pourquoi c'est refusé."
 msgid "Say why the opening of %s is refused, in the Opening Note."
 msgstr ""
 "Indiquez pourquoi l'ouverture de %s est refusée, dans la note d'ouverture."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+#: code:addons/elite_clearance/wizard/expense_cancel_wizard.py:0
+msgid "Say why: an error, or a reassignment to another file."
+msgstr "Dites pourquoi : une erreur, ou une réaffectation à un autre dossier."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__second_client_details_missing
@@ -8533,12 +8944,22 @@ msgid "That step already has a target for this company."
 msgstr "Cette étape a déjà un objectif pour cette société."
 
 #. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__cancel_path__cashier
+msgid "The Cashier cancels it, cash returned"
+msgstr "Le Caissier l'annule, espèces rendues"
+
+#. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/handling.py:0
 msgid ""
 "The Handling flag of a posted invoice line cannot be changed (%s). Correct it with a credit note."
 msgstr ""
 "L'indicateur Handling d'une ligne de facture comptabilisée ne peut pas être modifié (%s). Corrigez-le par un avoir."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
+msgid "The Request"
+msgstr "La demande"
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_wizard__advance_had_vat_amount
@@ -8566,6 +8987,11 @@ msgid ""
 "The biller's reason for charging this disbursement at other than cost, keyed on its own line of the billing screen (owner 10/10/2026)."
 msgstr ""
 "Le motif du facturier pour facturer ce débours à un montant différent du coût, saisi sur sa propre ligne de l'écran de facturation."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__reassigned_from_id
+msgid "The cancelled disbursement whose payment this one carries."
+msgstr "Le débours annulé dont celui-ci porte le paiement."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__cargo_display_currency_id
@@ -8715,6 +9141,11 @@ msgstr ""
 "La différence entre ce que ce débours a coûté et ce qui est facturé au client. La ligne est comptabilisée AU COÛT pour que le compte des débours soit soldé en totalité, et la facture imprime la somme des deux - corriger la ligne déplace donc le montant imprimé avec elle. Zéro signifie facturé au coût."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__reassigned_to_id
+msgid "The disbursement booked on the other file in its place."
+msgstr "Le débours enregistré sur l'autre dossier à sa place."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file_document_date_wizard__line_ids
 msgid ""
 "The documents that will carry this date/time. Preselected: every line already ticked as received."
@@ -8752,6 +9183,13 @@ msgid ""
 "The file has been billed before and is being billed again for what has been incurred since."
 msgstr ""
 "Le dossier a déjà été facturé et l'est à nouveau pour ce qui a été engagé depuis."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense_cancel_wizard__reassign_file_id
+msgid ""
+"The file the payment is booked on again, as a disbursement already paid."
+msgstr ""
+"Le dossier sur lequel le paiement est enregistré à nouveau, comme débours déjà payé."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_account_payment__logistics_file_id
@@ -8875,6 +9313,7 @@ msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__employee_id
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense_cancel_wizard__employee_id
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense_settle_wizard__employee_id
 msgid ""
 "The member of staff the advance stands against on 421101 and who must justify it: the requester, set when the advance is keyed. Finance may correct it."
@@ -9013,6 +9452,16 @@ msgstr ""
 "Le numéro de registre de la société. Utilisez-le s'il diffère du NIU. Il doit être unique parmi tous les partenaires d'un même pays"
 
 #. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__cancel_path__request
+msgid "The requester asks for the cancellation"
+msgstr "Le demandeur demande l'annulation"
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__cancel_path__requester
+msgid "The requester cancels it"
+msgstr "Le demandeur l'annule"
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense_capture_wizard__employee_id
 msgid ""
 "The requester: the advance stands against them whoever collects the cash."
@@ -9033,6 +9482,13 @@ msgid ""
 "The service whose agent keyed this cost. Its head is the one who approves it. Empty when it was keyed by an administrator or a migration, in which case any head may."
 msgstr ""
 "Le service dont l'agent a saisi ce coût. Son chef est celui qui l'approuve. Vide lorsqu'il a été saisi par un administrateur ou une migration, auquel cas tout chef peut l'approuver."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__cancel_move_id
+msgid ""
+"The settlement entry reversed: the money back in the till or the bank."
+msgstr ""
+"L'écriture de règlement extournée : l'argent de retour en caisse ou en banque."
 
 #. module: elite_clearance
 #. odoo-python
@@ -9138,6 +9594,7 @@ msgstr "Ces lignes ont déjà été créditées : %s."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__vendor_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_cancel_wizard__vendor_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_settle_wizard__vendor_id
 msgid "Third Party"
 msgstr "Tiers"
@@ -9163,6 +9620,15 @@ msgid ""
 "                    receipt on account until there is a file to put it against."
 msgstr ""
 "Ce client n'a aucun dossier de dédouanement ouvert. Ouvrez-en un d'abord, ou laissez l'encaissement en compte jusqu'à ce qu'il y ait un dossier auquel l'imputer."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
+msgid ""
+"This disbursement was paid by bank or mobile money. Say why it is to be\n"
+"                    cancelled; Finance reverses the entry, or books the payment on the file\n"
+"                    it belongs to."
+msgstr ""
+"Ce débours a été payé par banque ou mobile money. Dites pourquoi il doit être annulé ; Finance extourne l'écriture, ou enregistre le paiement sur le dossier auquel il appartient."
 
 #. module: elite_clearance
 #: model:ir.model.constraint,message:elite_clearance.constraint_logistics_service_type_document_document_per_service_uniq
@@ -10170,6 +10636,7 @@ msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__journal_id
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense_cancel_wizard__journal_id
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense_settle_wizard__journal_id
 msgid ""
 "Where the money leaves from: a till, a bank, Mobile Money or Maviance - each configured as a cash/bank journal. Keyed by the requester; Finance may change it."
@@ -10528,6 +10995,7 @@ msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__vendor_id
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense_cancel_wizard__vendor_id
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense_settle_wizard__vendor_id
 msgid ""
 "Whoever ultimately receives the money - customs, a terminal, a shipping line, a transporter, or a member of staff. Named by Finance when the settlement is prepared, not by the team that keyed the cost."
@@ -10570,6 +11038,21 @@ msgstr "Pourquoi est-ce refusé, et qu'est-ce qui le rendrait acceptable ?"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_invoice_cancel_wizard__reason
 msgid "Why it is cancelled"
 msgstr "Motif de l'annulation"
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__cancel_note
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense_cancel_wizard__request_note
+msgid ""
+"Why it is cancelled - and, for a reassignment, which file the payment belongs to."
+msgstr ""
+"Pourquoi il est annulé - et, pour une réaffectation, à quel dossier le paiement appartient."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense_cancel_wizard__note
+msgid ""
+"Why it is cancelled. For a reassignment, say which file the payment belongs to and why it landed here."
+msgstr ""
+"Pourquoi il est annulé. Pour une réaffectation, indiquez à quel dossier le paiement appartient et pourquoi il a atterri ici."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_account_bank_statement_line__clearance_void_reason
@@ -10650,6 +11133,12 @@ msgstr ""
 msgid "Why work should begin before all mandatory documents are in."
 msgstr ""
 "Pourquoi le travail doit commencer avant que tous les documents obligatoires ne soient reçus."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+msgid ""
+"Withdraw this disbursement? Whatever was recognised for it is reversed."
+msgstr "Retirer ce débours ? Ce qui avait été constaté pour lui est extourné."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_user_language_wizard_line__wizard_id
@@ -10755,10 +11244,27 @@ msgid "against a cost of"
 msgstr "pour un coût de"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+msgid "as"
+msgstr "sous"
+
+#. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/legacy_uploads.py:0
 msgid "billed"
 msgstr "facturé"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "cancelled"
+msgstr "annulé"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "cash returned to the till"
+msgstr "espèces rendues à la caisse"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.billing_wizard_view_form
@@ -10898,6 +11404,16 @@ msgid "opened"
 msgstr "ouvert"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
+msgid "optional"
+msgstr "facultatif"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
+msgid "optional - who returned the cash, and when"
+msgstr "facultatif - qui a rendu les espèces, et quand"
+
+#. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/legacy_uploads.py:0
 msgid "paid on or before the ledger cutoff"
@@ -10937,6 +11453,12 @@ msgstr "le débours a été refusé"
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/expense_cancel.py:0
+msgid "the disbursement was withdrawn"
+msgstr "le débours a été retiré"
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/legacy_uploads.py:0
 msgid "the file is billed"
 msgstr "le dossier est facturé"
@@ -10973,6 +11495,13 @@ msgstr "restait impayé à l'export."
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_move_form_clearance_legacy
 msgid "was the total as invoiced;"
 msgstr "était le total facturé ;"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
+msgid ""
+"what went wrong - for a reassignment, which file the payment belongs to"
+msgstr ""
+"ce qui s'est passé - pour une réaffectation, à quel dossier le paiement appartient"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_capture_wizard_view_form
