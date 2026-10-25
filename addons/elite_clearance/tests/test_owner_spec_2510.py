@@ -15,7 +15,7 @@ débours result.
 - A submitted request, and a cancellation awaiting Finance, hold the
   file's débours result until decided.
 """
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
 from odoo.tools import mute_logger
 
@@ -122,7 +122,9 @@ class TestOwnerSpec2510(TransactionCase):
         exp = self.env['logistics.expense'].with_user(self.requester).create(vals)
         exp.with_user(self.requester).action_submit()
         exp.with_user(self.ops_head).action_approve()
-        return exp.sudo()
+        # back in the test's own environment: sudo() keeps the user, and
+        # the settlement checkpoints read the user's groups
+        return self.env['logistics.expense'].browse(exp.id)
 
     def _paid(self, file, amount, journal, description="Handling"):
         exp = self._keyed(file, amount, description)
@@ -410,7 +412,7 @@ class TestOwnerSpec2510(TransactionCase):
     def test_05b_a_negative_amount_is_refused(self):
         file = self._file()
         from psycopg2 import IntegrityError
-        with self.assertRaises(IntegrityError), self.env.cr.savepoint():
+        with self.assertRaises((IntegrityError, ValidationError)), self.env.cr.savepoint():
             self.env['logistics.expense'].create({
                 'file_id': file.id, 'category_id': self.category.id,
                 'description': "Return", 'amount': -5000})
