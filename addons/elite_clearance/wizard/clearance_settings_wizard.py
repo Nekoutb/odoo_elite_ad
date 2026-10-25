@@ -164,7 +164,6 @@ class ClearanceSettingsWizard(models.TransientModel):
         'clearance_service_fee_account_id',
         'clearance_file_fee_account_id',
         'clearance_credit_note_title',
-        'clearance_oop_payable_account_id',
         'clearance_undisclosed_file_sequence_id',
         'clearance_undisclosed_invoice_sequence_id',
         'clearance_justification_approver_ids',

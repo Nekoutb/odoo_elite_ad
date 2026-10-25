@@ -104,16 +104,20 @@ class TestVendorPayableAndRecharge(TransactionCase):
         exp = self._settled(100000)
         move = exp.settlement_move_id
         self.assertEqual(move.state, 'posted')
-        self.assertEqual(len(move.line_ids), 4, "47xx / 401100, then 401100 / cash")
-
-        engaged = move.line_ids.filtered(lambda l: l.account_id == self.engaged)
+        # two legs (owner brief 25/10/2026): 47xx / 401100 when
+        # approved, 401100 / cash when paid, the 401 lines matched
+        self.assertEqual(len(move.line_ids), 2, "401100 / cash")
+        recognised = exp.accrual_move_id
+        engaged = recognised.line_ids.filtered(lambda l: l.account_id == self.engaged)
         self.assertEqual(engaged.debit, 100000)
-        payable = move.line_ids.filtered(lambda l: l.account_id == self.payable)
+        payable = (recognised + move).line_ids.filtered(
+            lambda l: l.account_id == self.payable)
         self.assertEqual(len(payable), 2)
         self.assertEqual(sum(payable.mapped('debit')), 100000)
         self.assertEqual(sum(payable.mapped('credit')), 100000)
         self.assertEqual(payable.mapped('partner_id'), self.vendor,
                          "401100 is auxiliarised to the selected vendor")
+        self.assertTrue(all(payable.mapped('reconciled')), "matched on payment")
         cash = move.line_ids.filtered(
             lambda l: l.account_id == self.cash.default_account_id)
         self.assertEqual(cash.credit, 100000, "the money still leaves today")

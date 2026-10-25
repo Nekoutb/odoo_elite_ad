@@ -953,11 +953,12 @@ class LogisticsExpense(models.Model):
         return bool(self.file_id.legacy_relief)
 
     def _oop_accrual_account(self):
-        # no accrual through the supplier on a legacy file (owner 20/10/2026)
+        # a legacy file's débours sit on the single 471100 (owner
+        # 20/10/2026); the recognition against the vendor debits it
+        # directly (owner brief 25/10/2026)
         if self._legacy_scheme():
-            return self.env['account.account']
+            return self.company_id.clearance_legacy_oop_account_id
         return super()._oop_accrual_account()
-
     def _legacy_oop_account(self):
         self.ensure_one()
         return self._get_company_account(
@@ -976,9 +977,12 @@ class LogisticsExpense(models.Model):
         return journal
 
     def _post_legacy_settlement(self, when=None):
-        """Dr 471100 (customer, file) / Cr the channel for a payment to
-        the payee; Dr 421101 (employee) / Cr the channel for a staff
-        advance. Nothing for record_only."""
+        """A payment to a payee recognised against the vendor: Dr 401
+        (vendor) / Cr the channel, the 401 legs matched (owner brief
+        25/10/2026). Not recognised (no vendor, or no payable account):
+        Dr 471100 (customer, file) / Cr the channel, as before. A staff
+        advance: Dr 421101 (employee) / Cr the channel. Nothing for
+        record_only."""
         self.ensure_one()
         if self.accounting == 'record_only':
             return self.env['account.move']
@@ -988,39 +992,46 @@ class LogisticsExpense(models.Model):
         advance = (self.payment_mode == 'advance'
                    and self.justification_required)
         customer = self.file_id.partner_id.commercial_partner_id
+        credit_account = self._payment_credit_account()
+        label = self._ledger_label()
+        analytic = self._analytic_distribution()
         if advance:
             debit_account = self._get_company_account(
                 'clearance_advance_account_id', "Employee Advances account")
             partner = self.employee_id._clearance_auxiliary_partner()
+            credit_partner = partner
+        elif self.accrual_move_id and self.accrual_move_id.state == 'posted':
+            debit_account = self._vendor_payable_account()
+            partner = self.vendor_id
+            credit_partner = self.vendor_id
         else:
             debit_account = self._legacy_oop_account()
             partner = customer
-        credit_account = self._payment_credit_account()
-        label = self._ledger_label()
+            credit_partner = self.vendor_id or partner
         move = self.env['account.move'].sudo().create({
             'move_type': 'entry',
             'journal_id': self.journal_id.id,
             'logistics_file_id': self.file_id.id,
             'clearance_entry_type': 'payment',
             'date': when or fields.Date.context_today(self),
-            'ref': "%s — %s" % (self.name, label),
+            'ref': self._entry_ref(),
             'line_ids': [
                 fields.Command.create({
                     'name': label, 'account_id': debit_account.id,
                     'partner_id': partner.id if partner else False,
                     'debit': self.amount, 'credit': 0.0,
-                    'analytic_distribution': self._analytic_distribution()}),
+                    'analytic_distribution': analytic}),
                 fields.Command.create({
                     'name': label, 'account_id': credit_account.id,
-                    'partner_id': (self.vendor_id or partner).id
-                    if (self.vendor_id or partner) else False,
+                    'partner_id': credit_partner.id if credit_partner else False,
                     'debit': 0.0, 'credit': self.amount,
-                    'analytic_distribution': self._analytic_distribution()}),
+                    'analytic_distribution': analytic}),
             ],
         })
         move.action_post()
+        if not advance:
+            self._reconcile_payable_legs(self.accrual_move_id, move)
         return move
-
     def _post_legacy_justification(self, when=None):
         """Dr 471100 (customer, file) / Cr 421101 (employee)."""
         self.ensure_one()
@@ -1213,6 +1224,10 @@ class LogisticsExpense(models.Model):
             }
             if closes:
                 vals['date_justified'] = stamp
+            # the débours and its payment are in the Sage ledger: a
+            # recognition posted here would count the vendor twice
+            exp._reverse_accrual(self.env._(
+                "the payment is in the Sage ledger (%s)", ref))
             exp.with_context(clearance_unlock=True).write(vals)
             exp.message_post(body=self.env._(
                 "Payment confirmed from the Sage ledger by %(user)s: piece "
@@ -1233,6 +1248,7 @@ class LogisticsExpense(models.Model):
                 raise UserError(self.env._(
                     "Give the reason for cancelling the approval of %s.",
                     exp.name))
+            exp._reverse_accrual(self.env._("the approval was cancelled"))
             exp.with_context(clearance_unlock=True).write({'state': 'cancel'})
             exp._clearance_post_rejection(
                 self.env._("Approval cancelled by %(user)s: %(why)s",
@@ -1309,6 +1325,12 @@ class LogisticsExpense(models.Model):
                     update[stamp_field] = fields.Datetime.now()
                 if who_field and not exp[who_field]:
                     update[who_field] = self.env.user.id
+                if state == 'approved' and exp.accounting == 'post':
+                    # both legs for a post-cutoff payment (owner brief
+                    # 25/10/2026): recognised at the approval date
+                    when = (fields.Date.to_date(exp.date_approved)
+                            if exp.date_approved else None)
+                    exp._post_accrual(when=when)
                 if state == 'settled':
                     when = fields.Date.to_date(exp.date_settled) if exp.date_settled else None
                     move = exp._post_legacy_settlement(when=when)

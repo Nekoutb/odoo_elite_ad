@@ -828,7 +828,23 @@ class LogisticsExpense(models.Model):
                     and not vals.get('employee_id') and not self.employee_id):
                 # the holder is the requester (owner, 13/10/2026)
                 vals['employee_id'] = self._requester_employee().id
+        recognised = self.browse()
+        if 'vendor_id' in vals or 'payment_mode' in vals:
+            # Finance correcting the vendor, or turning the payment into
+            # an advance, on a disbursement already recognised against
+            # the old vendor: the recognition follows the change
+            recognised = self.filtered(
+                lambda e: e.accrual_move_id and not e.settlement_move_id)
         res = super().write(vals)
+        for expense in recognised:
+            credited = expense.accrual_move_id.sudo().line_ids.filtered(
+                lambda l: l.credit > 0).partner_id
+            if (expense.payment_mode == 'advance'
+                    or expense.vendor_id != credited):
+                expense._reverse_accrual(
+                    self.env._("the third party was changed"))
+                expense.sudo().write({'accrual_move_id': False})
+                expense._post_accrual()
         if 'state' in vals:
             for expense in self:
                 expense._notify_landed()
@@ -974,53 +990,51 @@ class LogisticsExpense(models.Model):
         return holding
 
     def _oop_accrual_account(self):
-        """The 471xx a disbursement waits on between approval and payment.
-
-        Empty means the company has not asked for the two-stage treatment
-        and everything behaves as it did before.
-        """
+        """The débours account an approved disbursement is debited to
+        the moment it is owed: the engaged-disbursements account itself
+        (owner brief 25/10/2026 - no intermediate "à engager" account
+        any more; the setting of 01/10/2026 is retired and ignored)."""
         self.ensure_one()
-        return self.company_id.clearance_oop_payable_account_id
-
+        return self.company_id.clearance_oop_account_id
     def _accrual_postings(self, account, payable):
-        """Dr Débours à engager / Cr the third party."""
+        """Dr débours, partner = the file's customer / Cr 401, partner =
+        the vendor (owner brief 25/10/2026)."""
         self.ensure_one()
-        return [(account, self.vendor_id, self.amount, 0.0),
+        customer = self.file_id.partner_id.commercial_partner_id
+        return [(account, customer, self.amount, 0.0),
                 (payable, self.vendor_id, 0.0, self.amount)]
-
-    def _post_accrual(self):
+    def _post_accrual(self, when=None):
         """Recognise what is owed the moment it is owed.
 
-        The owner's rule of 01/10/2026: a disbursement is a debt from the
-        moment it is approved and the third party is named, not from the
-        moment the money leaves. Until it is paid it sits on its own 471
-        account - débours À ENGAGER - against the vendor's payable;
-        paying it moves that debit across to débours ENGAGÉS, which is
-        what the client is billed from.
+        Owner brief 25/10/2026: an expense not paid to staff flows
+        through the vendor. On approval - or, when the vendor is only
+        named afterwards by Finance, at that moment - post Dr débours
+        (partner = the customer of the file) / Cr 401 supplier payable
+        (partner = the vendor). The disbursement is then in the vendor's
+        ledger and in the aged payables until it is paid; paying it
+        debits 401 and the two legs are reconciled (`action_settle`).
 
-        It is posted here, at the settlement submission, and not at the
-        team's own submission as the instruction read - because since
-        19/09/2026 the third party is Finance's to name, and until they
-        name it there is nobody to credit. Move this call to
-        action_submit if that decision is ever reversed.
-
-        An advance to a member of staff is untouched: it has no vendor,
-        it is not owed to anybody, and it already has its own two-step
-        treatment through 421101.
+        A staff advance is untouched: it has no vendor, it is owed to
+        nobody, and it keeps its own treatment through 421101. A vendor
+        with no payable account posts nothing here and is paid in one
+        entry, as before.
         """
         self.ensure_one()
+        if self.payment_mode == 'advance' or not self.vendor_id:
+            return self.env['account.move']
         account = self._oop_accrual_account()
         payable = self._vendor_payable_account()
         if not account or not payable or self.accrual_move_id:
-            return
+            return self.env['account.move']
         analytic = self._analytic_distribution()
-        move = self.env['account.move'].create({
+        # sudo: the team head who approves has no right on account.move
+        move = self.env['account.move'].sudo().create({
             'move_type': 'entry',
             'journal_id': self._accrual_journal().id,
             'logistics_file_id': self.file_id.id,
-            'date': fields.Date.context_today(self),
-            'ref': self.env._("%(exp)s — %(label)s — à engager",
-                              exp=self.name, label=self._ledger_label()),
+            'clearance_entry_type': 'accrual',
+            'date': when or fields.Date.context_today(self),
+            'ref': self._entry_ref(),
             'line_ids': [
                 fields.Command.create({
                     'name': self._ledger_label(),
@@ -1034,13 +1048,36 @@ class LogisticsExpense(models.Model):
             ],
         })
         move.action_post()
-        self.accrual_move_id = move.id
+        self.sudo().write({'accrual_move_id': move.id})
         self.message_post(body=self.env._(
             "%(amount)s recognised as owed to %(vendor)s: debited to "
-            "%(account)s until it is paid.",
+            "%(account)s, credited to the vendor's account until it is paid.",
             amount=self.amount, vendor=self.vendor_id.display_name,
             account=account.display_name))
+        return move
 
+    def _entry_ref(self):
+        """The entry's Reference: the expense number, then the label."""
+        self.ensure_one()
+        return "%s · %s" % (self.name, self._ledger_label())
+
+    def _reconcile_payable_legs(self, *moves):
+        """Match the vendor's 401 legs across the given entries - the
+        recognition against the payment, or a reversal against a
+        reversal - so the vendor balance returns to nil with no manual
+        reconciliation (owner brief 25/10/2026). Lines already matched
+        are left alone."""
+        self.ensure_one()
+        payable = self._vendor_payable_account()
+        if not payable or not payable.reconcile:
+            return
+        lines = self.env['account.move.line'].sudo()
+        for move in moves:
+            if move and move.state == 'posted':
+                lines |= move.sudo().line_ids.filtered(
+                    lambda l: l.account_id == payable and not l.reconciled)
+        if len(lines) >= 2:
+            lines.reconcile()
     def _accrual_journal(self):
         """The miscellaneous journal: no money moves, so it is not the
         till's or the bank's."""
@@ -1057,17 +1094,19 @@ class LogisticsExpense(models.Model):
         return journal
 
     def _reverse_accrual(self, why):
-        """Unrecognise it: the same entry, the other way round."""
+        """Unrecognise it: the same entry, the other way round, and the
+        vendor's two 401 legs matched so nothing stays open on them."""
         self.ensure_one()
-        source = self.accrual_move_id
+        source = self.accrual_move_id.sudo()
         if not source or source.state != 'posted':
-            return
-        move = self.env['account.move'].create({
+            return self.env['account.move']
+        move = self.env['account.move'].sudo().create({
             'move_type': 'entry',
             'journal_id': source.journal_id.id,
             'logistics_file_id': self.file_id.id,
             'date': fields.Date.context_today(self),
-            'ref': self.env._("Reversal of %s", source.name),
+            'ref': self.env._("Reversal of %(entry)s - %(why)s",
+                              entry=source.name, why=why),
             'line_ids': [
                 fields.Command.create({
                     'name': line.name,
@@ -1080,11 +1119,11 @@ class LogisticsExpense(models.Model):
             ],
         })
         move.action_post()
+        self._reconcile_payable_legs(source, move)
         self.message_post(body=self.env._(
-            "What was recognised as owed has been reversed (%(move)s): "
-            "%(why)s", move=move.name, why=why))
+            "Recognition %(entry)s reversed: %(why)s.",
+            entry=source.name, why=why))
         return move
-
     def action_open_settle_wizard(self):
         """Disburse / Pay opens a dialog that asks for the evidence."""
         self.ensure_one()
@@ -1239,14 +1278,19 @@ class LogisticsExpense(models.Model):
     def _ledger_label(self):
         """What every journal item of this disbursement is called.
 
-        "<expense category> / <file number>" (owner 10/10/2026) - the
-        requester's free text used to be the label, and a ledger that
-        reads "2 days demurrage, see Paul" is a ledger nobody can sort.
-        The expense's own reference stays in the entry's Reference.
+        "<file number> — <description>", with the TEESE reference in
+        brackets when there is one (owner brief 25/10/2026: the partner
+        ledgers and the bank matching must read the file and what was
+        paid). REVISES the rule of 10/10/2026 ("<category> / <file>").
+        The expense's own number stays in the entry's Reference.
         """
         self.ensure_one()
-        return "%s / %s" % (self.category_id.name or "", self.file_id.name or "")
-
+        label = "%s — %s" % (self.file_id.name or "",
+                             (self.description or self.category_id.name or "").strip())
+        teese = getattr(self, 'teese_ref', False)
+        if teese:
+            label = "%s (TEESE %s)" % (label, teese)
+        return label
     def _check_disburser(self):
         """Cash leaves through the Cashier, bank money through Treasury."""
         for exp in self:
@@ -1329,6 +1373,10 @@ class LogisticsExpense(models.Model):
             exp.write({'state': 'approved',
                        'date_approved': fields.Datetime.now(),
                        'approved_by_id': self.env.user.id})
+            # the vendor named at keying: the debt is recognised now
+            # (owner brief 25/10/2026); named later by Finance, it is
+            # recognised when the settlement is sent
+            exp._post_accrual()
 
     def action_refuse(self):
         self._check_manager()
@@ -1472,21 +1520,19 @@ class LogisticsExpense(models.Model):
             # (account, partner, debit, credit)
             payable = exp._vendor_payable_account()
             if exp.accrual_move_id:
-                # The debt was recognised when the disbursement was
-                # approved, so paying it does two things at once (owner
-                # spec 01/10/2026): it clears the third party against the
-                # money going out, and it moves the debit from "to
-                # engage" across to "engaged", which is the account
-                # billing recharges from. Both halves in one entry,
-                # because they are one event.
-                accrual = exp._oop_accrual_account()
+                # The debt was recognised on approval (owner brief
+                # 25/10/2026): paying it is Dr 401 (the vendor) / Cr the
+                # journal's holding account or the till, and the two 401
+                # legs are matched below. The débours stays where the
+                # recognition put it, which is what billing recharges.
                 postings = [
                     (payable, exp.vendor_id, exp.amount, 0.0),
                     (credit_account, exp.vendor_id, 0.0, exp.amount),
-                    (debit_account, exp.vendor_id, exp.amount, 0.0),
-                    (accrual, exp.vendor_id, 0.0, exp.amount),
                 ]
             else:
+                if direct and exp.vendor_id:
+                    # the débours carries the file's customer (25/10/2026)
+                    partner = exp.file_id.partner_id.commercial_partner_id
                 postings = [(debit_account, partner, exp.amount, 0.0)]
                 if payable:
                     # The vendor's own payable account, with the vendor as
@@ -1503,9 +1549,9 @@ class LogisticsExpense(models.Model):
                 'move_type': 'entry',
                 'journal_id': exp.journal_id.id,
                 'logistics_file_id': exp.file_id.id,
+                'clearance_entry_type': 'payment',
                 'date': fields.Date.context_today(exp),
-                'ref': self.env._("%(exp)s — %(label)s",
-                                  exp=exp.name, label=exp._ledger_label()),
+                'ref': exp._entry_ref(),
                 'line_ids': [
                     fields.Command.create({
                         'name': exp._ledger_label(),
@@ -1524,6 +1570,9 @@ class LogisticsExpense(models.Model):
                 'date_settled': fields.Datetime.now(),
                 'settled_by_id': self.env.user.id,
             })
+            # the vendor is paid: their two legs are matched, no manual
+            # reconciliation (owner brief 25/10/2026)
+            exp._reconcile_payable_legs(exp.accrual_move_id, move)
             if exp.journal_id.type == 'cash':
                 exp._issue_cash_voucher()
 

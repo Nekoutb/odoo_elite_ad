@@ -176,16 +176,15 @@ class LogisticsExpenseCancel(models.Model):
     def _reverse_payment(self, why):
         """Undo what the payment put on the books, latest entry first:
         the justification (an advance reclassified), the settlement (the
-        money out), the accrual (the debt recognised)."""
+        money out), the recognition (the debt against the vendor). The
+        two reversals' 401 legs are matched together, as the originals
+        were (owner brief 25/10/2026)."""
         self.ensure_one()
         self._reverse_entry(self.justification_move_id, why)
         reversal = self._reverse_entry(self.settlement_move_id, why)
-        self._reverse_entry(self.accrual_move_id, why)
+        unrecognised = self._reverse_accrual(why)
+        self._reconcile_payable_legs(reversal, unrecognised)
         return reversal
-
-    # ------------------------------------------------------------------
-    # not yet paid: the requester withdraws it
-    # ------------------------------------------------------------------
     def action_cancel_expense(self):
         for exp in self:
             exp._check_cancellable()
@@ -198,8 +197,7 @@ class LogisticsExpenseCancel(models.Model):
                 raise UserError(self.env._(
                     "%(exp)s was keyed by %(who)s; only they may withdraw "
                     "it.", exp=exp.name, who=exp.create_uid.name))
-            exp._reverse_entry(exp.accrual_move_id,
-                               self.env._("the disbursement was withdrawn"))
+            exp._reverse_accrual(self.env._("the disbursement was withdrawn"))
             exp.with_context(clearance_unlock=True).write({
                 'state': 'cancel',
                 'cancelled_by_id': self.env.user.id,

@@ -97,9 +97,11 @@ class TestBankHoldingAccounts(TransactionCase):
         self.assertEqual(held.partner_id, self.vendor,
                          "the vendor on the line is what the statement "
                          "matching proposes on")
-        payable = self._lines(exp, self.payable)
+        payable = (exp.accrual_move_id + exp.settlement_move_id).line_ids.filtered(
+            lambda l: l.account_id == self.payable)
         self.assertEqual(sum(payable.mapped('debit')), sum(payable.mapped('credit')),
                          "the vendor is paid the day Finance pays")
+        self.assertTrue(all(payable.mapped('reconciled')), "and matched")
 
     def test_02_an_advance_by_bank_is_held_against_the_holder(self):
         exp = self._paid(80000, self.bank, advance=True)

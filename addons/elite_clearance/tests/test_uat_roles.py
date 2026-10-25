@@ -353,7 +353,7 @@ class TestUatRoles(TransactionCase):
                        "the General Manager's page saves without administrator rights")
             self.env['clearance.settings.wizard'].with_user(self.gm).create(
                 {'clearance_invoice_complaint_days': before})
-            for field in ('clearance_oop_account_id', 'clearance_oop_payable_account_id',
+            for field in ('clearance_oop_account_id',
                           'clearance_advance_account_id', 'clearance_fee_account_id',
                           'clearance_commission_account_id', 'clearance_service_fee_account_id',
                           'clearance_file_fee_account_id', 'clearance_oop_undercharge_account_id',
@@ -363,8 +363,8 @@ class TestUatRoles(TransactionCase):
             tax = company.clearance_service_tax_ids
             self.check(tax and tax.type_tax_use == 'sale' and abs(tax.amount - 19.25) < 0.01,
                        "VAT on Service Fees is a 19.25% sale tax")
-            self.check(company.clearance_oop_account_id != company.clearance_oop_payable_account_id,
-                       "the two 471 accounts differ")
+            self.check(company.clearance_oop_account_id.reconcile,
+                       "the débours account is reconcilable")
 
         with self.case('UAT-01b', "Numbering continues from the old system", 'GM'):
             service = self.service.with_user(self.gm)
@@ -534,7 +534,8 @@ class TestUatRoles(TransactionCase):
             self.check(self._queued(self.opsm, 'expense_approve', exp), "the Ops head's queue")
             exp.with_user(self.opsm).action_approve()
             self.check(exp.state == 'approved' and exp.approved_by_id == self.opsm, "approved, recorded against the head")
-            self.check(not exp.accrual_move_id, "no journal entry yet")
+            self.check(exp.accrual_move_id and exp.accrual_move_id.state == 'posted',
+                       "recognised against the vendor on approval (25/10/2026)")
             cs_cost = self._cost(file, "Photocopies", 5000, user=self.cs)
             cs_cost.with_user(self.cs).action_submit()
             self.check(self._queued(self.csm, 'expense_approve', cs_cost)
@@ -556,14 +557,17 @@ class TestUatRoles(TransactionCase):
                        "Finance's queue has it without anybody sending it")
             exp.with_user(self.fin).write({'journal_id': self.bank.id})
             self.check(exp.payment_mode == 'electronic', "the mode follows the channel")
-            exp.with_user(self.fin).action_submit_settlement()
             move = exp.accrual_move_id
+            exp.with_user(self.fin).action_submit_settlement()
+            self.check(exp.accrual_move_id == move, "sending it posts nothing new")
             self.check(move and move.state == 'posted' and move.journal_id == self.misc_journal,
                        "an entry posted in the miscellaneous journal")
             debit = move.line_ids.filtered(lambda l: l.debit)
             credit = move.line_ids.filtered(lambda l: l.credit)
-            self.check(debit.account_id == self.pending and credit.account_id == self.vendor.property_account_payable_id,
-                       "Dr Debours a engager / Cr the vendor's payable")
+            self.check(debit.account_id == self.engaged and debit.partner_id == self.client
+                       and credit.account_id == self.vendor.property_account_payable_id
+                       and credit.partner_id == self.vendor,
+                       "Dr Debours engages (the customer) / Cr 401 (the vendor)")
             self.check(all(move.line_ids.mapped('analytic_distribution')), "every line carries the analytic")
 
         with self.case('UAT-10', "The Head of Service Finance signs the settlement", 'FINM'):
@@ -588,12 +592,15 @@ class TestUatRoles(TransactionCase):
             self.check(exp.cash_voucher_ids, "the voucher was printed into its box")
             self.check(not exp.payment_evidence_ids and exp.request_document_ids, "request documents stay apart")
             move = exp.settlement_move_id
-            self.check(move and len(move.line_ids) == 4, "four lines")
-            label = "%s / %s" % (self.category.name, file.name)
-            self.check(all(l.name == label for l in move.line_ids), "every line reads category / file: %s" % move.line_ids.mapped('name'))
+            self.check(move and len(move.line_ids) == 2, "two lines: Dr 401 / Cr the till")
+            label = "%s — Manutention" % file.name
+            self.check(all(l.name == label for l in move.line_ids), "every line reads file — description: %s" % move.line_ids.mapped('name'))
             accounts = move.line_ids.mapped('account_id')
-            self.check(self.engaged in accounts and self.pending in accounts
-                       and self.cash.default_account_id in accounts, "the four accounts")
+            self.check(self.vendor.property_account_payable_id in accounts
+                       and self.cash.default_account_id in accounts, "the vendor and the till")
+            legs = (exp.accrual_move_id + move).line_ids.filtered(
+                lambda l: l.account_id == self.vendor.property_account_payable_id)
+            self.check(len(legs) == 2 and all(legs.mapped('reconciled')), "the two 401 legs matched")
             html = self._html('elite_clearance.report_cash_voucher', exp)
             self.check("AVANCE FRAIS" in html and self.client.clearance_invoice_name in html
                        and "Commissionnaire" in html, "the voucher prints title, client and tagline")

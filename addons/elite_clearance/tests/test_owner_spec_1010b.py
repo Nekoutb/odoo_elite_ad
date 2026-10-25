@@ -215,11 +215,12 @@ class TestOwnerSpec1010b(TransactionCase):
         self.assertIn("AFB", names)
         self.assertNotIn("Sales 1010b", names)
 
-    # 4. the ledger reads "<category> / <file>"
-    def test_04_every_journal_item_reads_category_slash_file(self):
+    # 4. the ledger reads "<file> — <description>" (25/10/2026; it
+    #    read "<category> / <file>" from 10/10/2026)
+    def test_04_every_journal_item_reads_file_dash_description(self):
         file = self._working_file()
         exp = self._settled(file, 47000, journal=self.bank)
-        label = "Retour vide / %s" % file.name
+        label = "%s — %s" % (file.name, exp.description)
         self.assertEqual(exp._ledger_label(), label)
         move = exp.settlement_move_id
         self.assertTrue(move)

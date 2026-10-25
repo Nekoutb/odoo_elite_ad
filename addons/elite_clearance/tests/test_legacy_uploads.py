@@ -459,11 +459,23 @@ class TestLegacyUploads(TransactionCase):
         self.assertEqual(move.state, 'posted')
         self.assertEqual(move.date, date(2026, 9, 20), "dated as the sheet says")
         self.assertEqual(move.journal_id, self.till, "CAISSE SAGE -> Caisse principale")
+        # both legs (owner brief 25/10/2026): recognised at the
+        # approval date against the vendor, paid through 401
+        recognised = new.accrual_move_id
+        self.assertTrue(recognised)
+        self.assertEqual(recognised.date, date(2026, 9, 2), "dated the approval")
+        owed = recognised.line_ids.filtered(lambda l: l.debit)
+        self.assertEqual(owed.account_id, self.legacy_oop)
+        self.assertEqual(owed.partner_id, self.client, "the customer as partner")
+        payable = self.vendor.property_account_payable_id
+        self.assertEqual(recognised.line_ids.filtered(lambda l: l.credit).account_id, payable)
         debit = move.line_ids.filtered(lambda l: l.debit)
-        self.assertEqual(debit.account_id, self.legacy_oop)
-        self.assertEqual(debit.partner_id, self.client, "the customer as partner")
+        self.assertEqual(debit.account_id, payable)
+        self.assertEqual(debit.partner_id, self.vendor, "the vendor as partner")
+        self.assertTrue(debit.reconciled, "the two 401 legs matched")
         credit = move.line_ids.filtered(lambda l: l.credit)
         self.assertEqual(credit.account_id, self.till.default_account_id)
+        self.assertFalse(old.accrual_move_id, "record_only recognises nothing")
         # a bank payment credits the bank's holding account
         bank = self._load_expense(file, 50000, 'settled', "FA-T10c",
                                   channel="AFB TEST", paid_on="2026-09-21")
