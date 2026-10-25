@@ -307,6 +307,11 @@ class LogisticsExpenseCancel(models.Model):
                 if reassign_file == exp.file_id:
                     raise UserError(self.env._(
                         "%s is already on that file.", exp.name))
+                if reassign_file.state != 'in_progress':
+                    raise UserError(self.env._(
+                        "File %s is not in progress: a payment is only "
+                        "reassigned to a file that takes disbursements.",
+                        reassign_file.name))
             reversal = exp._reverse_payment(why).sudo()
             vals = {
                 'state': 'cancel',
@@ -375,12 +380,10 @@ class LogisticsExpenseCancel(models.Model):
             'payment_mode': self.payment_mode,
             'journal_id': self.journal_id.id,
             'originating_team': self.originating_team,
-            'justification_required': self.justification_required,
             'reassigned_from_id': self.id,
             'state': 'settlement_approved',
         })
-        vals = {k: v for k, v in vals.items() if v is not False
-                or k in ('justification_required',)}
+        vals = {k: v for k, v in vals.items() if v is not False}
         Expense = self.env['logistics.expense'].sudo().with_context(
             clearance_unlock=True, clearance_no_notify=True,
             clearance_reassign=True)

@@ -149,6 +149,10 @@ class TestOwnerSpec2510(TransactionCase):
         file = self._file()
         exp = self._keyed(file, 50000)
         self.assertEqual(exp.state, 'approved')
+        # Finance names the channel and sends it: the debt is recognised
+        exp.write({'payment_mode': 'electronic', 'journal_id': self.bank.id})
+        exp.action_submit_settlement()
+        self.assertEqual(exp.state, 'settlement_submitted')
         self.assertTrue(exp.accrual_move_id, "recognised against the vendor")
         self.assertEqual(self._balance(self.accrual, file), 50000)
         # a colleague may not
@@ -372,7 +376,7 @@ class TestOwnerSpec2510(TransactionCase):
         exp = self._paid(wrong, 10000, self.bank)
         exp.with_user(self.requester).action_request_cancellation(
             'reassignment', "wrong file")
-        with self.assertRaises(UserError):
+        with self.assertRaises(UserError), self.env.cr.savepoint():
             exp.with_user(self.finance).action_execute_cancellation(
                 reassign_file=closed)
         self.assertEqual(exp.state, 'cancel_requested', "nothing happened")
