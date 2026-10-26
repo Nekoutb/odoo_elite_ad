@@ -146,6 +146,19 @@ msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/cash_signoff.py:0
+msgid "%(exp)s is signed for by the person who collected the cash, %(who)s."
+msgstr ""
+"%(exp)s est acquitté par la personne qui a retiré les espèces, %(who)s."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/cash_signoff.py:0
+msgid "%(exp)s was already signed for by %(who)s on %(when)s."
+msgstr "%(exp)s a déjà été acquitté par %(who)s le %(when)s."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid ""
 "%(exp)s was keyed by %(team)s, so its head approves it - not another service's."
@@ -287,9 +300,9 @@ msgstr ""
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid ""
-"%(name)s cannot be closed for operations: the signed cash voucher has not been uploaded by the Cashier for %(refs)s. Print the voucher from the disbursement, have it signed, and upload it under Cash Voucher (signed)."
+"%(name)s cannot be closed for operations: the cash paid out for %(refs)s has not been signed for. The person who collected it presses Sign Off Cash Received on the disbursement (or the Cashier uploads the signed voucher)."
 msgstr ""
-"Les opérations de %(name)s ne peuvent être clôturées : le bon de caisse signé n'a pas été chargé par le Caissier pour %(refs)s. Imprimez le bon depuis le débours, faites-le signer, et chargez-le sous Bon de caisse (signé)."
+"%(name)s ne peut pas être clôturé pour les opérations : les espèces décaissées pour %(refs)s n'ont pas été acquittées. La personne qui les a retirées appuie sur Acquitter les espèces reçues sur le débours (ou le Caissier télécharge le bon signé)."
 
 #. module: elite_clearance
 #. odoo-python
@@ -422,6 +435,14 @@ msgid ""
 "%(vendor)s has no e-mail address. Add one on the contact and try again."
 msgstr ""
 "%(vendor)s n'a pas d'adresse e-mail. Ajoutez-en une sur le contact et réessayez."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/cash_signoff.py:0
+msgid ""
+"%(who)s acknowledged receipt of %(amount)s in cash from the Cashier (signed off in the system)."
+msgstr ""
+"%(who)s a reconnu avoir reçu %(amount)s en espèces du Caissier (acquitté dans le système)."
 
 #. module: elite_clearance
 #. odoo-python
@@ -703,6 +724,12 @@ msgstr "%s n'est pas en attente du Chef de Service Finance."
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/cash_signoff.py:0
+msgid "%s is not cash paid out from a till."
+msgstr "%s n'est pas des espèces décaissées d'une caisse."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/wizard/reopen_wizard.py:0
 msgid "%s is not closed — nothing to reopen."
 msgstr "%s n'est pas clôturé — rien à réouvrir."
@@ -869,6 +896,11 @@ msgstr ""
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
 msgid "- TEL :"
+msgstr ""
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_cash_voucher_document
+msgid "- acquitté dans le système"
 msgstr ""
 
 #. module: elite_clearance
@@ -2362,6 +2394,13 @@ msgstr ""
 "Facture un dossier bon à facturer : ouvre l'écran de facturation, fixe le taux de commission et les honoraires, et émet la facture en brouillon. Délibérément distinct de Finance : le service qui facture le client n'est pas celui qui paie les fournisseurs. Implique Facturation (la facture est une pièce comptable)."
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+msgid ""
+"By signing off you acknowledge having received this cash from the Cashier. The voucher is updated with your name and the date."
+msgstr ""
+"En acquittant, vous reconnaissez avoir reçu ces espèces du Caissier. Le bon est mis à jour avec votre nom et la date."
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_cash_voucher_document
 msgid "BÉNÉFICIAIRE"
 msgstr ""
@@ -2380,6 +2419,11 @@ msgstr "Peut modifier le bénéficiaire des espèces"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__can_edit_payment
 msgid "Can Edit Payment"
 msgstr "Peut modifier le paiement"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__can_sign_off_cash
+msgid "Can Sign Off Cash"
+msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__can_start
@@ -2642,6 +2686,16 @@ msgid "Cash Collected By"
 msgstr "Espèces perçues par"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__cash_signoff_user_id
+msgid "Cash Received By"
+msgstr "Espèces reçues par"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__cash_signoff_date
+msgid "Cash Received On"
+msgstr "Espèces reçues le"
+
+#. module: elite_clearance
 #: model:ir.actions.report,name:elite_clearance.action_report_cash_voucher
 msgid "Cash Voucher"
 msgstr ""
@@ -2658,8 +2712,8 @@ msgstr "Bon de caisse (généré)"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
-msgid "Cash Voucher (signed - uploaded by the Cashier)"
-msgstr "Bon de caisse (signé - chargé par le Caissier)"
+msgid "Cash Voucher (signed copy - optional, if signed on paper)"
+msgstr "Bon de caisse (copie signée - facultative, si signée sur papier)"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__signed_voucher_ids
@@ -7758,6 +7812,12 @@ msgid "Received On"
 msgstr "Reçu le"
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/cash_signoff.py:0
+msgid "Received by %(who)s on %(when)s - signed off in the system"
+msgstr "Reçu par %(who)s le %(when)s - acquitté dans le système"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_account_move_line__clearance_adjustment
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__recharge_state
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
@@ -8293,6 +8353,11 @@ msgid "Reçu la somme de"
 msgstr ""
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_cash_voucher_document
+msgid "Reçu par"
+msgstr ""
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
 msgid "Référence"
 msgstr ""
@@ -8718,9 +8783,19 @@ msgid "Sign Justification (Head of Service Finance)"
 msgstr "Signer la justification (Chef de Service Finance)"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+msgid "Sign Off Cash Received"
+msgstr "Acquitter les espèces reçues"
+
+#. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__justification_finance
 msgid "Sign a justification"
 msgstr "Signer une justification"
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__cash_signoff
+msgid "Sign off the cash you collected"
+msgstr "Acquitter les espèces que vous avez retirées"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move__clearance_invoice_kind__full
@@ -10802,6 +10877,13 @@ msgstr ""
 "Où ces honoraires sont crédités. Laissé vide, se rabat sur le compte de produits d'honoraires de la société."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__can_sign_off_cash
+msgid ""
+"Whether the current user is the one who collected this cash and has not yet signed for it."
+msgstr ""
+"Si l'utilisateur courant est celui qui a retiré ces espèces et ne les a pas encore acquittées."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__can_edit_payment
 msgid ""
 "Whether the current user may key or change the payment channel and counterparty in the expense's present state."
@@ -10858,6 +10940,11 @@ msgid ""
 "Which standing service line this is, so the billing screen knows what has already been charged on an earlier invoice and does not propose it twice."
 msgstr ""
 "Quelle ligne de prestation maintenue c'est, pour que l'écran de facturation sache ce qui a déjà été facturé sur une facture antérieure et ne le propose pas deux fois."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__cash_signoff_user_id
+msgid "Who acknowledged, in the system, receiving the cash from the Cashier."
+msgstr "Qui a reconnu, dans le système, avoir reçu les espèces du Caissier."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_file_open_approver_ids
@@ -11527,6 +11614,11 @@ msgid ""
 "                    and the file billed again from the billing screen."
 msgstr ""
 "appartient à cette facture et n'est pas réutilisé. Ses lignes et son client sont figés : Confirmer la comptabilise au grand livre telle quelle ; une facture contestée est annulée (Annuler la facture) et le dossier refacturé depuis l'écran de facturation."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_cash_voucher_document
+msgid "le"
+msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
