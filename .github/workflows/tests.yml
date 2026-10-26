@@ -9,10 +9,10 @@ on:
 jobs:
   static:
     name: Static checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Byte-compile every module file
@@ -46,7 +46,7 @@ jobs:
     # runs the suite against the upgraded database. It exists because a
     # column left as jsonb by an earlier build killed My Tasks on staging
     # while CI, which only ever installed, stayed green. 04/09/2026.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     container:
       image: odoo:19
       options: --user root
@@ -63,9 +63,9 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Also fetch the version production is running
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: prod
           path: prod-src
@@ -123,21 +123,21 @@ jobs:
           echo "browser test ran"
       - name: Keep the browser screenshots and Chrome logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: browser-upgrade
           path: /tmp/odoo_tests
           if-no-files-found: ignore
       - name: Keep the upgrade log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: upgrade-log
           path: upgrade.log
 
   odoo-tests:
     name: Odoo 19 test suite
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     container:
       image: odoo:19
       options: --user root
@@ -154,7 +154,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The suite includes a browser test (tests/test_expense_dialog_tour.py):
       # Odoo drives a headless Chrome through the expense dialog. The odoo:19
@@ -197,7 +197,7 @@ jobs:
 
       - name: Keep the rendered invoices
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: invoice-preview
           # the whole bill, and the two halves of the same transaction
@@ -241,14 +241,14 @@ jobs:
 
       - name: Keep the browser screenshots and Chrome logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: browser-install
           path: /tmp/odoo_tests
           if-no-files-found: ignore
       - name: Keep the server log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: odoo-log
           path: odoo.log
@@ -270,7 +270,7 @@ jobs:
           PY
           odoo shell             -d ci_clearance             --db_host=db --db_port=5432 --db_user=odoo --db_password=odoo             --addons-path=/usr/lib/python3/dist-packages/odoo/addons,"$GITHUB_WORKSPACE/addons"             --no-http --log-level=error < export_pot.py
       - name: Keep the translation template
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: translation-template
           path: elite_clearance.pot
@@ -284,7 +284,7 @@ jobs:
     name: Record deployment on ${{ github.ref_name }}
     needs: [static, odoo-tests]
     if: github.event_name == 'push' && (github.ref_name == 'prod' || github.ref_name == 'staging')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment:
       name: ${{ github.ref_name == 'prod' && 'production' || 'staging' }}
       url: ${{ github.ref_name == 'prod' && 'https://nekoutb-odoo-elite-ad.odoo.com' || 'https://www.odoo.sh/project/nekoutb-odoo-elite-ad' }}
