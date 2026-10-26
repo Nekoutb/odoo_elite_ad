@@ -1965,8 +1965,11 @@ class LogisticsFile(models.Model):
         the same cost twice (owner 13/09/2026).
         """
         self.ensure_one()
+        # a refund or a reversal (negative) is never charged to the client
+        # (owner 26/10/2026): it reduces the file's débours instead
         return self.expense_ids.filtered(
-            lambda e: not e.is_legacy and not e.is_billed and e._is_engaged())
+            lambda e: not e.is_legacy and not e.is_billed and e.amount > 0
+            and e._is_engaged())
 
     def _billing_debours_lines(self):
         """What the billing screen proposes for the disbursement section."""

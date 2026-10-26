@@ -1017,18 +1017,10 @@ class LogisticsExpense(models.Model):
             'clearance_entry_type': 'payment',
             'date': when or fields.Date.context_today(self),
             'ref': self._entry_ref(),
-            'line_ids': [
-                fields.Command.create({
-                    'name': label, 'account_id': debit_account.id,
-                    'partner_id': partner.id if partner else False,
-                    'debit': self.amount, 'credit': 0.0,
-                    'analytic_distribution': analytic}),
-                fields.Command.create({
-                    'name': label, 'account_id': credit_account.id,
-                    'partner_id': credit_partner.id if credit_partner else False,
-                    'debit': 0.0, 'credit': self.amount,
-                    'analytic_distribution': analytic}),
-            ],
+            'line_ids': self._signed_lines(
+                [(debit_account, partner, self.amount, 0.0),
+                 (credit_account, credit_partner, 0.0, self.amount)],
+                analytic, label),
         })
         move.action_post()
         if not advance:

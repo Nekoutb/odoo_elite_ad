@@ -102,10 +102,11 @@ class LogisticsExpenseCaptureWizard(models.TransientModel):
             raise UserError(self.env._(
                 "%s is a manifesting vendor: enter the manifesting date "
                 "before the amount.", self.vendor_id.display_name))
-        if self.currency_id.compare_amounts(self.amount, 0.0) <= 0:
+        if self.currency_id.is_zero(self.amount):
             raise UserError(self.env._(
                 "A disbursement of nothing is not a disbursement. Key "
-                "what was actually paid."))
+                "what was actually paid - or a negative amount for a "
+                "refund."))
         if self.vendor_id and self.is_advance:
             raise UserError(self.env._(
                 "A supplier is paid OR the money is advanced to you, not "

@@ -35,8 +35,13 @@ class LogisticsBillingWizard(models.TransientModel):
     # accounted for, and which invoice took them, before deciding that
     # what is left is all that is left.
     billed_line_ids = fields.One2many(
-        'logistics.billing.wizard.billed', 'wizard_id',
+        'logistics.billing.wizard.billed', 'wizard_id', domain=[('kind', '=', 'billed')],
         string="Already billed")
+    # cancelled, and refunds / reversals: shown, never charged (owner
+    # 26/10/2026)
+    excluded_line_ids = fields.One2many(
+        'logistics.billing.wizard.billed', 'wizard_id',
+        domain=[('kind', '=', 'excluded')], string="Not Charged")
     service_line_ids = fields.One2many(
         'logistics.billing.wizard.service', 'wizard_id',
         string="Additional services")
@@ -298,6 +303,24 @@ class LogisticsBillingWizard(models.TransientModel):
                 'invoice_id': expense.billed_invoice_id.id,
             })
             for expense in file.expense_ids.filtered('is_billed')
+        ]
+        # cancelled disbursements and refunds / reversals: on the screen
+        # so the biller sees the file's whole story, greyed and charged
+        # nowhere (owner 26/10/2026)
+        excluded = file.expense_ids.filtered(
+            lambda e: not e.is_legacy and not e.is_billed
+            and (e.state == 'cancel' or e.amount < 0))
+        vals['excluded_line_ids'] = [
+            fields.Command.create({
+                'kind': 'excluded',
+                'expense_id': expense.id,
+                'name': "%s — %s" % (expense.category_id.name,
+                                     expense.description),
+                'amount': expense.amount,
+                'note': (self.env._("Cancelled") if expense.state == 'cancel'
+                         else self.env._("Refund / reversal — not charged")),
+            })
+            for expense in excluded
         ]
         vals['commission_rate'] = (
             file.billing_commission_rate or file.commission_rate)
@@ -824,6 +847,10 @@ class LogisticsBillingWizardBilled(models.TransientModel):
         string="Disbursed", currency_field='currency_id', readonly=True)
     invoice_id = fields.Many2one(
         'account.move', string="Billed On", readonly=True)
+    kind = fields.Selection(
+        [('billed', "Already billed"), ('excluded', "Not charged")],
+        default='billed', required=True, readonly=True)
+    note = fields.Char(string="Why", readonly=True)
 
 
 class LogisticsBillingWizardService(models.TransientModel):

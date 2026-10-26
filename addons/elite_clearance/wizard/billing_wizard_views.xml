@@ -199,6 +199,22 @@
                     line on that invoice first — it then comes back to the section above.
                 </div>
 
+                <separator string="Not charged" invisible="not excluded_line_ids"/>
+                <field name="excluded_line_ids" invisible="not excluded_line_ids" readonly="1">
+                    <list create="0" delete="0" edit="0" decoration-muted="1">
+                        <field name="expense_id" column_invisible="1"/>
+                        <field name="name"/>
+                        <field name="amount"/>
+                        <field name="note"/>
+                        <field name="currency_id" column_invisible="1"/>
+                    </list>
+                </field>
+                <div class="text-muted mt-1 mb-2" invisible="not excluded_line_ids">
+                    Cancelled disbursements, and refunds or reversals (negative amounts), are
+                    shown for the record and never charged: a refund reduces the file's
+                    débours and its result, not the invoice.
+                </div>
+
                 <separator string="Additional services"/>
                 <div class="text-muted mb-1">
                     Anything beyond the commission and the customs fee. Only services an

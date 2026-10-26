@@ -286,7 +286,8 @@
         <field name="model">logistics.expense</field>
         <field name="arch" type="xml">
             <list string="Out-of-Pocket Expenses" sample="1"
-                  decoration-muted="state == 'cancel' or is_billed">
+                  decoration-muted="state == 'cancel' or is_billed"
+                  decoration-warning="amount &lt; 0">
                 <field name="name"/>
                 <field name="file_id"/>
                 <field name="category_id"/>

@@ -177,7 +177,15 @@ class LogisticsExpense(models.Model):
     # "Additional Comments" on every screen (owner 10/10/2026): the
     # category already says what the money is for.
     description = fields.Char(string="Additional Comments", required=True)
-    amount = fields.Monetary(required=True, tracking=True)
+    amount = fields.Monetary(
+        required=True, tracking=True,
+        help="What was paid out. Negative for a refund or a reversal "
+             "(owner 26/10/2026): it is approved and paid like any other "
+             "disbursement, with the money coming back, is never charged "
+             "to the client, and reduces the file's débours.")
+    is_reversal = fields.Boolean(
+        compute='_compute_is_reversal', store=True, string="Reversal",
+        help="A negative disbursement: a refund or a reversal.")
     unit_label = fields.Char(
         string="Unit", default="Par dossier",
         help="How the client is told this was charged - Par dossier, Par "
@@ -502,9 +510,17 @@ class LogisticsExpense(models.Model):
     # is_legacy made the OR unknown and the check never fired on a live
     # row (found by test_owner_spec_2510, 25/10/2026) - a return is a
     # cancellation, never a negative disbursement.
+    # Owner 26/10/2026: a NEGATIVE amount is a refund or a reversal and
+    # goes through the same workflow with the entries on the other side;
+    # the one thing refused on a live row is nothing at all.
     _amount_positive = models.Constraint(
-        'CHECK(amount > 0 OR COALESCE(is_legacy, FALSE))',
-        "The expense amount must be positive.")
+        'CHECK(amount <> 0 OR COALESCE(is_legacy, FALSE))',
+        "The expense amount cannot be zero.")
+
+    @api.depends('amount')
+    def _compute_is_reversal(self):
+        for exp in self:
+            exp.is_reversal = exp.amount < 0
 
     @api.depends('state', 'payment_mode')
     def _compute_is_final(self):
@@ -1035,17 +1051,8 @@ class LogisticsExpense(models.Model):
             'clearance_entry_type': 'accrual',
             'date': when or fields.Date.context_today(self),
             'ref': self._entry_ref(),
-            'line_ids': [
-                fields.Command.create({
-                    'name': self._ledger_label(),
-                    'account_id': acc.id,
-                    'partner_id': who.id if who else False,
-                    'debit': debit, 'credit': credit,
-                    'analytic_distribution': analytic,
-                })
-                for acc, who, debit, credit
-                in self._accrual_postings(account, payable)
-            ],
+            'line_ids': self._signed_lines(
+                self._accrual_postings(account, payable), analytic),
         })
         move.action_post()
         self.sudo().write({'accrual_move_id': move.id})
@@ -1055,6 +1062,29 @@ class LogisticsExpense(models.Model):
             amount=self.amount, vendor=self.vendor_id.display_name,
             account=account.display_name))
         return move
+
+    def _signed_lines(self, postings, analytic=None, label=None):
+        """Journal items for (account, partner, debit, credit) postings
+        built on the disbursement's amount. A NEGATIVE amount - a refund
+        or a reversal (owner 26/10/2026) - puts every figure on the other
+        side with its absolute value, so the same posting rules serve
+        both: the vendor owes the refund, and the money comes back."""
+        self.ensure_one()
+        label = label or self._ledger_label()
+        if analytic is None:
+            analytic = self._analytic_distribution()
+        lines = []
+        for account, partner, debit, credit in postings:
+            if debit < 0 or credit < 0:
+                debit, credit = abs(credit), abs(debit)
+            lines.append(fields.Command.create({
+                'name': label,
+                'account_id': account.id,
+                'partner_id': partner.id if partner else False,
+                'debit': debit, 'credit': credit,
+                'analytic_distribution': analytic,
+            }))
+        return lines
 
     def _entry_ref(self):
         """The entry's Reference: the expense number, then the label."""
@@ -1552,16 +1582,7 @@ class LogisticsExpense(models.Model):
                 'clearance_entry_type': 'payment',
                 'date': fields.Date.context_today(exp),
                 'ref': exp._entry_ref(),
-                'line_ids': [
-                    fields.Command.create({
-                        'name': exp._ledger_label(),
-                        'account_id': account.id,
-                        'partner_id': counterparty.id if counterparty else False,
-                        'debit': debit, 'credit': credit,
-                        'analytic_distribution': analytic,
-                    })
-                    for account, counterparty, debit, credit in postings
-                ],
+                'line_ids': exp._signed_lines(postings, analytic),
             })
             move.action_post()
             exp.write({
