@@ -14,6 +14,12 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.clearance_misc_journal_id', readonly=False)
     clearance_sale_journal_id = fields.Many2one(
         related='company_id.clearance_sale_journal_id', readonly=False)
+    clearance_receivable_debours_account_id = fields.Many2one(
+        related='company_id.clearance_receivable_debours_account_id', readonly=False)
+    clearance_receivable_had_account_id = fields.Many2one(
+        related='company_id.clearance_receivable_had_account_id', readonly=False)
+    clearance_receivable_services_account_id = fields.Many2one(
+        related='company_id.clearance_receivable_services_account_id', readonly=False)
     clearance_service_tax_ids = fields.Many2many(
         related='company_id.clearance_service_tax_ids', readonly=False)
     clearance_manifesting_vendor_ids = fields.Many2many(

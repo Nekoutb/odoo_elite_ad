@@ -76,6 +76,21 @@
                                  help="Journal the client clearance invoice is raised in. Empty = the company's first sales journal.">
                             <field name="clearance_sale_journal_id"/>
                         </setting>
+                        <!-- The client debited by nature (owner 26/10/2026): the
+                             débours are working capital, the HAD and the other
+                             services the company's revenue. -->
+                        <setting string="Receivable — Débours (411x)"
+                                 help="The customer account the débours recharged on a clearance invoice are debited to. Empty = the customer's default receivable.">
+                            <field name="clearance_receivable_debours_account_id"/>
+                        </setting>
+                        <setting string="Receivable — HAD (411x)"
+                                 help="The customer account the Honoraires Agréés en Douane and their VAT are debited to. Empty = the customer's default receivable.">
+                            <field name="clearance_receivable_had_account_id"/>
+                        </setting>
+                        <setting string="Receivable — Other Services (411x)"
+                                 help="The customer account the commission, the file fee and any other service, with their VAT, are debited to. Empty = the customer's default receivable.">
+                            <field name="clearance_receivable_services_account_id"/>
+                        </setting>
                     </block>
 
                     <block title="Billing">

@@ -600,8 +600,12 @@ class AccountMove(models.Model):
         lines = (self | credit).line_ids.filtered(
             lambda line: line.display_type == 'payment_term'
             and not line.reconciled and line.account_id.reconcile)
-        if len(lines) > 1 and len(lines.mapped('account_id')) == 1:
-            lines.reconcile()
+        # account by account: the client is debited by nature on up to
+        # three receivable accounts (owner 26/10/2026)
+        for account in lines.mapped('account_id'):
+            group = lines.filtered(lambda line: line.account_id == account)
+            if len(group) > 1:
+                group.reconcile()
 
 
 class AccountMoveLine(models.Model):
