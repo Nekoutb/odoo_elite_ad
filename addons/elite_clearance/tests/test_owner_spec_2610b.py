@@ -165,9 +165,10 @@ class TestReceivableSplit(TransactionCase):
         self.assertEqual(invoice.amount_residual, invoice.amount_total)
         self.assertEqual(sum(invoice.line_ids.mapped('debit')),
                          sum(invoice.line_ids.mapped('credit')))
-        # the file reads the same balance due
+        # the file's balance due deducts the HAD advance the client made
+        # (30 000 + VAT), as it always did
         self.assertEqual(invoice.logistics_file_id.invoice_balance_due,
-                         invoice.amount_total)
+                         invoice.amount_total - 35775)
 
     def test_03_a_credit_note_splits_the_same_way_and_is_matched_per_account(self):
         self._configure()

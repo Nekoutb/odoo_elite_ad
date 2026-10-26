@@ -192,10 +192,14 @@ class AccountMoveLine(models.Model):
         move = self.move_id
         kind = self.clearance_receivable_kind
         if kind == 'handling':
+            # the account the Handling line is credited to - once the
+            # load has set it; before that (the receivable lines are
+            # built inside create), the account that load will choose
             handling = move.line_ids.filtered(
                 lambda l: l.is_handling and l.display_type == 'product')
-            if handling[:1].account_id:
-                return handling[:1].account_id
+            account = handling[:1].account_id
+            if account and account.account_type == 'asset_receivable':
+                return account
             return move.company_id._clearance_handling_account(move.partner_id)
         return (move.company_id._clearance_receivable_accounts().get(kind)
                 or self.env['account.account'])
