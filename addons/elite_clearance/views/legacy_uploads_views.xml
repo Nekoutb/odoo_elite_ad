@@ -108,15 +108,18 @@
         <field name="model">logistics.expense</field>
         <field name="inherit_id" ref="logistics_expense_view_form"/>
         <field name="arch" type="xml">
+            <!-- The accountant's migration buttons belong to a disbursement
+                 loaded from TEESE only (owner 26/10/2026): a new file's
+                 payments are made here, never confirmed from Sage. -->
             <xpath expr="//header" position="inside">
                 <button name="action_open_sage_payment_wizard" type="object"
                         string="Confirm Sage Payment"
-                        invisible="state not in ('approved', 'settlement_submitted', 'settlement_approved') or settlement_move_id"
+                        invisible="not teese_ref or state not in ('approved', 'settlement_submitted', 'settlement_approved') or settlement_move_id"
                         groups="elite_clearance.group_clearance_finance_manager"/>
                 <button name="action_open_rejection" type="object"
                         context="{'rejection_method': 'action_cancel_approval'}"
                         string="Cancel Approval"
-                        invisible="state not in ('approved', 'settlement_submitted', 'settlement_approved') or settlement_move_id"
+                        invisible="not teese_ref or state not in ('approved', 'settlement_submitted', 'settlement_approved') or settlement_move_id"
                         groups="elite_clearance.group_clearance_finance_manager"/>
             </xpath>
             <xpath expr="//sheet" position="inside">
