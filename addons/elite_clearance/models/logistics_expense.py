@@ -1406,9 +1406,18 @@ class LogisticsExpense(models.Model):
         fixtures and the importer are not requesters."""
         if self.env.su or self.env.context.get('clearance_migration'):
             return
+        user = self.env.user
+        if user.has_group('base.group_system') or user.has_group(ADMIN_GROUP):
+            # administrators configure; the Clearance Administrator is
+            # every role at once
+            return
         for exp in self:
-            if (exp.category_id.justification == 'justifiable'
-                    and not exp.category_id.is_urgent
+            category = exp.category_id.sudo()
+            if exp.payment_mode == 'advance' or exp.employee_id:
+                # a staff advance brings its documents at justification
+                continue
+            if (category.justification == 'justifiable'
+                    and not category.is_urgent
                     and not exp.request_document_ids):
                 raise UserError(self.env._(
                     "Attach the supporting document (quote, pro forma, "
@@ -1423,11 +1432,13 @@ class LogisticsExpense(models.Model):
         document is there (owner 26/10/2026)."""
         if 'category_id' not in vals or self.env.su:
             return
-        new = self.env['logistics.expense.category'].browse(vals['category_id'])
+        new = self.env['logistics.expense.category'].sudo().browse(
+            vals['category_id'])
         for exp in self:
-            if exp.category_id == new:
+            current = exp.category_id.sudo()
+            if current == new:
                 continue
-            if exp.state not in ('draft', 'submitted') and not exp.category_id.is_urgent:
+            if exp.state not in ('draft', 'submitted') and not current.is_urgent:
                 raise UserError(self.env._(
                     "The category of %s is fixed once it is approved; only "
                     "a Débours urgent is converted.", exp.name))

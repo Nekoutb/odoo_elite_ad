@@ -436,7 +436,8 @@ class TestClearanceInvoicePrint(TransactionCase):
         debours = self._html(file.debours_invoice_id)
         services = self._html(file.invoice_id)
         # the disbursements document
-        self.assertIn("Retrait tardif", debours)
+        # the category prints, not the description (owner 26/10/2026)
+        self.assertIn(">%s</span>" % self.category.name, debours)
         self.assertIn("<td>Debours</td>", debours)
         self.assertNotIn("<td>Prestations</td>", debours)
         self.assertNotIn("Honoraires", debours)
@@ -447,7 +448,7 @@ class TestClearanceInvoicePrint(TransactionCase):
         self.assertIn(file.debours_invoice_id._clearance_money(12345), debours)
         # the services document
         self.assertIn("Honoraires", services)
-        self.assertNotIn("Retrait tardif", services)
+        self.assertNotIn(">%s</span>" % self.category.name, services)
         self.assertNotIn("<td>Debours</td>", services)
         self.assertIn("<td>Prestations</td>", services)
         self.assertIn("TVA SUR PRESTATIONS", services)
@@ -482,7 +483,7 @@ class TestClearanceInvoicePrint(TransactionCase):
             html, "the second document must start on its own page")
         # each document is the right half
         first, second = html.split('class="page o_clearance_invoice"')[1:3]
-        self.assertIn("Retrait tardif", first)
+        self.assertIn(">%s</span>" % self.category.name, first)
         self.assertNotIn("TVA SUR PRESTATIONS", first)
         self.assertIn("TVA SUR PRESTATIONS", second)
 

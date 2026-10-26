@@ -396,8 +396,9 @@ class TestInvoiceReversal(TransactionCase):
         credited = credit.invoice_line_ids.filtered(
             lambda l: l.display_type == 'product')
         for line in credited:
-            self.assertIn("Avoir — %s" % line.name, html,
+            self.assertIn(credit._clearance_designation(line), html,
                           "each designation names itself a credit")
+            self.assertTrue(credit._clearance_designation(line).startswith("Avoir — "))
         self.assertIn("Wrong figure agreed with the client.", html)
         self.assertNotIn("RESTE", html)
         # and it is the clearance document, not Odoo's

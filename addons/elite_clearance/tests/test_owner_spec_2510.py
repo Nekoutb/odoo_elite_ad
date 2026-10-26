@@ -457,6 +457,9 @@ class TestOwnerSpec2510(TransactionCase):
         exp = self.env['logistics.expense'].with_user(self.requester).create({
             'file_id': file.id, 'category_id': self.category.id,
             'description': "Late cost", 'amount': 7000})
+        self.env['ir.attachment'].with_user(self.requester).create({
+            'name': "devis.pdf", 'res_model': 'logistics.expense',
+            'res_id': exp.id, 'raw': b"quote"})
         exp.with_user(self.requester).action_submit()
         self.assertIn(exp.sudo(), file._unpaid_approved_expenses())
         file._evaluate_debours_result()

@@ -97,6 +97,10 @@ class TestOwnerSpec1310(TransactionCase):
         keyed.update(vals)
         wizard = self.env['logistics.expense.capture.wizard'].with_user(
             user).with_context(active_id=file.id).create(keyed)
+        # the quote dropped on the dialog (owner 26/10/2026)
+        self.env['ir.attachment'].with_user(user).create({
+            'name': "devis.pdf", 'res_model': wizard._name,
+            'res_id': wizard.id, 'raw': b"quote"})
         before = file.expense_ids
         wizard.action_submit_close()
         return (file.expense_ids - before).with_env(self.env)

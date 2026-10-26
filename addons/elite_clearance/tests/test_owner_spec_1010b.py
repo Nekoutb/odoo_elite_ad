@@ -109,6 +109,9 @@ class TestOwnerSpec1010b(TransactionCase):
             'file_id': file.id, 'category_id': self.category.id,
             'description': "Retour conteneur vide", 'amount': amount,
             'journal_id': journal.id, 'vendor_id': self.vendor.id})
+        self.env['ir.attachment'].with_user(requester).create({
+            'name': "devis.pdf", 'res_model': 'logistics.expense',
+            'res_id': exp.id, 'raw': b"quote"})
         exp.action_submit()
         # back in the root env: each step below says who performs it
         exp = exp.with_env(self.env)
@@ -165,6 +168,9 @@ class TestOwnerSpec1010b(TransactionCase):
         exp = self.env['logistics.expense'].with_user(self.ops_agent).create({
             'file_id': file.id, 'category_id': self.category.id,
             'description': "Retour conteneur vide", 'amount': 53081})
+        self.env['ir.attachment'].with_user(self.ops_agent).create({
+            'name': "devis.pdf", 'res_model': 'logistics.expense',
+            'res_id': exp.id, 'raw': b"quote"})
         rows = ongoing(self.ops_agent)
         self.assertEqual(len(rows), 1, "the file, once, for the requester")
         self.assertEqual(rows.res_model, 'logistics.file')

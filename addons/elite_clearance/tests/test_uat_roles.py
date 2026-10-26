@@ -505,10 +505,12 @@ class TestUatRoles(TransactionCase):
         with self.case('UAT-07', "Key a disbursement and submit it in one press", 'OPS'):
             file = self._working()
             Wizard = self.env['logistics.expense.capture.wizard'].with_user(self.ops)
-            Wizard.with_context(active_id=file.id).create({
+            dialog = Wizard.with_context(active_id=file.id).create({
                 'category_id': self.category.id, 'description': "Manutention terminal",
                 'amount': 150000, 'journal_id': self.cash.id,
-                'vendor_id': self.vendor.id}).action_submit_close()
+                'vendor_id': self.vendor.id})
+            self._attach(dialog, "devis.pdf", self.ops)
+            dialog.action_submit_close()
             Wizard.with_context(active_id=file.id).create({
                 'category_id': self.category.id, 'description': "Frais de transit",
                 'amount': 50000, 'journal_id': self.cash.id,

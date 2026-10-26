@@ -2528,16 +2528,19 @@ class LogisticsFile(models.Model):
                 vals['debours_invoice_id' if side == 'debours'
                      else 'invoice_id'] = invoice.id
                 invoices |= invoice
-            self.write(vals)
+            # the module's own write: a billed file is locked to everybody
+            # else (owner 20/10/2026), and amending is billing's own act
+            self.with_context(clearance_unlock=True).write(vals)
         else:
             invoice = new_invoice(
                 debours_commands(debours)
                 + service_commands(services, self.partner_id),
                 'full', self.partner_id)
-            self.write({'invoice_id': invoice.id,
-                        'debours_invoice_id': False,
-                        'billing_split': False,
-                        'billing_second_partner_id': False})
+            self.with_context(clearance_unlock=True).write({
+                'invoice_id': invoice.id,
+                'debours_invoice_id': False,
+                'billing_split': False,
+                'billing_second_partner_id': False})
             invoices = invoice
         if amend:
             # a draft the amended bill no longer has (a split made whole,
@@ -2546,7 +2549,8 @@ class LogisticsFile(models.Model):
             if leftover:
                 leftover.with_context(clearance_unlock=True).button_cancel()
         self._link_billed_expenses(invoices, debours)
-        self.date_billed = fields.Datetime.now()
+        self.with_context(clearance_unlock=True).write(
+            {'date_billed': fields.Datetime.now()})
         self.message_post(body=self.env._(
             "Invoice%(s)s %(verb)s (%(names)s): disbursements %(oop)s "
             "recharged at %(charged)s, services %(fees)s.",

@@ -104,8 +104,13 @@ class TestOwnerSpec1610(TransactionCase):
         base = {'category_id': self.cat_port.id, 'description': "Ligne",
                 'amount': 80000, 'journal_id': self.till.id}
         base.update(vals)
-        return self.env['logistics.expense.capture.wizard'].with_user(
+        wizard = self.env['logistics.expense.capture.wizard'].with_user(
             self.ops_agent).with_context(active_id=file.id).create(base)
+        # the quote dropped on the dialog (owner 26/10/2026)
+        self.env['ir.attachment'].with_user(self.ops_agent).create({
+            'name': "devis.pdf", 'res_model': wizard._name,
+            'res_id': wizard.id, 'raw': b"quote"})
+        return wizard
 
     def _paid(self, exp):
         exp = exp.with_env(self.env)

@@ -232,7 +232,7 @@ class TestInvoiceEndToEnd(TransactionCase):
         file = self._four_day_transaction()
         text = self._dump(file.invoice_id, None)
         for expected in ("Facture doit", "MEDUWA265794", "SHANDONG GHUNLONG",
-                         "Surestaries", "Sous total", "TOTAL HT",
+                         self.category.name, "Sous total", "TOTAL HT",
                          "AVANCE HAD/DAU", "RESTE",
                          "AFRILAND FIRST BANK", "Par Conteneur"):
             self.assertIn(expected, text, expected)
@@ -248,7 +248,7 @@ class TestInvoiceEndToEnd(TransactionCase):
 
         # the disbursements document: every line, no VAT row, and only the
         # advance that was put up against them
-        self.assertIn("Surestaries", debours)
+        self.assertIn(">%s</span>" % self.category.name, debours)
         self.assertIn("Par Conteneur", debours)
         self.assertNotIn("TVA SUR PRESTATIONS", debours)
         self.assertNotIn("AVANCE HAD/DAU", debours)
@@ -261,7 +261,7 @@ class TestInvoiceEndToEnd(TransactionCase):
         self.assertIn("TVA SUR PRESTATIONS", services)
         self.assertIn("AVANCE HAD/DAU", services)
         self.assertIn("AVANCE TVA/HAD DAU", services)
-        self.assertNotIn("Surestaries", services)
+        self.assertNotIn(">%s</span>" % self.category.name, services)
         self.assertEqual(file.invoice_id.amount_untaxed,
                          HAD + OPENING_FEE + file.commission_amount)
 

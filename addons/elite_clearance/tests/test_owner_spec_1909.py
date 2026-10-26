@@ -144,6 +144,9 @@ class TestOwnerSpec1909(TransactionCase):
                 'file_id': file.id, 'category_id': self.category.id,
                 'description': "Keyed by the team", 'amount': 40000,
                 'journal_id': self.cash.id, 'vendor_id': self.vendor.id})
+        self.env['ir.attachment'].with_user(self.agent).create({
+            'name': "devis.pdf", 'res_model': keyed._name,
+            'res_id': keyed.id, 'raw': b"quote"})
         keyed.action_submit_close()
         expense = file.expense_ids
         self.assertEqual(len(expense), 1)
