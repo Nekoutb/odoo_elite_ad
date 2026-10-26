@@ -212,6 +212,14 @@ msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/reference_series.py:0
+msgid ""
+"%(highest)s already exists in Odoo, so the %(series)s series cannot restart below it. Key %(highest)s or a later reference."
+msgstr ""
+"%(highest)s existe déjà dans Odoo ; la série %(series)s ne peut pas repartir en dessous. Saisissez %(highest)s ou une référence postérieure."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/wizard/invoice_reversal_wizard.py:0
 msgid ""
 "%(inv)s cancelled by %(user)s: %(reason)s%(gap)sThe file is billable again."
@@ -403,6 +411,14 @@ msgid ""
 "%(ref)s is not a disbursement reference. It reads as FA, the year, the month and the number, e.g. %(example)s."
 msgstr ""
 "%(ref)s n'est pas une référence de débours. Elle se lit FA, l'année, le mois et le numéro, par ex. %(example)s."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/reference_series.py:0
+msgid ""
+"%(ref)s is not a reference of the %(series)s series: it reads %(prefix)s and a number, e.g. %(example)s."
+msgstr ""
+"%(ref)s n'est pas une référence de la série %(series)s : elle se lit %(prefix)s suivi d'un numéro, par ex. %(example)s."
 
 #. module: elite_clearance
 #. odoo-python
@@ -3045,9 +3061,10 @@ msgid "Clearance entry type"
 msgstr "Type d'écriture Clearance"
 
 #. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_reference_series__kind__file
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_account_move_filter_legacy_uploads
 msgid "Clearance file"
-msgstr "Dossier Clearance"
+msgstr "Dossier de dédouanement"
 
 #. module: elite_clearance
 #: model:mail.template,name:elite_clearance.mail_template_payment_evidence
@@ -3242,6 +3259,7 @@ msgstr "Sociétés"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_cargo_currency_wizard__company_id
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_payment_channel__company_id
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__company_id
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__company_id
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_task__company_id
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_turnaround__company_id
@@ -3432,6 +3450,7 @@ msgstr ""
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_cargo_currency_wizard__create_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_payment_channel__create_uid
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__create_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_rejection_wizard__create_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_sage_payment_wizard__create_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__create_uid
@@ -3469,6 +3488,7 @@ msgstr "Créé par"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_cargo_currency_wizard__create_date
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_payment_channel__create_date
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__create_date
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_rejection_wizard__create_date
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_sage_payment_wizard__create_date
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__create_date
@@ -3527,6 +3547,7 @@ msgstr "Créditer une facture de dédouanement — Ligne"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move__document_type__credit_note
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_reference_series__kind__credit
 msgid "Credit note"
 msgstr "Avoir"
 
@@ -3551,6 +3572,11 @@ msgstr "Avoir émis par la Facturation."
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid "Credit note title"
 msgstr "Titre de l'avoir"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_reference_series_view_search
+msgid "Credit notes"
+msgstr "Avoirs"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_account_move_line__clearance_credited
@@ -3710,8 +3736,14 @@ msgstr "Jours depuis l'approbation"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move__document_type__debit_note
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_reference_series__kind__debit
 msgid "Debit note"
 msgstr "Note de débit"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_reference_series_view_search
+msgid "Debit notes"
+msgstr "Notes de débit"
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_oop_loss_account_id
@@ -3786,6 +3818,11 @@ msgid ""
 "Determines how an approved expense is paid — payment mode, vendor, advance holder, journal — then settles it, justifies advances and raises client invoices. Never keys an expense: the person who pays is not the person who spends. Implies Invoicing access."
 msgstr ""
 "Détermine comment un débours approuvé est payé — mode de paiement, fournisseur, détenteur de l'avance, journal — puis le règle et justifie les avances. Ne saisit jamais un débours : la personne qui paie n'est pas celle qui dépense. Implique l'accès Facturation."
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__padding
+msgid "Digits"
+msgstr "Chiffres"
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__oop_total
@@ -3908,6 +3945,7 @@ msgstr "Divulgué"
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_cargo_currency_wizard__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_documents_mixin__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_payment_channel__display_name
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_rejection_mixin__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_rejection_wizard__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_sage_payment_wizard__display_name
@@ -3959,6 +3997,7 @@ msgstr "Ne pas facturer la commission"
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.account_move_line_view_list_handling
 #: model_terms:ir.ui.view,arch_db:elite_clearance.account_move_line_view_search_handling
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_reference_series_view_search
 msgid "Document"
 msgstr "Document"
 
@@ -4633,7 +4672,6 @@ msgstr "Frais de dossier sur la facture"
 
 #. module: elite_clearance
 #: model:ir.actions.act_window,name:elite_clearance.action_logistics_service_type_numbering
-#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_service_type_view_list_numbering
 msgid "File Numbering"
 msgstr "Numérotation des dossiers"
@@ -4742,6 +4780,7 @@ msgstr "Dossier : travail démarré → opérations clôturées"
 
 #. module: elite_clearance
 #: model:ir.ui.menu,name:elite_clearance.menu_clearance_files
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_reference_series_view_search
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_task_search
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_turnaround_search
 msgid "Files"
@@ -4851,13 +4890,6 @@ msgstr ""
 "Pour chaque service, choisissez ce qui déclenche le compteur de transit et ce qui l'arrête. La date de manifeste est saisie sur le débours contre un fournisseur de manifeste (Paramètres → Fournisseurs de manifeste) ; la date de livraison sur le débours de transport à la justification de son avance."
 
 #. module: elite_clearance
-#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
-msgid ""
-"For each service, the reference of the last file opened in the old system - for example 2026IM0019. The next file opened here for that service takes the number after it: 2026IM0020."
-msgstr ""
-"Pour chaque service, la référence du dernier dossier ouvert dans l'ancien système - par exemple 2026IM0019. Le prochain dossier ouvert ici pour ce service prend le numéro suivant : 2026IM0020."
-
-#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__shipment_supplier
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
 msgid "Fournisseur"
@@ -4949,6 +4981,11 @@ msgstr "Directeur Général"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__recharge_gm_approved_by_id
 msgid "General Manager Approval"
 msgstr "Approbation du Directeur Général"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_reference_series_view_list
+msgid "Generate the Missing Series"
+msgstr "Générer les séries manquantes"
 
 #. module: elite_clearance
 #. odoo-python
@@ -5110,6 +5147,11 @@ msgstr ""
 "Chef de Service Transit : approuve les débours saisis par ses propres agents."
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__current_highest
+msgid "Highest in Odoo"
+msgstr "Plus élevée dans Odoo"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__customs_fee_amount
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move_line__clearance_service_kind__customs_fee
 msgid "Honoraires Agréés en Douane"
@@ -5151,6 +5193,13 @@ msgstr ""
 "Combien d'HEURES chaque étape peut prendre avant qu'il ne vaille la peine de relancer. Les fractions sont admises : une demi-heure vaut 0,5, une journée de travail 8, une journée calendaire 24. Une étape au-delà de son objectif apparaît dans Rapports comme Hors délai."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_reference_series__padding
+msgid ""
+"How many digits the number is written on: 4 for a file (2026IM0640), 3 for an invoice (EL26IM994), 2 for AV26IA08."
+msgstr ""
+"Sur combien de chiffres le numéro est écrit : 4 pour un dossier (2026IM0640), 3 pour une facture (EL26IM994), 2 pour AV26IA08."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__unit_label
 msgid ""
 "How the client is told this was charged - Par dossier, Par Conteneur, Par tonne. Printed on the invoice."
@@ -5180,6 +5229,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_cargo_currency_wizard__id
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_documents_mixin__id
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_payment_channel__id
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__id
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_rejection_mixin__id
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_rejection_wizard__id
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_sage_payment_wizard__id
@@ -5445,6 +5495,7 @@ msgstr "Notes internes"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_invoice_cancel_wizard__invoice_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_invoice_credit_wizard__invoice_id
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move__document_type__invoice
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_reference_series__kind__billing
 #: model_terms:ir.ui.view,arch_db:elite_clearance.account_move_line_view_list_handling
 msgid "Invoice"
 msgstr "Facture"
@@ -5611,6 +5662,7 @@ msgstr "Facturé le"
 #. module: elite_clearance
 #: model:ir.actions.act_window,name:elite_clearance.action_clearance_invoices
 #: model:ir.ui.menu,name:elite_clearance.menu_clearance_invoices
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_reference_series_view_search
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_invoice_search
 msgid "Invoices"
 msgstr "Factures"
@@ -5918,6 +5970,7 @@ msgstr ""
 "Saisir un débours contre l'un de ces fournisseurs demande la date de manifeste avant le montant. Le payer termine le temps de transit d'un dossier Import Maritime."
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__kind
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_task__kind
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_billed__kind
 msgid "Kind"
@@ -5959,6 +6012,11 @@ msgid "Last Legacy Disbursement Reference"
 msgstr "Dernière référence de débours de l'ancien système"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__last_reference
+msgid "Last Reference Used in TEESE"
+msgstr "Dernière référence utilisée dans TEESE"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__last_reopen_reason_id
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_search
 msgid "Last Reopening Reason"
@@ -5967,6 +6025,7 @@ msgstr "Dernier motif de réouverture"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_cargo_currency_wizard__write_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_payment_channel__write_uid
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__write_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_rejection_wizard__write_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_sage_payment_wizard__write_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__write_uid
@@ -6004,6 +6063,7 @@ msgstr "Dernière mise à jour par"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_cargo_currency_wizard__write_date
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_payment_channel__write_date
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__write_date
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_rejection_wizard__write_date
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_sage_payment_wizard__write_date
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__write_date
@@ -6465,6 +6525,11 @@ msgid "Next Activity Type"
 msgstr "Type de la prochaine activité"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__next_reference
+msgid "Next Reference"
+msgstr "Prochaine référence"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__skip_gain_loss
 msgid "No Débours Result"
 msgstr "Sans écart sur débours"
@@ -6539,6 +6604,11 @@ msgstr "Aucun motif de réouverture pour l'instant"
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "No reopening request is awaiting approval on %s."
 msgstr "Aucune demande de réouverture n'attend d'approbation sur %s."
+
+#. module: elite_clearance
+#: model_terms:ir.actions.act_window,help:elite_clearance.action_clearance_reference_series
+msgid "No series yet"
+msgstr "Aucune série pour l'instant"
 
 #. module: elite_clearance
 #: model_terms:ir.actions.act_window,help:elite_clearance.action_logistics_service_type_transit
@@ -6749,6 +6819,11 @@ msgid "Number of messages with delivery error"
 msgstr "Nombre de messages avec erreur d'envoi"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Numbering"
+msgstr "Numérotation"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__shipment_bl_awb_ref
 msgid "N° BL / N° LTA"
 msgstr "N° BL / N° LTA"
@@ -6851,6 +6926,20 @@ msgid ""
 "One line per settled staff advance still waiting for its documents: reference, holder, amount."
 msgstr ""
 "Une ligne par avance au personnel payée et toujours en attente de ses justificatifs : référence, détenteur, montant."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid ""
+"One series per document and per service - files (2026IM0640), invoices (EL26IM994), debit notes (EL26NDIM195), credit notes (AV26IM016). Type the last reference the old system used in each; the next document created here continues from it, with the series' own number of digits. The year is part of every prefix and moves on 1 January by itself."
+msgstr ""
+"Une série par document et par service - dossiers (2026IM0640), factures (EL26IM994), notes de débit (EL26NDIM195), avoirs (AV26IM016). Saisissez dans chacune la dernière référence utilisée par l'ancien système ; le prochain document créé ici la continue, avec le nombre de chiffres propre à la série. L'année fait partie de chaque préfixe et change au 1er janvier d'elle-même."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+msgid ""
+"One series per document and per service: the last reference the old system used, the digits, and what the next document will be numbered. The year is part of every prefix and moves on 1 January by itself."
+msgstr ""
+"Une série par document et par service : la dernière référence utilisée par l'ancien système, les chiffres, et le numéro du prochain document. L'année fait partie de chaque préfixe et change au 1er janvier d'elle-même."
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__ongoing_file
@@ -7457,6 +7546,11 @@ msgstr ""
 "Présélectionné dans la boîte de réouverture d'un dossier clôturé lorsque ce motif est choisi ; la personne qui réouvre peut encore le changer. Vide : rien n'est présélectionné."
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__prefix
+msgid "Prefix (this year)"
+msgstr "Préfixe (cette année)"
+
+#. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__settlement_key
 msgid "Prepare settlement"
 msgstr "Préparer le règlement"
@@ -7468,6 +7562,16 @@ msgid ""
 "                    and the disbursement is cancelled on the file."
 msgstr ""
 "Appuyez sur <b>Annuler le débours</b> : l'écriture de règlement est extournée et le débours est annulé sur le dossier."
+
+#. module: elite_clearance
+#: model_terms:ir.actions.act_window,help:elite_clearance.action_clearance_reference_series
+msgid ""
+"Press <b>Generate the Missing Series</b>: one row per service and per\n"
+"            document (file, invoice, debit note, credit note). Type the last reference\n"
+"            the old system used in each; the next document created here continues\n"
+"            from it."
+msgstr ""
+"Appuyez sur <b>Générer les séries manquantes</b> : une ligne par service et par document (dossier, facture, note de débit, avoir). Saisissez dans chacune la dernière référence utilisée par l'ancien système ; le prochain document créé ici la continue."
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move_line__clearance_category__prestation
@@ -7963,6 +8067,16 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_task_list
 msgid "Reference"
 msgstr "Référence"
+
+#. module: elite_clearance
+#: model:ir.actions.act_window,name:elite_clearance.action_clearance_reference_series
+#: model:ir.model,name:elite_clearance.model_clearance_reference_series
+#: model:ir.ui.menu,name:elite_clearance.menu_clearance_reference_series
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_reference_series_view_list
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_reference_series_view_search
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+msgid "Reference Series"
+msgstr "Séries de numérotation"
 
 #. module: elite_clearance
 #. odoo-python
@@ -8524,6 +8638,7 @@ msgid "Sent to Head of Service Finance On"
 msgstr "Envoyé au Chef de Service Finance le"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__sequence_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__sequence
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_document_type__sequence
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category__sequence
@@ -8537,6 +8652,12 @@ msgid "Sequence"
 msgstr "Séquence"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__code
+msgid "Series"
+msgstr "Série"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__service_type_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_service__name
 msgid "Service"
 msgstr "Service"
@@ -8656,9 +8777,10 @@ msgstr ""
 "Défini uniquement lorsque la facture a été scindée : la facture ne portant que les débours, sans TVA. La commission et les honoraires sont alors sur la Facture client."
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
-msgid "Set the Last Legacy File Numbers"
-msgstr "Définir les derniers numéros de dossier de l'ancien système"
+msgid "Set the Reference Series"
+msgstr "Définir les séries de numérotation"
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__completion_required
@@ -9471,6 +9593,13 @@ msgstr ""
 "La moitié d'une facturation scindée émise à nouveau, quand l'autre est maintenue. Tout ce qui n'est pas encore facturé y va."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_reference_series__current_highest
+msgid ""
+"The highest reference of this series present in Odoo this year, migrated documents included."
+msgstr ""
+"La référence la plus élevée de cette série présente dans Odoo cette année, documents migrés compris."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__importer_name
 msgid "The importer of record when it is not the client."
 msgstr "L'importateur officiel lorsque ce n'est pas le client."
@@ -9804,6 +9933,11 @@ msgid ""
 "The wording printed on the client's invoice for this line, when it differs from the label the ledger shows."
 msgstr ""
 "Le libellé imprimé sur la facture du client pour cette ligne, lorsqu'il diffère du libellé affiché au grand livre."
+
+#. module: elite_clearance
+#: model:ir.model.constraint,message:elite_clearance.constraint_clearance_reference_series_series_uniq
+msgid "There is already a series for this document and this service."
+msgstr "Il existe déjà une série pour ce document et ce service."
 
 #. module: elite_clearance
 #. odoo-python
@@ -10196,6 +10330,13 @@ msgstr "Type de TC"
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__activity_exception_decoration
 msgid "Type of the exception activity on record."
 msgstr "Type de l'activité d'exception enregistrée."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_reference_series__last_reference
+msgid ""
+"Type the last reference the old system issued for this series. The next document created here takes the number after it. Refused if a higher reference already exists in Odoo for the series."
+msgstr ""
+"Saisissez la dernière référence émise par l'ancien système pour cette série. Le prochain document créé ici prend le numéro suivant. Refusé si une référence plus élevée existe déjà dans Odoo pour la série."
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__res_partner__clearance_disclosure__undisclosed
@@ -10622,6 +10763,18 @@ msgid ""
 "What the legacy system still showed as due when exported. Informational: the receivable itself is in the uploaded trial balance, not here."
 msgstr ""
 "Ce que l'ancien système montrait encore comme dû à l'export. Informatif : la créance elle-même est dans la balance chargée, pas ici."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_reference_series__next_reference
+msgid "What the next document created here will be numbered."
+msgstr "Le numéro que portera le prochain document créé ici."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_reference_series__prefix
+msgid ""
+"What the series reads this year. The year is part of it and moves on 1 January by itself."
+msgstr ""
+"Ce que la série affiche cette année. L'année en fait partie et change au 1er janvier d'elle-même."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_service__description
@@ -11552,6 +11705,11 @@ msgstr "ex. 20, 40, 40HC."
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_service_type_view_list_numbering
 msgid "e.g. 2026IM0019"
 msgstr "ex. 2026IM0019"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_reference_series_view_list
+msgid "e.g. EL26IM993"
+msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_category_view_form
