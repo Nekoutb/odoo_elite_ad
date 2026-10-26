@@ -513,6 +513,9 @@ class ClearanceTask(models.Model):
         self.env['account.move.line'].flush_model(['clearance_credited'])
         # the holder's queue joins hr_employee for the user behind it
         self.env['hr.employee'].flush_model(['user_id'])
+        # the signed voucher that releases a cash sign-off row
+        self.env['ir.attachment'].flush_model(
+            ['res_model', 'res_id', 'clearance_kind'])
         # Narrow every read, so the one screen is a different list for each
         # role and nobody sees a queue they cannot act on.
         domain = [('kind', 'in', self._allowed_kinds())] + list(domain or [])
@@ -545,38 +548,23 @@ class ClearanceTask(models.Model):
 
     # ------------------------------------------------------------------
     def action_open(self):
-        """Go to the work this task is about - and to the rest of its queue.
-
-        Opening the record straight from here gives a form whose pager
-        reads 1 / 1, because Odoo takes a form's siblings from the LIST
-        that selected it (`props.resIds`, form_controller.js) and an
-        action can only ever carry one `res_id`. So the queue itself is
-        what opens: every record of this kind still waiting on this user,
-        as a list of its own model. One click in, and the arrows then
-        walk the whole queue without coming back here - which is the
-        point of a queue (owner, 11/09/2026).
-
-        A queue of one opens the record directly: there is nothing to
-        walk, and a one-row list would be a click for nothing.
+        """Go straight to the work this task is about (owner 26/10/2026):
+        the expense to approve or to prepare the settlement of, the file
+        to close, the advance to justify. REVISES 11/09/2026, when a
+        queue of several opened as a list so the form's arrows could walk
+        it: the owner found the extra list a detour. The recharge review
+        still opens the billing screen, where the impact shows.
         """
         self.ensure_one()
         if self.kind in ('recharge_ops', 'recharge_gm'):
-            # straight to the billing screen, where the impact shows
             return self.env['logistics.file'].browse(
                 self.res_id).action_open_billing_review()
-        siblings = self.search([('kind', '=', self.kind),
-                                ('res_model', '=', self.res_model)])
-        action = {
+        return {
             'type': 'ir.actions.act_window',
             'name': dict(self._fields['kind'].selection).get(
                 self.kind, self.kind),
             'res_model': self.res_model,
+            'res_id': self.res_id,
+            'view_mode': 'form',
             'target': 'current',
         }
-        if len(siblings) < 2:
-            action['res_id'] = self.res_id
-            action['view_mode'] = 'form'
-            return action
-        action['view_mode'] = 'list,form'
-        action['domain'] = [('id', 'in', siblings.mapped('res_id'))]
-        return action

@@ -106,6 +106,8 @@ where no explicit approver list is set, the security groups apply.
             # the bell at the top right: what is waiting on you, pushed
             # down the bus the moment it lands
             'elite_clearance/static/src/task_alerts/**/*',
+            # My Tasks: the row click goes to the work itself
+            'elite_clearance/static/src/task_list/**/*',
         ],
         # browser tests, loaded only when the server runs with --test-enable
         'web.assets_tests': [

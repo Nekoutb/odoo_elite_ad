@@ -11,17 +11,20 @@
     <field name="name">clearance.task.list</field>
     <field name="model">clearance.task</field>
     <field name="arch" type="xml">
+      <!-- js_class: a click anywhere on the row opens the work itself
+           (static/src/task_list), as the Open button does. -->
       <list string="My Tasks" create="false" delete="false"
+            js_class="clearance_task_list"
             default_order="date_deadline asc"
             decoration-warning="kind in ['doc_waiver', 'advance_waiver']"
             decoration-info="kind in ['recharge_ops', 'recharge_gm']">
         <field name="kind" string="Action needed"/>
         <field name="name" string="Reference"/>
+        <field name="file_id" optional="show"/>
         <field name="partner_id"/>
         <field name="detail"/>
         <field name="amount" sum="Total"/>
         <field name="date_deadline"/>
-        <field name="file_id" optional="hide"/>
         <field name="res_model" column_invisible="1"/>
         <field name="currency_id" column_invisible="1"/>
         <field name="company_id" column_invisible="1"
