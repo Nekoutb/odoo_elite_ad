@@ -4052,6 +4052,7 @@ msgstr "Échéance"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move_line__clearance_category__debours
+#: model:ir.model.fields.selection,name:elite_clearance.selection__account_move_line__clearance_receivable_kind__debours
 msgid "Débours"
 msgstr ""
 
@@ -4926,6 +4927,11 @@ msgid "Goods"
 msgstr "Marchandises"
 
 #. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__account_move_line__clearance_receivable_kind__had
+msgid "HAD"
+msgstr "HAD"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_settle_wizard_view_form
 msgid "Hand the Cash To"
 msgstr "Remettre les espèces à"
@@ -4934,6 +4940,7 @@ msgstr "Remettre les espèces à"
 #: model:ir.model.fields,field_description:elite_clearance.field_account_move_line__is_handling
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_service__is_handling
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__handling_billed
+#: model:ir.model.fields.selection,name:elite_clearance.selection__account_move_line__clearance_receivable_kind__handling
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_list_legacy_uploads
 msgid "Handling"
 msgstr "Handling"
@@ -6758,6 +6765,13 @@ msgid "Older than 60 days"
 msgstr "Plus de 60 jours"
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_account_move_line__clearance_receivable_kind
+msgid ""
+"On a clearance invoice's receivable line: what the client is debited for on this line - the débours, the HAD, the other services or the Handling - each on its own account (owner 26/10/2026)."
+msgstr ""
+"Sur la ligne de créance d'une facture de dédouanement : ce pour quoi le client est débité sur cette ligne - les débours, les HAD, les autres prestations ou le Handling - chacun sur son propre compte (26/10/2026)."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__billing_side
 msgid ""
 "On a split bill, the invoice this disbursement is recharged on. Chosen on the billing screen."
@@ -7043,6 +7057,11 @@ msgstr "Autres avances"
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move_line__clearance_service_kind__other
 msgid "Other billable service"
 msgstr "Autre prestation facturable"
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__account_move_line__clearance_receivable_kind__services
+msgid "Other services"
+msgstr "Autres prestations"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_category_view_form
@@ -7688,6 +7707,38 @@ msgstr "Réaffectation à un autre dossier"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_payment_attribution_wizard__payment_id
 msgid "Receipt"
 msgstr "Encaissement"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_account_move_line__clearance_receivable_kind
+msgid "Receivable Kind"
+msgstr "Nature de la créance"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_receivable_debours_account_id
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_receivable_debours_account_id
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_receivable_debours_account_id
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Receivable — Débours (411x)"
+msgstr "Clients — Débours (411x)"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_receivable_had_account_id
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_receivable_had_account_id
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_receivable_had_account_id
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Receivable — HAD (411x)"
+msgstr "Clients — HAD (411x)"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_receivable_services_account_id
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_receivable_services_account_id
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_receivable_services_account_id
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Receivable — Other Services (411x)"
+msgstr "Clients — Autres prestations (411x)"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file_document__received
@@ -9156,6 +9207,69 @@ msgid ""
 "The currency the declared value is expressed in - often not XAF. Offered from the cargo currencies Customer Service maintains (Configuration -> Cargo Currencies). Empty prints in the company currency."
 msgstr ""
 "La devise dans laquelle la valeur déclarée est exprimée - souvent pas le XAF. Proposée parmi les devises de la marchandise tenues par le Service Client (Configuration -> Devises de la marchandise). Vide, l'impression se fait dans la devise de la société."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid ""
+"The customer account the Honoraires Agréés en Douane and their VAT are debited to. Empty = the customer's default receivable."
+msgstr ""
+"Le compte client au débit duquel sont portés les Honoraires Agréés en Douane et leur TVA. Vide = le compte client par défaut."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_receivable_had_account_id
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_receivable_had_account_id
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_receivable_had_account_id
+msgid ""
+"The customer account the Honoraires Agréés en Douane and their VAT are debited to. Empty: the customer's default receivable."
+msgstr ""
+"Le compte client au débit duquel sont portés les Honoraires Agréés en Douane et leur TVA. Vide : le compte client par défaut."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+msgid ""
+"The customer account the commission, the file fee and any other service, with their VAT, are debited to. Empty = the customer's default receivable."
+msgstr ""
+"Le compte client au débit duquel sont portés la commission, les frais de dossier et toute autre prestation, avec leur TVA. Vide = le compte client par défaut."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid ""
+"The customer account the commission, the file fee and any other service, with their VAT, are debited to: the company's revenue to collect. Empty = the customer's default receivable."
+msgstr ""
+"Le compte client au débit duquel sont portés la commission, les frais de dossier et toute autre prestation, avec leur TVA : le chiffre d'affaires de la société à encaisser. Vide = le compte client par défaut."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+msgid ""
+"The customer account the débours recharged on a clearance invoice are debited to. Empty = the customer's default receivable."
+msgstr ""
+"Le compte client au débit duquel sont portés les débours refacturés sur une facture de dédouanement. Vide = le compte client par défaut."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_receivable_debours_account_id
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_receivable_debours_account_id
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_receivable_debours_account_id
+msgid ""
+"The customer account the débours recharged on a clearance invoice are debited to: a reimbursement of out-of-pocket money, working capital. Empty: the customer's default receivable."
+msgstr ""
+"Le compte client au débit duquel sont portés les débours refacturés sur une facture de dédouanement : un remboursement de fonds avancés, du fonds de roulement. Vide : le compte client par défaut."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid ""
+"The customer account the débours recharged on a clearance invoice are debited to: working capital. Empty = the customer's default receivable."
+msgstr ""
+"Le compte client au débit duquel sont portés les débours refacturés sur une facture de dédouanement : du fonds de roulement. Vide = le compte client par défaut."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_receivable_services_account_id
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_receivable_services_account_id
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_receivable_services_account_id
+msgid ""
+"The customer account the other services - commission on débours, file fee, any other service - and their VAT are debited to: the company's own revenue to collect. Empty: the customer's default receivable."
+msgstr ""
+"Le compte client au débit duquel sont portées les autres prestations - commission sur débours, frais de dossier, toute autre prestation - et leur TVA : le chiffre d'affaires de la société à encaisser. Vide : le compte client par défaut."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
