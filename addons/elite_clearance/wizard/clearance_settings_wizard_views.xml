@@ -71,10 +71,10 @@
                             <field name="clearance_invoice_bank_ids" string="Bank accounts on the invoice" help="Which accounts print, and in what order. Empty prints the first two the company has. Maintain the accounts themselves under Invoicing &gt; Bank Accounts." widget="many2many_tags"/>
                             </group>
                         </page>
-                        <page string="File Numbering" name="file_numbering">
-                            <p class="text-muted">For each service, the reference of the last file opened in the old system - for example 2026IM0019. The next file opened here for that service takes the number after it: 2026IM0020.</p>
+                        <page string="Numbering" name="file_numbering">
+                            <p class="text-muted">One series per document and per service - files (2026IM0640), invoices (EL26IM994), debit notes (EL26NDIM195), credit notes (AV26IM016). Type the last reference the old system used in each; the next document created here continues from it, with the series' own number of digits. The year is part of every prefix and moves on 1 January by itself.</p>
                             <group>
-                            <button name="action_open_file_numbering" type="object" string="Set the Last Legacy File Numbers" class="btn-link" icon="fa-arrow-right"/>
+                            <button name="action_open_file_numbering" type="object" string="Set the Reference Series" class="btn-link" icon="fa-arrow-right"/>
                             </group>
                             <p class="text-muted">Disbursements are numbered FA, the year, the month, then the running number of the year - FA26051022. Key the last reference the old system issued and the next disbursement keyed here takes the number after it, with its own month.</p>
                             <group>

@@ -24,6 +24,11 @@
                 <field name="logistics_file_id" invisible="not logistics_file_id"/>
                 <field name="is_legacy" invisible="1"/>
             </xpath>
+            <!-- the reference is system-assigned on a clearance document
+                 (owner brief 26/10/2026): no hand-typed numbers -->
+            <xpath expr="//field[@name='name']" position="attributes">
+                <attribute name="readonly">logistics_file_id</attribute>
+            </xpath>
         </field>
     </record>
 

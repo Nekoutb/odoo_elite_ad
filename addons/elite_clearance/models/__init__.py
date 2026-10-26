@@ -16,6 +16,7 @@ from . import logistics_service_type
 from . import logistics_reopen_reason
 from . import logistics_billing_service
 from . import logistics_file
+from . import reference_series
 from . import logistics_expense
 from . import expense_cancel
 from . import cash_signoff

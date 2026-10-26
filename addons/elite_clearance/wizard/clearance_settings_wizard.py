@@ -239,8 +239,10 @@ class ClearanceSettingsWizard(models.TransientModel):
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
     def action_open_file_numbering(self):
+        # every series - files, invoices, debit and credit notes - in
+        # one screen (owner brief 26/10/2026)
         return self.env['ir.actions.act_window']._for_xml_id(
-            'elite_clearance.action_logistics_service_type_numbering')
+            'elite_clearance.action_clearance_reference_series')
 
     def action_open_turnaround_targets(self):
         return self.env['ir.actions.act_window']._for_xml_id(
