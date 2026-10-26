@@ -86,6 +86,11 @@
                             class="oe_highlight"
                             invisible="state != 'ops_closed' or not has_billable or recharge_state != 'approved'"
                             groups="elite_clearance.group_clearance_billing"/>
+                    <!-- An issued, unconfirmed invoice may be amended on the
+                         billing screen under its number (owner 26/10/2026). -->
+                    <button name="action_amend_issued_invoice" type="object" string="Amend Issued Invoice"
+                            invisible="state != 'ops_closed' or not invoice_issued_draft"
+                            groups="elite_clearance.group_clearance_billing"/>
                     <button name="action_preview_invoice" type="object"
                             string="Preview Invoice" invisible="not invoice_id"
                             groups="account.group_account_invoice,account.group_account_readonly"/>
@@ -117,6 +122,7 @@
                             invisible="state in ('done', 'cancel', 'imported')"/>
                     <button name="action_reset_to_draft" type="object" string="Reset to Draft"
                             invisible="state != 'cancel'"/>
+                    <field name="invoice_issued_draft" invisible="1"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,ops_closed,done"/>
                 </header>
                 <sheet>

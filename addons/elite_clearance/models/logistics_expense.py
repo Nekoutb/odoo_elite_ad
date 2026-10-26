@@ -61,6 +61,9 @@ UNJUSTIFIED_ADVANCE_STATES = (
 # 'debours' its debours_invoice_id - so a bill split before this rule
 # reads the same way; the labels no longer promise what each holds.
 BILL_SIDES = [('services', "Invoice A"), ('debours', "Invoice B")]
+# the three billing parameters may also go on BOTH invoices of a split
+# bill (owner 26/10/2026)
+PARAM_SIDES = BILL_SIDES + [('both', "Both invoices")]
 
 
 class LogisticsExpenseCategory(models.Model):
@@ -98,6 +101,11 @@ class LogisticsExpenseCategory(models.Model):
              "never be a document, so the money is spent the moment it is "
              "handed over - it goes straight to the engaged-disbursements "
              "account, is billable at once, and holds nothing up.")
+    is_urgent = fields.Boolean(
+        string="Débours urgent",
+        help="An urgent disbursement is requested without its supporting "
+             "document and converted to its proper category before "
+             "billing (owner 26/10/2026).")
     company_id = fields.Many2one(
         'res.company', default=lambda self: self.env.company, index=True)
 
@@ -256,6 +264,8 @@ class LogisticsExpense(models.Model):
         help="Whether the current user may still change who collects the "
              "cash: the requester while the expense is theirs, Finance "
              "until it is paid out.")
+    category_is_urgent = fields.Boolean(
+        related='category_id.is_urgent', string="Urgent category")
     can_edit_payment = fields.Boolean(
         compute='_compute_can_edit_payment',
         help="Whether the current user may key or change the payment "
@@ -445,12 +455,12 @@ class LogisticsExpense(models.Model):
     def _billing_print_name(self, name=None):
         """What the client's invoice prints for this disbursement: the
         alternative name chosen at billing (`name`, or the one kept on
-        the expense), else the category name - followed by the
-        description, as the label has always been."""
+        the expense), else the category name - and nothing else (owner
+        26/10/2026: the requester's description, a declaration number
+        for instance, stays in the ledger label)."""
         self.ensure_one()
         chosen = name if name is not None else self.billing_name_id
-        return "%s — %s" % (chosen.name if chosen else self.category_id.name,
-                            self.description)
+        return chosen.name if chosen else (self.category_id.name or "")
 
     # --- billed, or still to bill (owner spec 13/09/2026) ---------------
     # A file is billed as costs are incurred, not once at the end, so the
@@ -838,6 +848,7 @@ class LogisticsExpense(models.Model):
     def write(self, vals):
         self._check_settlement_fields(vals)
         self._check_collector_change(vals)
+        self._check_category_change(vals)
         if len(self) == 1:
             vals = self._fill_payment_mode(dict(vals), current=self)
             if (vals.get('payment_mode') == 'advance'
@@ -1387,10 +1398,51 @@ class LogisticsExpense(models.Model):
         self._check_manifesting_date()
         return self._action_submit()
 
+    def _check_request_documents(self):
+        """A justifiable disbursement is requested with its supporting
+        document (owner 26/10/2026) - unless its category is Débours
+        urgent, which is converted to its proper category, document in
+        hand, before billing. su-exempt like the other evidence gates:
+        fixtures and the importer are not requesters."""
+        if self.env.su or self.env.context.get('clearance_migration'):
+            return
+        for exp in self:
+            if (exp.category_id.justification == 'justifiable'
+                    and not exp.category_id.is_urgent
+                    and not exp.request_document_ids):
+                raise UserError(self.env._(
+                    "Attach the supporting document (quote, pro forma, "
+                    "request) before submitting %s: a justifiable "
+                    "disbursement is requested with its document. Without "
+                    "one, use the category Débours urgent and convert it "
+                    "before billing.", exp.name))
+
+    def _check_category_change(self, vals):
+        """Past approval the category is fixed - except a Débours urgent,
+        which the requester converts to its proper category once the
+        document is there (owner 26/10/2026)."""
+        if 'category_id' not in vals or self.env.su:
+            return
+        new = self.env['logistics.expense.category'].browse(vals['category_id'])
+        for exp in self:
+            if exp.category_id == new:
+                continue
+            if exp.state not in ('draft', 'submitted') and not exp.category_id.is_urgent:
+                raise UserError(self.env._(
+                    "The category of %s is fixed once it is approved; only "
+                    "a Débours urgent is converted.", exp.name))
+            if (new.justification == 'justifiable' and not new.is_urgent
+                    and exp.state != 'draft' and not exp.request_document_ids):
+                raise UserError(self.env._(
+                    "%(exp)s cannot be moved to %(category)s without its "
+                    "supporting document: attach it first.",
+                    exp=exp.name, category=new.name))
+
     def _action_submit(self):
         for exp in self:
             if exp.state != 'draft':
                 raise UserError(self.env._("%s is not in draft.", exp.name))
+            exp._check_request_documents()
             exp.write({'state': 'submitted',
                        'date_submitted': fields.Datetime.now()})
 

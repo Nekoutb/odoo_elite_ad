@@ -27,6 +27,10 @@
               action="action_clearance_invoices" sequence="5"
               groups="group_clearance_billing,group_clearance_finance"/>
 
+    <menuitem id="menu_clearance_billing_templates" name="Billing Templates"
+              parent="menu_clearance_billing" action="action_logistics_billing_template"
+              sequence="35" groups="group_clearance_billing,group_clearance_manager"/>
+
     <menuitem id="menu_clearance_billing_services" name="Billable Services"
               parent="menu_clearance_billing"
               action="action_logistics_billing_service" sequence="10"/>

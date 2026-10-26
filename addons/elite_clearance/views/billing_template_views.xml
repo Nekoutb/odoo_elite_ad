@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Owner 26/10/2026: a set of service lines the billing screen fills
+         in one click, for the jobs always billed the same way. -->
+    <record id="logistics_billing_template_view_form" model="ir.ui.view">
+        <field name="name">logistics.billing.template.form</field>
+        <field name="model">logistics.billing.template</field>
+        <field name="arch" type="xml">
+            <form string="Billing Template">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Export placage — client model"/></h1>
+                    </div>
+                    <group>
+                        <group string="Offered for">
+                            <field name="service_type_id" options="{'no_create': True}"/>
+                            <field name="partner_id" options="{'no_create': True}"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group string="Billing parameters">
+                            <field name="skip_commission"/>
+                            <field name="commission_rate" invisible="skip_commission"/>
+                            <field name="customs_fee_amount"/>
+                            <field name="file_fee_amount"/>
+                        </group>
+                    </group>
+                    <separator string="Service lines"/>
+                    <div class="text-muted mb-1">
+                        The disbursements are never in a template: they are what was paid on
+                        the file. A quantity read off the file uses its equivalent
+                        containers or its packages.
+                    </div>
+                    <field name="line_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="service_id" options="{'no_create': True}"/>
+                            <field name="name"/>
+                            <field name="unit_label"/>
+                            <field name="quantity_mode"/>
+                            <field name="quantity" invisible="quantity_mode != 'fixed'"/>
+                            <field name="unit_price"/>
+                            <field name="side" optional="hide"/>
+                            <field name="currency_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                    <group>
+                        <field name="note" placeholder="when this template applies, who asked for it"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="logistics_billing_template_view_list" model="ir.ui.view">
+        <field name="name">logistics.billing.template.list</field>
+        <field name="model">logistics.billing.template</field>
+        <field name="arch" type="xml">
+            <list string="Billing Templates">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="service_type_id"/>
+                <field name="partner_id"/>
+                <field name="skip_commission" optional="hide"/>
+                <field name="customs_fee_amount" optional="show"/>
+                <field name="file_fee_amount" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_logistics_billing_template" model="ir.actions.act_window">
+        <field name="name">Billing Templates</field>
+        <field name="res_model">logistics.billing.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No billing template yet</p>
+            <p>A template is the set of service lines - opening fee, contractual HAD per
+            container, commission rule - that the billing screen fills in one click for
+            the jobs always billed the same way. Pick it on the billing screen under
+            <b>Billing template</b>.</p>
+        </field>
+    </record>
+
+</odoo>

@@ -1,7 +1,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from ..models.logistics_expense import BILL_SIDES
+from ..models.logistics_expense import BILL_SIDES, PARAM_SIDES
 
 # The two service lines Elimelec bills on nearly every file. They are
 # proposed, not imposed: the biller edits them, deletes them, or adds
@@ -61,6 +61,29 @@ class LogisticsBillingWizard(models.TransientModel):
     # Ticked, the commission is neither printed nor booked - nothing is
     # billed for it. The customs fee and the file fee are keyed figures,
     # left at zero when they are not charged, so they need no tick.
+    # Owner 26/10/2026: the commission keyed by hand, in place of the
+    # rate on the recharged disbursements.
+    commission_manual = fields.Boolean(
+        string="Enter the commission by hand",
+        help="Ticked: the commission is the figure keyed below, not the "
+             "rate on the disbursements. Kept with the file.")
+    commission_manual_amount = fields.Monetary(
+        string="Commission (keyed)", currency_field='currency_id')
+    # Owner 26/10/2026: a template fills the service lines in one click.
+    template_id = fields.Many2one(
+        'logistics.billing.template', string="Billing template",
+        domain="['|', ('service_type_id', '=', False), "
+               "('service_type_id', '=', file_service_type_id), "
+               "'|', ('partner_id', '=', False), ('partner_id', '=', partner_id)]",
+        help="Fill the service lines from a template; the disbursements "
+             "stay what was paid on the file.")
+    file_service_type_id = fields.Many2one(related='file_id.service_type_id')
+    # Owner 26/10/2026: the screen reopened on an issued, unconfirmed
+    # invoice - its lines replaced, its number kept.
+    amend = fields.Boolean(string="Amending an issued invoice")
+    amend_invoice_ids = fields.Many2many(
+        'account.move', compute='_compute_amend_invoices',
+        string="Issued invoices being amended")
     skip_commission = fields.Boolean(
         string="Do not bill the commission",
         help="Ticked: no 'Commission sur débours' line on this invoice, "
@@ -236,11 +259,11 @@ class LogisticsBillingWizard(models.TransientModel):
              "unless changed. Their customer record must be complete, as "
              "the file's client's must.")
     commission_side = fields.Selection(
-        BILL_SIDES, string="Commission on", default='services')
+        PARAM_SIDES, string="Commission on", default='services')
     customs_fee_side = fields.Selection(
-        BILL_SIDES, string="Customs fee on", default='services')
+        PARAM_SIDES, string="Customs fee on", default='services')
     file_fee_side = fields.Selection(
-        BILL_SIDES, string="File fee on", default='services')
+        PARAM_SIDES, string="File fee on", default='services')
     # When one half of a split bill was cancelled and the other stands,
     # the screen issues only the missing half and says so.
     standing_invoice_id = fields.Many2one(
@@ -325,6 +348,8 @@ class LogisticsBillingWizard(models.TransientModel):
         vals['commission_rate'] = (
             file.billing_commission_rate or file.commission_rate)
         vals['skip_commission'] = file.billing_commission_skipped
+        vals['commission_manual'] = file.billing_commission_manual
+        vals['commission_manual_amount'] = file.billing_commission_manual_amount
         # What an earlier bill already took is not offered again: the box
         # opens on the balance of the declaration's fee, which is zero
         # once it has been charged in full.
@@ -356,7 +381,91 @@ class LogisticsBillingWizard(models.TransientModel):
         vals['customs_fee_side'] = file.billing_customs_fee_side or 'services'
         vals['file_fee_side'] = file.billing_file_fee_side or 'services'
         vals['service_line_ids'] = []
+        if vals.get('amend') or self.env.context.get('default_amend'):
+            vals['amend'] = True
+            self._amend_defaults(vals, file)
         return vals
+
+    @api.model
+    def _amend_defaults(self, vals, file):
+        """The screen as the issued invoice carries it (owner
+        26/10/2026): its disbursements back on the list, its other
+        services as rows, the parameters net of what CONFIRMED
+        invoices already took."""
+        drafts = file.sudo()._client_invoices().filtered(
+            lambda m: m.move_type == 'out_invoice')._clearance_issued()
+        if not drafts:
+            raise UserError(self.env._(
+                "%s has no issued invoice to amend.", file.name))
+        on_drafts = file.expense_ids.filtered(
+            lambda e: e.billed_line_id and e.billed_line_id.move_id in drafts)
+        rows = file._billable_expenses() | on_drafts
+        vals['debours_line_ids'] = [
+            fields.Command.create({
+                'expense_id': expense.id,
+                'name': "%s — %s" % (expense.category_id.name, expense.description),
+                'alternative_name_id': expense.billing_name_id.id,
+                'unit_label': expense.unit_label or "Par dossier",
+                'amount_recharged': (
+                    expense.recharge_amount or expense.amount),
+                'comment': expense.recharge_comment or False,
+                'side': expense.billing_side or 'debours',
+            })
+            for expense in rows
+        ]
+        vals['billed_line_ids'] = [
+            fields.Command.create({
+                'expense_id': expense.id,
+                'name': "%s — %s" % (expense.category_id.name,
+                                     expense.description),
+                'amount': expense.amount,
+                'invoice_id': expense.billed_invoice_id.id,
+            })
+            for expense in file.expense_ids.filtered('is_billed')
+            if expense not in on_drafts
+        ]
+
+        def charged(kind):
+            return sum(file.sudo()._billed_service_lines(kind).filtered(
+                lambda l: l.move_id not in drafts).mapped('price_subtotal'))
+        vals['customs_fee_amount'] = max(
+            file.customs_fee_amount - charged('customs_fee'), 0.0)
+        vals['file_fee_amount'] = max(
+            file.file_fee_amount - charged('file_fee'), 0.0)
+        handling_service = self.env['logistics.billing.service'].search(
+            [('is_handling', '=', True), ('state', '=', 'approved')], limit=1)
+        services = []
+        for move in drafts:
+            side = 'debours' if move.clearance_invoice_kind == 'debours' else 'services'
+            for line in move.invoice_line_ids:
+                if (line.clearance_category != 'prestation'
+                        or line.clearance_service_kind not in ('other', 'handling')):
+                    continue
+                services.append(fields.Command.create({
+                    'service_id': (handling_service.id
+                                   if line.is_handling and handling_service
+                                   else False),
+                    'name': line.clearance_print_name or line.name,
+                    'amount': line.price_subtotal,
+                    'unit_label': line.clearance_unit or "Par dossier",
+                    'account_id': False if line.is_handling else line.account_id.id,
+                    'side': side,
+                }))
+        vals['service_line_ids'] = services
+
+    @api.depends('file_id', 'amend')
+    def _compute_amend_invoices(self):
+        for wizard in self:
+            wizard.amend_invoice_ids = (
+                wizard.file_id.sudo()._client_invoices().filtered(
+                    lambda m: m.move_type == 'out_invoice')._clearance_issued()
+                if wizard.amend and wizard.file_id
+                else self.env['account.move'])
+
+    @api.onchange('template_id')
+    def _onchange_template_id(self):
+        if self.template_id:
+            self.template_id._apply_to_wizard(self)
 
     @api.depends('file_id', 'file_id.invoice_ids.state')
     def _compute_already_billed(self):
@@ -371,6 +480,12 @@ class LogisticsBillingWizard(models.TransientModel):
             fee = file._billed_service_lines('customs_fee')
             commission = file._billed_service_lines('commission')
             opening = file._billed_service_lines('file_fee')
+            if wizard.amend:
+                # what the invoice being amended carries is on the screen
+                drafts = wizard.amend_invoice_ids
+                fee = fee.filtered(lambda l: l.move_id not in drafts)
+                commission = commission.filtered(lambda l: l.move_id not in drafts)
+                opening = opening.filtered(lambda l: l.move_id not in drafts)
             wizard.customs_fee_billed = sum(fee.mapped('price_subtotal'))
             wizard.commission_billed = sum(commission.mapped('price_subtotal'))
             wizard.file_fee_billed = sum(opening.mapped('price_subtotal'))
@@ -378,11 +493,17 @@ class LogisticsBillingWizard(models.TransientModel):
                 file._client_invoices().filtered(
                     lambda move: move.move_type == 'out_invoice'))
 
-    @api.depends('file_id')
+    @api.depends('file_id', 'amend')
     def _compute_reissue(self):
         for wizard in self:
             standing = (wizard.file_id.sudo()._standing_half() if wizard.file_id
                         else self.env['account.move'])
+            if wizard.amend and wizard.file_id:
+                # amending one half of a split bill whose other half is
+                # confirmed: that half stands, this one is issued again
+                standing = (wizard.file_id.sudo()._client_invoices().filtered(
+                    lambda m: m.move_type == 'out_invoice'
+                    and m.state == 'posted') - wizard.amend_invoice_ids)[:1]
             wizard.standing_invoice_id = standing
             wizard.reissue_kind = False
             if standing:
@@ -396,39 +517,27 @@ class LogisticsBillingWizard(models.TransientModel):
         company = self.file_id.company_id
         fallback = company.clearance_fee_account_id
         services = []
-        if not self.currency_id.is_zero(self.commission_amount):
-            services.append({
-                # no percentage on the client's document (owner 10/10/2026)
-                'name': SERVICE_COMMISSION,
-                'amount': self.commission_amount,
-                'unit': "Par dossier",
-                'account_id': (company.clearance_commission_account_id
-                               or fallback).id,
-                'kind': 'commission',
-                'side': self.commission_side or 'services',
-            })
-        if not self.currency_id.is_zero(self.customs_fee_amount):
-            services.append({
-                'name': self.env._(
-                    "%(label)s (déclaration %(ref)s)", label=SERVICE_HAD,
-                    ref=self.file_id.customs_declaration_ref or "-"),
-                'amount': self.customs_fee_amount,
-                'unit': "Par dossier",
-                'account_id': (company.clearance_service_fee_account_id
-                               or fallback).id,
-                'kind': 'customs_fee',
-                'side': self.customs_fee_side or 'services',
-            })
-        if not self.currency_id.is_zero(self.file_fee_amount):
-            services.append({
-                'name': self.env._("Frais de dossier"),
-                'amount': self.file_fee_amount,
-                'unit': "Par dossier",
-                'account_id': (company.clearance_file_fee_account_id
-                               or fallback).id,
-                'kind': 'file_fee',
-                'side': self.file_fee_side or 'services',
-            })
+        shares = self._parameter_shares()
+        labels = {
+            'commission': (SERVICE_COMMISSION, company.clearance_commission_account_id),
+            # the label alone (owner 26/10/2026): no declaration reference
+            'customs_fee': (SERVICE_HAD, company.clearance_service_fee_account_id),
+            'file_fee': (self.env._("Frais de dossier"), company.clearance_file_fee_account_id),
+        }
+        for kind in ('commission', 'customs_fee', 'file_fee'):
+            name, account = labels[kind]
+            for side, amount in shares[kind].items():
+                if self.currency_id.is_zero(amount):
+                    continue
+                services.append({
+                    # no percentage on the client's document (owner 10/10/2026)
+                    'name': name,
+                    'amount': amount,
+                    'unit': "Par dossier",
+                    'account_id': (account or fallback).id,
+                    'kind': kind,
+                    'side': side,
+                })
         for line in self.service_line_ids:
             if self.currency_id.is_zero(line.amount):
                 continue
@@ -498,6 +607,7 @@ class LogisticsBillingWizard(models.TransientModel):
                  'file_fee_side', 'split_invoices',
                  'customs_fee_amount', 'file_fee_amount',
                  'reissue_kind', 'standing_invoice_id', 'commission_billed',
+                 'commission_manual', 'commission_manual_amount',
                  'file_id.recharge_state', 'file_id.recharge_amount')
     def _compute_totals(self):
         for wizard in self:
@@ -520,9 +630,15 @@ class LogisticsBillingWizard(models.TransientModel):
                     charge_commission = False
                 else:
                     base += wizard.file_id.sudo()._standing_debours_charged()
-            wizard.commission_amount = wizard.currency_id.round(
-                base * wizard.commission_rate / 100.0
-            ) if wizard.currency_id and charge_commission else 0.0
+            if not charge_commission or not wizard.currency_id:
+                wizard.commission_amount = 0.0
+            elif wizard.commission_manual:
+                # keyed by hand (owner 26/10/2026)
+                wizard.commission_amount = wizard.currency_id.round(
+                    wizard.commission_manual_amount)
+            else:
+                wizard.commission_amount = wizard.currency_id.round(
+                    base * wizard.commission_rate / 100.0)
             wizard.service_total = (
                 wizard.commission_amount + wizard.customs_fee_amount
                 + wizard.file_fee_amount
@@ -545,25 +661,16 @@ class LogisticsBillingWizard(models.TransientModel):
             side_total = {'services': 0.0, 'debours': 0.0}
             for line in wizard.debours_line_ids:
                 side_total[line.side or 'debours'] += line.amount_recharged
-            if not wizard.skip_commission:
-                side_total[wizard.commission_side or 'services'] += (
-                    wizard.commission_amount)
-            side_total[wizard.customs_fee_side or 'services'] += (
-                wizard.customs_fee_amount)
-            side_total[wizard.file_fee_side or 'services'] += (
-                wizard.file_fee_amount)
             side_services = {'services': 0.0, 'debours': 0.0}
+            # the three parameters, each on A, on B or shared (26/10/2026)
+            for amounts in wizard._parameter_shares().values():
+                for side, amount in amounts.items():
+                    side_total[side] += amount
+                    side_services[side] += amount
             for line in wizard.service_line_ids:
                 side_total[line.side or 'services'] += line.amount
                 side_services[line.side or 'services'] += (
                     0.0 if line.is_handling else line.amount)
-            if not wizard.skip_commission:
-                side_services[wizard.commission_side or 'services'] += (
-                    wizard.commission_amount)
-            side_services[wizard.customs_fee_side or 'services'] += (
-                wizard.customs_fee_amount)
-            side_services[wizard.file_fee_side or 'services'] += (
-                wizard.file_fee_amount)
             for side in side_total:
                 if taxes and side_services[side]:
                     side_total[side] += sum(
@@ -595,6 +702,39 @@ class LogisticsBillingWizard(models.TransientModel):
                     for l in off_cost if l.expense_id))
             wizard.needs_review = bool(off_cost and not settled
                                        and not nets_to_zero)
+
+    def _parameter_shares(self):
+        """{parameter: {side: amount}} for the commission, the HAD and the
+        file fee. A parameter put on BOTH invoices of a split bill
+        (owner 26/10/2026) is shared: the commission in proportion to
+        the disbursements each invoice carries, the two fees half each,
+        the odd franc on invoice A. Outside a split, or when one half is
+        issued again, everything is on the one document."""
+        self.ensure_one()
+        cur = self.currency_id
+        recharged = {'services': 0.0, 'debours': 0.0}
+        for line in self.debours_line_ids:
+            recharged[line.side or 'debours'] += line.amount_recharged
+
+        def share(side, amount, by_debours=False):
+            side = side or 'services'
+            if side != 'both':
+                return {side: amount}
+            if not self.split_invoices or self.reissue_kind:
+                return {'services': amount}
+            total = recharged['services'] + recharged['debours']
+            if by_debours and total:
+                on_b = cur.round(amount * recharged['debours'] / total)
+            else:
+                on_b = cur.round(amount / 2.0)
+            return {'services': amount - on_b, 'debours': on_b}
+
+        commission = 0.0 if self.skip_commission else self.commission_amount
+        return {
+            'commission': share(self.commission_side, commission, by_debours=True),
+            'customs_fee': share(self.customs_fee_side, self.customs_fee_amount),
+            'file_fee': share(self.file_fee_side, self.file_fee_amount),
+        }
 
     # ------------------------------------------------------------------
     def _persist(self):
@@ -646,6 +786,9 @@ class LogisticsBillingWizard(models.TransientModel):
             'recharge_reason': self.review_reason or False,
             'billing_commission_rate': self.commission_rate,
             'billing_commission_skipped': self.skip_commission,
+            'billing_commission_manual': self.commission_manual,
+            'billing_commission_manual_amount': (
+                self.commission_manual_amount if self.commission_manual else 0.0),
         }
         # The file's figure is the fee on the DECLARATION. On a second
         # bill this box holds what is left of it to charge, so writing
@@ -758,6 +901,7 @@ class LogisticsBillingWizard(models.TransientModel):
             split=self.split_invoices,
             second_partner=(self.second_partner_id
                             if self.split_invoices else None),
+            amend=self.amend_invoice_ids if self.amend else None,
         )
         return self.file_id._invoices_action(invoices)
 

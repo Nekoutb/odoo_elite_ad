@@ -12,6 +12,14 @@
                 <field name="reissue_kind" invisible="1"/>
                 <field name="billed_before" invisible="1"/>
                 <field name="review_mode" invisible="1"/>
+                <field name="amend" invisible="1"/>
+                <field name="file_service_type_id" invisible="1"/>
+                <div class="alert alert-warning" role="alert" invisible="not amend">
+                    <b>Amending an issued invoice.</b> The lines below are the invoice's as issued.
+                    Change the amounts, the names or the services and press Create Invoice again:
+                    the invoice keeps its number and its lines are replaced; a changed recharge
+                    still goes through its review.
+                </div>
                 <div class="alert alert-info" role="alert" invisible="not review_mode">
                     <b>Recharge review.</b> This is the bill as the biller proposes it. The
                     Why column says why each disbursement is charged at other than cost.
@@ -113,7 +121,12 @@
                 <separator string="Billing parameters"/>
                 <group>
                     <group>
-                        <field name="commission_rate" readonly="review_mode or skip_commission"/>
+                        <field name="commission_rate" readonly="review_mode or skip_commission or commission_manual"
+                               invisible="commission_manual"/>
+                        <field name="commission_manual" readonly="review_mode or skip_commission"
+                               invisible="skip_commission"/>
+                        <field name="commission_manual_amount" readonly="review_mode"
+                               invisible="not commission_manual or skip_commission"/>
                         <field name="commission_amount" readonly="1" invisible="skip_commission"/>
                         <field name="skip_commission" readonly="review_mode"/>
                         <field name="customs_fee_amount" readonly="review_mode"/>
@@ -220,6 +233,10 @@
                     Anything beyond the commission and the customs fee. Only services an
                     Head of Service Operations has approved can be picked here.
                 </div>
+                <group>
+                    <field name="template_id" readonly="review_mode" options="{'no_create': True}"
+                           placeholder="fill the lines from a billing template"/>
+                </group>
                 <field name="service_line_ids" readonly="review_mode">
                     <list editable="bottom">
                         <field name="service_id" options="{'no_create': True}"/>

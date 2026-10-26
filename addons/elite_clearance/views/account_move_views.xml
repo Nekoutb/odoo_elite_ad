@@ -6,6 +6,11 @@
         <field name="model">account.move</field>
         <field name="inherit_id" ref="account.view_move_form"/>
         <field name="arch" type="xml">
+            <!-- preview and download, confirmed or not (owner 26/10/2026) -->
+            <xpath expr="//header" position="inside">
+                <button name="action_clearance_print" type="object" string="Preview / Download PDF"
+                        invisible="not logistics_file_id or state == 'cancel' or move_type not in ('out_invoice', 'out_refund')"/>
+            </xpath>
             <xpath expr="//sheet" position="inside">
                 <widget name="web_ribbon" title="Imported" bg_color="text-bg-secondary"
                         invisible="not is_legacy"/>

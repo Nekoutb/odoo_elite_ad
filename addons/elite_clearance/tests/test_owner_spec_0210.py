@@ -95,6 +95,11 @@ class TestOwnerSpec0210(TransactionCase):
         exp = self.env['logistics.expense'].with_user(user).create({
             'file_id': file.id, 'category_id': self.category.id,
             'description': "Handling", 'amount': amount})
+        # a justifiable disbursement is requested with its document
+        # (owner 26/10/2026)
+        self.env['ir.attachment'].with_user(user).create({
+            'name': "devis.pdf", 'res_model': 'logistics.expense',
+            'res_id': exp.id, 'raw': b"quote"})
         return self.env['logistics.expense'].browse(exp.id)
 
     def _tasks(self, user, kind):

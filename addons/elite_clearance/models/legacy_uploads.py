@@ -495,13 +495,20 @@ class LogisticsFile(models.Model):
             lambda e: not (e.is_frozen and not e.billed_line_id))
 
     def _create_client_invoice(self, debours, services, split=False,
-                               second_partner=None):
+                               second_partner=None, amend=None):
         # the customer record is _check_client_billable()'s to refuse,
         # with the button to the record (owner 21/10/2026)
         self._check_mandatory_complete(self.env._("billed"), billing=True)
         invoices = super()._create_client_invoice(
-            debours, services, split=split, second_partner=second_partner)
-        self._after_billing(invoices)
+            debours, services, split=split, second_partner=second_partner,
+            amend=amend)
+        if amend:
+            # the round stays the round: an amended invoice is the same
+            # bill under the same number
+            invoices.filtered(lambda m: not m.billing_round).write(
+                {'billing_round': self.billing_round})
+        else:
+            self._after_billing(invoices)
         return invoices
 
     def _after_billing(self, invoices):

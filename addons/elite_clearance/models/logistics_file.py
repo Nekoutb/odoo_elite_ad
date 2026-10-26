@@ -1,6 +1,6 @@
 from odoo import api, fields, models
 
-from .logistics_expense import BILL_SIDES, UNJUSTIFIED_ADVANCE_STATES
+from .logistics_expense import BILL_SIDES, PARAM_SIDES, UNJUSTIFIED_ADVANCE_STATES
 from odoo.exceptions import RedirectWarning, UserError, ValidationError
 
 
@@ -348,6 +348,12 @@ class LogisticsFile(models.Model):
     currency_id = fields.Many2one(related='company_id.currency_id')
     commission_rate = fields.Float(
         related='service_type_id.commission_rate', string="Commission Rate (%)")
+    # the commission keyed by hand on the billing screen (owner 26/10/2026)
+    billing_commission_manual = fields.Boolean(
+        string="Commission Keyed by Hand", readonly=True, copy=False)
+    billing_commission_manual_amount = fields.Monetary(
+        string="Commission Keyed", readonly=True, copy=False,
+        currency_field='currency_id')
     billing_commission_rate = fields.Float(
         string="Billed Commission Rate (%)", digits=(6, 3), readonly=True,
         help="The rate the billing agent actually used, kept once the file "
@@ -371,13 +377,13 @@ class LogisticsFile(models.Model):
         help="The client the second invoice of a split bill is addressed "
              "to. Empty: the file's own client.")
     billing_commission_side = fields.Selection(
-        BILL_SIDES, string="Commission On", readonly=True, copy=False,
+        PARAM_SIDES, string="Commission On", readonly=True, copy=False,
         default='services')
     billing_customs_fee_side = fields.Selection(
-        BILL_SIDES, string="Customs Fee On", readonly=True, copy=False,
+        PARAM_SIDES, string="Customs Fee On", readonly=True, copy=False,
         default='services')
     billing_file_fee_side = fields.Selection(
-        BILL_SIDES, string="File Fee On", readonly=True, copy=False,
+        PARAM_SIDES, string="File Fee On", readonly=True, copy=False,
         default='services')
     commission_amount = fields.Monetary(
         compute='_compute_fee_amounts', store=True, currency_field='currency_id',
@@ -2006,9 +2012,9 @@ class LogisticsFile(models.Model):
             })
         if self.customs_fee_amount:
             services.append({
-                'name': self.env._(
-                    "Honoraires Agréés en Douane (déclaration %s)",
-                    self.customs_declaration_ref or "-"),
+                # the label alone (owner 26/10/2026): the declaration
+                # reference is on the file, not on the client's line
+                'name': self.env._("Honoraires Agréés en Douane"),
                 'amount': self.customs_fee_amount,
                 'account_id': (
                     self.company_id.clearance_service_fee_account_id or fee).id,
@@ -2025,6 +2031,51 @@ class LogisticsFile(models.Model):
                 'side': self.billing_file_fee_side or 'services',
             })
         return services
+
+    invoice_issued_draft = fields.Boolean(
+        compute='_compute_invoice_issued_draft', compute_sudo=True,
+        string="Issued invoice to confirm",
+        help="An invoice of this file is issued under its number and not "
+             "yet confirmed: the billing agent may still amend it.")
+
+    @api.depends('invoice_id.state', 'invoice_id.name', 'invoice_id.is_legacy',
+                 'debours_invoice_id.state', 'debours_invoice_id.name')
+    def _compute_invoice_issued_draft(self):
+        for file in self:
+            file.invoice_issued_draft = bool(file._client_invoices().filtered(
+                lambda m: m.move_type == 'out_invoice')._clearance_issued())
+
+    def _check_no_urgent_lines(self):
+        """No bill while a Débours urgent line stands (owner 26/10/2026):
+        the requester converts each to its proper category first."""
+        for file in self:
+            urgent = file.expense_ids.filtered(
+                lambda e: not e.is_legacy and e.state != 'cancel'
+                and e.category_id.is_urgent)
+            if urgent:
+                raise UserError(self.env._(
+                    "%(file)s cannot be billed while Débours urgent lines "
+                    "stand on it (%(refs)s). Convert each to its proper "
+                    "category first.",
+                    file=file.name, refs=", ".join(urgent.mapped('name'))))
+
+    def action_amend_issued_invoice(self):
+        """The billing screen on an issued, unconfirmed invoice: the
+        amounts may change, the number may not (owner 26/10/2026)."""
+        self.ensure_one()
+        self.company_id._clearance_check_approver('billing')
+        if not self.invoice_issued_draft:
+            raise UserError(self.env._(
+                "%s has no issued invoice to amend.", self.name))
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Amend — %s", self.name),
+            'res_model': 'logistics.billing.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_id': self.id, 'default_file_id': self.id,
+                        'default_amend': True},
+        }
 
     def action_open_billing(self):
         """The Billing button on a file that is OK for billing."""
@@ -2150,8 +2201,12 @@ class LogisticsFile(models.Model):
                 missing=(chr(10) + "  - ").join(missing)))
 
     def _create_client_invoice(self, debours, services, split=False,
-                               second_partner=None):
+                               second_partner=None, amend=None):
         """Build the client invoice from explicit lines - or two of them.
+
+        `amend` (owner 26/10/2026): the issued, unconfirmed invoice(s)
+        whose lines are REPLACED by what the screen now carries; the
+        number stays. The controls are the same as for a new bill.
 
         `debours` are recharged AT COST so the out-of-pocket account clears
         in full; anything the client is charged above or below that is one
@@ -2171,11 +2226,13 @@ class LogisticsFile(models.Model):
         self.ensure_one()
         self._check_client_billable()
         self._check_shipment_billable()
+        self._check_no_urgent_lines()
         self.company_id._clearance_check_approver('billing')
+        amend = amend or self.env['account.move']
         if self.state != 'ops_closed':
             raise UserError(self.env._(
                 "Close %s for operations before billing it.", self.name))
-        if not self.has_billable:
+        if not self.has_billable and not amend:
             raise UserError(self.env._(
                 "Everything billable on %(file)s has been invoiced "
                 "(%(inv)s). Reopen the file to add a disbursement, or "
@@ -2193,6 +2250,11 @@ class LogisticsFile(models.Model):
         # goes on it. The standing one - posted, perhaps - keeps its number
         # and its lines.
         standing = self._standing_half()
+        if amend:
+            # the half not being amended stands if it is confirmed
+            standing = (self._client_invoices().filtered(
+                lambda m: m.move_type == 'out_invoice' and m.state == 'posted')
+                - amend)[:1]
         reissue = False
         if standing:
             reissue = ('services' if standing.clearance_invoice_kind == 'debours'
@@ -2396,6 +2458,21 @@ class LogisticsFile(models.Model):
             return commands
 
         def new_invoice(lines, kind, partner):
+            if amend:
+                # the issued draft of that side keeps its number; its
+                # lines are replaced (owner 26/10/2026)
+                target = amend.filtered(
+                    lambda m: m.clearance_invoice_kind == kind)[:1]
+                if not target and kind in ('full', 'services'):
+                    target = amend.filtered(
+                        lambda m: m.clearance_invoice_kind in ('full', 'services'))[:1]
+                if target:
+                    target.with_context(clearance_unlock=True).write({
+                        'partner_id': partner.id,
+                        'clearance_invoice_kind': kind,
+                        'invoice_line_ids': [fields.Command.clear()] + lines,
+                    })
+                    return target
             return self.env['account.move'].create({
                 'move_type': 'out_invoice',
                 'journal_id': journal.id,
@@ -2462,12 +2539,19 @@ class LogisticsFile(models.Model):
                         'billing_split': False,
                         'billing_second_partner_id': False})
             invoices = invoice
+        if amend:
+            # a draft the amended bill no longer has (a split made whole,
+            # for instance) is cancelled; its number is spent
+            leftover = amend - invoices
+            if leftover:
+                leftover.with_context(clearance_unlock=True).button_cancel()
         self._link_billed_expenses(invoices, debours)
         self.date_billed = fields.Datetime.now()
         self.message_post(body=self.env._(
-            "Invoice%(s)s issued (%(names)s): disbursements %(oop)s "
+            "Invoice%(s)s %(verb)s (%(names)s): disbursements %(oop)s "
             "recharged at %(charged)s, services %(fees)s.",
             s="s" if len(invoices) > 1 else "",
+            verb=self.env._("amended") if amend else self.env._("issued"),
             names=", ".join(
                 "%s to %s" % (move.name, move.partner_id.display_name)
                 if move.partner_id != self.partner_id else move.name
@@ -2476,7 +2560,7 @@ class LogisticsFile(models.Model):
             charged=sum(line.get('charged', line['amount'])
                         for line in debours),
             fees=sum(line['amount'] for line in services)))
-        if earlier and not reissue:
+        if earlier and not reissue and not amend:
             self.message_post(body=self.env._(
                 "A further bill on this file. Already issued and untouched: "
                 "%(earlier)s. Only what had not been recharged yet is on "

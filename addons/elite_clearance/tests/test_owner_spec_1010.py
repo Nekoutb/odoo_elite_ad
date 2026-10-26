@@ -221,6 +221,9 @@ class TestOwnerSpec1010(TransactionCase):
             'file_id': file.id, 'category_id': self.category.id,
             'description': "Manutention", 'amount': 5000,
             'vendor_id': self.vendor.id, 'journal_id': self.cash.id})
+        self.env['ir.attachment'].with_user(self.agent).create({
+            'name': "devis.pdf", 'res_model': 'logistics.expense',
+            'res_id': exp.id, 'raw': b"quote"})
         exp.with_user(self.agent).action_submit()
         # the button opens the dialog ...
         action = exp.with_user(self.ops_head).with_context(

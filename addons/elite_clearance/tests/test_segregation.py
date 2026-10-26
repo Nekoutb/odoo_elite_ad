@@ -76,9 +76,17 @@ class TestSegregationOfDuties(TransactionCase):
             'amount': amount,
         }
 
+    def _quote(self, exp):
+        """A justifiable disbursement is requested with its document
+        (owner 26/10/2026)."""
+        self.env['ir.attachment'].with_user(self.ops).create({
+            'name': "devis.pdf", 'res_model': 'logistics.expense',
+            'res_id': exp.id, 'raw': b"quote"})
+        return exp
+
     def _keyed_by_ops(self, amount=100000):
-        return self.env['logistics.expense'].with_user(self.ops).create(
-            self._vals(amount))
+        return self._quote(self.env['logistics.expense'].with_user(
+            self.ops).create(self._vals(amount)))
 
     # -- who keys ---------------------------------------------------------
     def test_01_finance_cannot_key_an_expense(self):
@@ -120,7 +128,7 @@ class TestSegregationOfDuties(TransactionCase):
         vals = self._vals()
         vals['journal_id'] = self.journal.id
         vals['vendor_id'] = self.vendor.id
-        exp = self.env['logistics.expense'].with_user(self.ops).create(vals)
+        exp = self._quote(self.env['logistics.expense'].with_user(self.ops).create(vals))
         self.assertEqual(exp.journal_id, self.journal)
         self.assertEqual(exp.vendor_id, self.vendor)
         self.assertEqual(exp.payment_mode, 'cash',
@@ -148,7 +156,7 @@ class TestSegregationOfDuties(TransactionCase):
         holder = self.env['hr.employee'].create({'name': "Collector S"})
         vals = self._vals()
         vals['employee_id'] = holder.id
-        exp = self.env['logistics.expense'].with_user(self.ops).create(vals)
+        exp = self._quote(self.env['logistics.expense'].with_user(self.ops).create(vals))
         self.assertEqual(exp.payment_mode, 'advance')
         with self.assertRaises(ValidationError,
                                msg="a supplier OR a member of staff"):
@@ -163,8 +171,8 @@ class TestSegregationOfDuties(TransactionCase):
         each other out on the form, so choosing 'advance' must clear the
         vendor by itself - or Finance is locked between the two."""
         from odoo.tests import Form
-        exp = self.env['logistics.expense'].with_user(self.ops).create(
-            self._vals())
+        exp = self._quote(self.env['logistics.expense'].with_user(self.ops).create(
+            self._vals()))
         exp.with_user(self.finance).write({'vendor_id': self.vendor.id})
         exp.with_user(self.ops).action_submit()
         exp.with_user(self.ops_manager).action_approve()

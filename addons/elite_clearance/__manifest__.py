@@ -39,7 +39,7 @@ where no explicit approver list is set, the security groups apply.
     'author': "Elite Advisors",
     'website': "https://eliteadvisors.cm-ea.com",
     'category': 'Services/Clearance',
-    'version': '19.0.60.0.0',
+    'version': '19.0.61.0.0',
     'license': 'LGPL-3',
     'depends': ['base', 'mail', 'analytic', 'account', 'hr'],
     'data': [
@@ -72,6 +72,7 @@ where no explicit approver list is set, the security groups apply.
         'views/logistics_service_type_views.xml',
         'views/reference_series_views.xml',
         'views/logistics_expense_views.xml',
+        'views/billing_template_views.xml',
         'views/logistics_file_views.xml',
         'views/account_move_views.xml',
         'views/account_payment_views.xml',

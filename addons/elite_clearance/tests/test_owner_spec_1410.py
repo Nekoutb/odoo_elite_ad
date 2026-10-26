@@ -135,9 +135,9 @@ class TestOwnerSpec1410(TransactionCase):
         self.assertEqual(line.name, "Frais de passage — Passage portuaire TC 40'",
                          "the description the ledger keeps")
         self.assertFalse(line.alternative_name_id, "nothing chosen yet")
-        self.assertEqual(line.print_name,
-                         "Frais de passage — Passage portuaire TC 40'",
-                         "nothing chosen: the category name prints")
+        self.assertEqual(line.print_name, "Frais de passage",
+                         "nothing chosen: the category name prints, and "
+                         "nothing else (owner 26/10/2026)")
         # the list offers this category's names and no other's
         other = self.env['logistics.expense.category.name'].create({
             'category_id': self.plain_category.id, 'name': "Stockage"})
@@ -146,8 +146,7 @@ class TestOwnerSpec1410(TransactionCase):
         self.assertEqual(offered, self.alt_port + self.alt_handling)
         self.assertNotIn(other, offered)
         line.alternative_name_id = self.alt_port
-        self.assertEqual(line.print_name,
-                         "Redevance portuaire — Passage portuaire TC 40'")
+        self.assertEqual(line.print_name, "Redevance portuaire")
         wizard.action_create_invoice()
         invoice = file.invoice_id.sudo()
         billed = invoice.invoice_line_ids.filtered(
@@ -155,11 +154,10 @@ class TestOwnerSpec1410(TransactionCase):
         self.assertEqual(billed.name,
                          "Frais de passage — Passage portuaire TC 40'",
                          "the journal item label is the category")
-        self.assertEqual(billed.clearance_print_name,
-                         "Redevance portuaire — Passage portuaire TC 40'")
+        self.assertEqual(billed.clearance_print_name, "Redevance portuaire")
         self.assertEqual(invoice._clearance_designation(billed),
-                         "Redevance portuaire — Passage portuaire TC 40'",
-                         "and the document prints the billing name")
+                         "Redevance portuaire",
+                         "and the document prints the billing name alone")
         self.assertEqual(exp.billing_name_id, self.alt_port,
                          "kept on the expense for the review")
         # the analytic line Odoo writes at posting carries the ledger

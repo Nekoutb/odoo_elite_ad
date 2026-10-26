@@ -54,6 +54,22 @@ def configure_expense_sequence(env):
         sequence.sudo().write(vals)
 
 
+def seed_urgent_category(env):
+    """The "Débours urgent" category (owner 26/10/2026): justifiable,
+    requested without its document, converted before billing."""
+    Cat = env['logistics.expense.category']
+    for company in env['res.company'].search([]):
+        if Cat.with_context(active_test=False).search(
+                [('code', '=', 'DURG'), ('company_id', '=', company.id)], limit=1):
+            continue
+        if Cat.with_context(active_test=False).search(
+                [('code', '=', 'DURG'), ('company_id', '=', False)], limit=1):
+            continue
+        Cat.create({'code': 'DURG', 'name': "Débours urgent", 'sequence': 5,
+                    'justification': 'justifiable', 'is_urgent': True,
+                    'company_id': company.id})
+
+
 def seed_clearance_master_data(env):
     """Seed Elite Advisors' real service types, document checklists and
     expense categories. Create-if-missing by code, so it is safe on fresh
@@ -205,6 +221,8 @@ def seed_clearance_master_data(env):
         if not Cat.search([('code', '=', code),
                            ('company_id', '=', company.id)], limit=1):
             Cat.create({'code': code, 'name': name, 'sequence': seq * 10})
+    # the urgent category (owner 26/10/2026)
+    seed_urgent_category(env)
     # transit rules per service (owner 16/10/2026)
     seed_transit_rules(env)
     # the Handling component and the disbursement series (owner 20/10/2026)

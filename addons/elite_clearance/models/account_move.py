@@ -404,6 +404,15 @@ class AccountMove(models.Model):
             return self.company_id.clearance_credit_note_title or "Avoir N°"
         return self.company_id.clearance_invoice_title or "Facture doit N°"
 
+    def action_clearance_print(self):
+        """The clearance document, confirmed or not (owner 26/10/2026):
+        an issued invoice may be previewed and downloaded before it is
+        confirmed."""
+        self.ensure_one()
+        return self.env.ref(
+            'elite_clearance.action_report_clearance_invoice').report_action(
+                self, config=False)
+
     def _clearance_designation(self, line):
         """What the Désignation column prints for one line.
 

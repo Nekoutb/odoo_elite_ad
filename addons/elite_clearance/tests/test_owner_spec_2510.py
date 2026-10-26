@@ -120,6 +120,9 @@ class TestOwnerSpec2510(TransactionCase):
         if vendor:
             vals['vendor_id'] = self.vendor.id
         exp = self.env['logistics.expense'].with_user(self.requester).create(vals)
+        self.env['ir.attachment'].with_user(self.requester).create({
+            'name': "devis.pdf", 'res_model': 'logistics.expense',
+            'res_id': exp.id, 'raw': b"quote"})
         exp.with_user(self.requester).action_submit()
         exp.with_user(self.ops_head).action_approve()
         # back in the test's own environment: sudo() keeps the user, and
