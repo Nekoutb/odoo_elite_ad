@@ -149,6 +149,11 @@ class ClearanceReferenceSeries(models.Model):
                 "%s%s" % (prefix, str(max(numbers)).zfill(padding))
                 if numbers else "")
             rng = series._current_range()
+            if rng:
+                # the ORM caches the range's actual next number at
+                # creation and nothing refreshes it after the PostgreSQL
+                # sequence is restarted or advanced: read it afresh
+                rng.invalidate_recordset(['number_next_actual'])
             next_number = rng.number_next_actual if rng else 1
             series.next_reference = "%s%s" % (prefix, str(next_number).zfill(padding))
 
