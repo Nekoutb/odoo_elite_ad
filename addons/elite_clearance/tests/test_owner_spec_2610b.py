@@ -228,6 +228,10 @@ class TestReceivableSplit(TransactionCase):
         self.assertEqual(by_kind['services'].account_id, self.rec_services)
         handling_line = invoice.invoice_line_ids.filtered('is_handling')
         self.assertEqual(by_kind['handling'].debit, 300000)
+        # finalize sets every migrated line's account: the Handling goes
+        # to the customer's receivable, where its receivable line already is
+        invoice.invoice_line_ids._clearance_migration_accounts()
+        self.assertEqual(handling_line.account_id.account_type, 'asset_receivable')
         self.assertEqual(by_kind['handling'].account_id, handling_line.account_id,
                          "the Handling keeps the account its line is credited to")
         self.assertEqual(sum(terms.mapped('debit')), 5896250)
