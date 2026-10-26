@@ -38,9 +38,9 @@ msgstr ""
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid ""
-"%(amount)s recognised as owed to %(vendor)s: debited to %(account)s until it is paid."
+"%(amount)s recognised as owed to %(vendor)s: debited to %(account)s, credited to the vendor's account until it is paid."
 msgstr ""
-"%(amount)s constaté comme dû à %(vendor)s : débité au %(account)s jusqu'au paiement."
+"%(amount)s constaté comme dû à %(vendor)s : débité sur %(account)s, crédité au compte du fournisseur jusqu'au paiement."
 
 #. module: elite_clearance
 #. odoo-python
@@ -165,18 +165,6 @@ msgstr ""
 msgid "%(exp)s was keyed by %(who)s; only they may withdraw it."
 msgstr ""
 "%(exp)s a été saisi par %(who)s ; seule cette personne peut le retirer."
-
-#. module: elite_clearance
-#. odoo-python
-#: code:addons/elite_clearance/models/logistics_expense.py:0
-msgid "%(exp)s — %(label)s"
-msgstr ""
-
-#. module: elite_clearance
-#. odoo-python
-#: code:addons/elite_clearance/models/logistics_expense.py:0
-msgid "%(exp)s — %(label)s — à engager"
-msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
@@ -1144,9 +1132,9 @@ msgstr ""
 #. odoo-python
 #: code:addons/elite_clearance/wizard/expense_capture_wizard.py:0
 msgid ""
-"A disbursement of nothing is not a disbursement. Key what was actually paid."
+"A disbursement of nothing is not a disbursement. Key what was actually paid - or a negative amount for a refund."
 msgstr ""
-"Un débours de zéro n'est pas un débours. Saisissez ce qui a réellement été payé."
+"Un débours de rien n'est pas un débours. Saisissez ce qui a réellement été payé - ou un montant négatif pour un remboursement."
 
 #. module: elite_clearance
 #. odoo-python
@@ -1195,6 +1183,11 @@ msgid ""
 "A further bill on this file. Already issued and untouched: %(earlier)s. Only what had not been recharged yet is on this one."
 msgstr ""
 "Une facture supplémentaire sur ce dossier. Déjà émise et intacte : %(earlier)s. Seul ce qui n'avait pas encore été refacturé figure sur celle-ci."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__is_reversal
+msgid "A negative disbursement: a refund or a reversal."
+msgstr "Un débours négatif : un remboursement ou une annulation."
 
 #. module: elite_clearance
 #. odoo-python
@@ -1593,9 +1586,10 @@ msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__billed_line_ids
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_billing_wizard_billed__kind__billed
 #: model_terms:ir.ui.view,arch_db:elite_clearance.billing_wizard_view_form
 msgid "Already billed"
-msgstr "Déjà facturé"
+msgstr "Déjà facturés"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_invoice_credit_wizard_line__already_credited
@@ -2441,7 +2435,7 @@ msgstr "Voie d'annulation"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__cancel_prior_state
 msgid "Cancel Prior State"
-msgstr ""
+msgstr "État avant la demande d'annulation"
 
 #. module: elite_clearance
 #: model:ir.model,name:elite_clearance.model_logistics_invoice_cancel_wizard
@@ -2514,6 +2508,8 @@ msgid "Cancellations are negated instead of swapped"
 msgstr "Les annulations sont en négatif plutôt qu'inversées"
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/wizard/billing_wizard.py:0
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__state__cancel
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__target_state__cancel
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__state__cancel
@@ -2558,6 +2554,15 @@ msgid ""
 "Cancelled by Billing: the mirror entry has been raised. The invoice itself stays posted, because a posted entry is not unmade, but the client owes nothing on it."
 msgstr ""
 "Annulée par la Facturation : l'écriture miroir a été passée. La facture elle-même reste comptabilisée, car une écriture comptabilisée ne se défait pas, mais le client ne doit rien dessus."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.billing_wizard_view_form
+msgid ""
+"Cancelled disbursements, and refunds or reversals (negative amounts), are\n"
+"                    shown for the record and never charged: a refund reduces the file's\n"
+"                    débours and its result, not the invoice."
+msgstr ""
+"Les débours annulés, et les remboursements ou annulations (montants négatifs), sont affichés pour mémoire et jamais facturés : un remboursement réduit les débours du dossier et son résultat, pas la facture."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_invoice_search
@@ -4094,7 +4099,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_oop_payable_account_id
 #: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_oop_payable_account_id
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
-#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid "Débours à Engager (471xx)"
 msgstr ""
 
@@ -4556,6 +4560,7 @@ msgstr "Le dossier %s n'est pas en brouillon."
 msgid ""
 "File %s is not in progress: a payment is only reassigned to a file that takes disbursements."
 msgstr ""
+"Le dossier %s n'est pas en cours : un paiement n'est réaffecté qu'à un dossier qui accepte des débours."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_file_close_approver_ids
@@ -5853,6 +5858,7 @@ msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_task__kind
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_billed__kind
 msgid "Kind"
 msgstr "Nature"
 
@@ -6536,6 +6542,11 @@ msgid "Not Billed"
 msgstr "Non facturé"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__excluded_line_ids
+msgid "Not Charged"
+msgstr "Non facturés"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__shipment_not_containerised
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__not_containerised
 msgid "Not Containerised"
@@ -6550,6 +6561,12 @@ msgstr "Non lettré"
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move__legacy_payment_state__not_paid
 msgid "Not Paid"
 msgstr "Non payée"
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_billing_wizard_billed__kind__excluded
+#: model_terms:ir.ui.view,arch_db:elite_clearance.billing_wizard_view_form
+msgid "Not charged"
+msgstr "Non facturés"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__advance_waiver_state__none
@@ -7803,6 +7820,12 @@ msgstr ""
 "Reclassée du 421101 vers le compte de débours de l'ancien système à la date du paiement."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid "Recognition %(entry)s reversed: %(why)s."
+msgstr "Constatation %(entry)s extournée : %(why)s."
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_turnaround_list
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_turnaround_search
 msgid "Record"
@@ -7829,6 +7852,12 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_task_list
 msgid "Reference"
 msgstr "Référence"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/wizard/billing_wizard.py:0
+msgid "Refund / reversal — not charged"
+msgstr "Remboursement / annulation — non facturé"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__refusal_reason
@@ -8151,9 +8180,23 @@ msgid "Resume Billing"
 msgstr "Reprendre la facturation"
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_oop_payable_account_id
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_oop_payable_account_id
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_oop_payable_account_id
+msgid ""
+"Retired on 25/10/2026: every disbursement to a vendor is recognised on approval against the vendor, debiting the Out-of-Pocket Expenses account itself. Kept for databases that set it; no longer read."
+msgstr ""
+"Retiré le 25/10/2026 : tout débours payé à un fournisseur est constaté à l'approbation contre le fournisseur, au débit du compte Débours lui-même. Conservé pour les bases qui l'avaient renseigné ; n'est plus lu."
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
 msgid "Return to Finance"
 msgstr "Renvoyer à Finance"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__is_reversal
+msgid "Reversal"
+msgstr "Annulation / remboursement"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__legacy_reversal
@@ -8168,13 +8211,13 @@ msgstr "Écriture d'extourne"
 #. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/expense_cancel.py:0
+#: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid "Reversal of %(entry)s - %(why)s"
 msgstr "Extourne de %(entry)s - %(why)s"
 
 #. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/account_move.py:0
-#: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid "Reversal of %s"
 msgstr "Extourne de %s"
 
@@ -9174,8 +9217,8 @@ msgstr "L'écriture générée a été extournée par %s."
 
 #. module: elite_clearance
 #: model:ir.model.constraint,message:elite_clearance.constraint_logistics_expense_amount_positive
-msgid "The expense amount must be positive."
-msgstr "Le montant du débours doit être positif."
+msgid "The expense amount cannot be zero."
+msgstr "Le montant du débours ne peut pas être nul."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_wizard__billed_before
@@ -10404,11 +10447,15 @@ msgid "What this service covers."
 msgstr "Ce que couvre cette prestation."
 
 #. module: elite_clearance
-#. odoo-python
-#: code:addons/elite_clearance/models/logistics_expense.py:0
-msgid "What was recognised as owed has been reversed (%(move)s): %(why)s"
+#: model:ir.model.fields,help:elite_clearance.field_clearance_sage_payment_wizard__amount
+#: model:ir.model.fields,help:elite_clearance.field_logistics_billing_wizard_debours__amount_engaged
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__amount
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense_cancel_wizard__amount
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense_settle_wizard__amount
+msgid ""
+"What was paid out. Negative for a refund or a reversal (owner 26/10/2026): it is approved and paid like any other disbursement, with the money coming back, is never charged to the client, and reduces the file's débours."
 msgstr ""
-"Ce qui avait été constaté comme dû a été extourné (%(move)s) : %(why)s"
+"Ce qui a été décaissé. Négatif pour un remboursement ou une annulation (26/10/2026) : approuvé et payé comme tout autre débours, l'argent revenant, jamais facturé au client, et réduit les débours du dossier."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.invoice_credit_wizard_view_form
@@ -10536,20 +10583,10 @@ msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
-#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid ""
 "Where an approved disbursement waits between being approved and being paid. Name it and the vendor is credited as soon as the disbursement is approved; paying it moves the debit across to Débours Engagés, which is what billing recharges. Leave it empty and nothing posts until payment."
 msgstr ""
 "Où un débours approuvé attend entre son approbation et son paiement. Renseignez-le et le fournisseur est crédité dès l'approbation du débours ; le paiement transfère le débit vers Débours Engagés, qui est ce que la facturation refacture. Laissez-le vide et rien n'est comptabilisé avant le paiement."
-
-#. module: elite_clearance
-#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_oop_payable_account_id
-#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_oop_payable_account_id
-#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_oop_payable_account_id
-msgid ""
-"Where an approved disbursement waits between being approved and being paid. Naming it switches on the two-stage treatment (owner spec 01/10/2026): the vendor is credited when the disbursement is approved and this account carries the debit, and paying it moves that debit across to Débours Engagés, which is what billing recharges. Leave it empty and a disbursement posts nothing until it is paid."
-msgstr ""
-"Où un débours approuvé attend entre son approbation et son paiement. Le renseigner active le traitement en deux temps : le fournisseur est crédité à l'approbation du débours et ce compte porte le débit, et le paiement transfère ce débit vers Débours Engagés, qui est ce que la facturation refacture. Laissez-le vide et un débours ne comptabilise rien avant son paiement."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_undisclosed_invoice_sequence_id
@@ -11013,6 +11050,7 @@ msgid "Whose"
 msgstr "De qui"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_billed__note
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_debours__comment
 msgid "Why"
 msgstr "Pourquoi"
@@ -11441,6 +11479,12 @@ msgid "started"
 msgstr "démarré"
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/legacy_uploads.py:0
+msgid "the approval was cancelled"
+msgstr "l'approbation a été annulée"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 msgid "the client's reference, printed on the invoice"
 msgstr "la référence du client, imprimée sur la facture"
@@ -11469,6 +11513,12 @@ msgid "the full legal name, as it prints on an invoice"
 msgstr "la raison sociale complète, telle qu'imprimée sur une facture"
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/legacy_uploads.py:0
+msgid "the payment is in the Sage ledger (%s)"
+msgstr "le paiement est dans le grand livre Sage (%s)"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
 msgid "the requester - who must justify it"
 msgstr "le demandeur - qui doit la justifier"
@@ -11478,6 +11528,12 @@ msgstr "le demandeur - qui doit la justifier"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
 msgid "the requester, unless somebody else collects it"
 msgstr "le demandeur, sauf si quelqu'un d'autre les perçoit"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid "the third party was changed"
+msgstr "le tiers a été modifié"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_capture_wizard_view_form
