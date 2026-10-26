@@ -409,15 +409,21 @@ class TestOwnerSpec2510(TransactionCase):
             legacy.action_cancel_expense()
 
     @mute_logger('odoo.sql_db')
-    def test_05b_a_negative_amount_is_refused(self):
+    def test_05b_a_zero_amount_is_refused_and_a_negative_is_a_reversal(self):
+        # owner 26/10/2026: a negative amount is a refund or a reversal
+        # and goes through the workflow; only nothing is refused
         file = self._file()
+        refund = self.env['logistics.expense'].create({
+            'file_id': file.id, 'category_id': self.category.id,
+            'description': "Return", 'amount': -5000})
+        self.assertTrue(refund.is_reversal)
         # the CHECK fires at flush, as a database error
         with self.assertRaises(Exception) as caught, self.env.cr.savepoint():
             self.env['logistics.expense'].create({
                 'file_id': file.id, 'category_id': self.category.id,
-                'description': "Return", 'amount': -5000})
+                'description': "Nothing", 'amount': 0})
             self.env.flush_all()
-        self.assertIn("positive", str(caught.exception).lower())
+        self.assertIn("amount_positive", str(caught.exception))
 
     # ------------------------------------------------------------------
     # 6. what holds the débours result

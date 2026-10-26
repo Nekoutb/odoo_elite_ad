@@ -145,7 +145,7 @@ class TestOwnerSpec2610(TransactionCase):
         with self.assertRaises(Exception) as caught, self.env.cr.savepoint():
             self._expense(file, 0, "Rien")
             self.env.flush_all()
-        self.assertIn("zero", str(caught.exception).lower())
+        self.assertIn("amount_positive", str(caught.exception))
         with self.assertRaises(UserError):
             self.env['logistics.expense.capture.wizard'].with_context(
                 active_id=file.id).create({
@@ -199,7 +199,7 @@ class TestOwnerSpec2610(TransactionCase):
         self.assertNotIn(refund, file._billable_expenses())
         wizard = self.env['logistics.billing.wizard'].with_context(
             active_id=file.id).create({})
-        self.assertEqual(wizard.line_ids.mapped('expense_id'), cost)
+        self.assertEqual(wizard.debours_line_ids.mapped('expense_id'), cost)
         excluded = wizard.excluded_line_ids
         self.assertEqual(set(excluded.mapped('expense_id').ids),
                          {refund.id, cancelled.id})
