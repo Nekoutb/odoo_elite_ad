@@ -194,9 +194,9 @@ class TestOwnerSpec1410(TransactionCase):
         invoice = file.invoice_id.sudo()
         billed = invoice.invoice_line_ids.filtered(
             lambda l: l.clearance_category == 'debours')
-        self.assertEqual(
-            invoice._clearance_designation(billed),
-            "Frais de manutention portuaire — Passage portuaire TC 40'")
+        self.assertEqual(invoice._clearance_designation(billed),
+                         "Frais de manutention portuaire",
+                         "the display name alone (owner 26/10/2026)")
         self.assertEqual(billed.name,
                          "Frais de passage — Passage portuaire TC 40'")
         # a credit note reverses the same wording

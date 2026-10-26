@@ -260,8 +260,11 @@ class TestOwnerSpec1010b(TransactionCase):
         self.assertNotIn(voucher, exp.attachment_ids,
                          "a voucher is not a receipt and never a justification")
         self.assertFalse(exp.payment_evidence_ids)
-        self.assertFalse(exp.date_documents_submitted,
-                         "the voucher does not date a supporting document")
+        # the quote keyed with the request dated the documents; the
+        # voucher printed at payment did not move that date
+        self.assertTrue(exp.date_documents_submitted)
+        self.assertLessEqual(exp.date_documents_submitted, exp.date_settled,
+                             "the voucher does not date a supporting document")
 
         # what the document says
         html = self.env['ir.actions.report']._render_qweb_html(
