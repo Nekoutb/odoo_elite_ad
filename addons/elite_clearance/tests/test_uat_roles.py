@@ -887,7 +887,8 @@ class TestUatRoles(TransactionCase):
             inv = self._bill(file, post=False)
             self.check(inv.state == 'draft' and inv.name in ('/', False) or inv.name.startswith('EL'), "draft first")
             inv.with_user(self.bill).action_post()
-            self.check(re.match(r'EL\d\dIM\d{4}$', inv.name or ''), "final number EL26IM…, got %s" % inv.name)
+            # 3 digits since 26/10/2026 (EL26IM994, as TEESE wrote it)
+            self.check(re.match(r'EL\d\dIM\d{3,4}$', inv.name or ''), "final number EL26IM…, got %s" % inv.name)
             advances = file.advance_had_amount + file.advance_had_vat_amount + file.advance_other_amount
             self.check(abs(file.invoice_balance_due - (inv.amount_total - advances)) < 1,
                        "balance due %s = total %s less advances %s" % (file.invoice_balance_due, inv.amount_total, advances))

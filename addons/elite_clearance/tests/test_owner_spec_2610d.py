@@ -89,6 +89,8 @@ class TestReferenceSeries(TransactionCase):
                                   ('service_type_id', '=', self.services[code].id),
                                   ('company_id', '=', self.env.company.id)])
         self.assertEqual(len(row), 1, "%s %s" % (kind, code))
+        # the sequence moves outside the ORM's cache: read it afresh
+        row.invalidate_recordset(['current_highest', 'next_reference'])
         return row
 
     def _file(self, code):

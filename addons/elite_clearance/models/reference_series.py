@@ -130,8 +130,12 @@ class ClearanceReferenceSeries(models.Model):
         return self.sequence_id.sudo().date_range_ids.filtered(
             lambda d: d.date_from <= when <= d.date_to)[:1]
 
+    # Read, never cached for long: the PostgreSQL sequence behind the
+    # range moves outside the ORM's sight (every document created
+    # advances it), so the screen re-reads it on every load and the
+    # writes below invalidate it by hand.
     @api.depends('sequence_id.prefix', 'sequence_id.padding',
-                 'sequence_id.date_range_ids.number_next_actual',
+                 'sequence_id.date_range_ids.number_next',
                  'last_reference')
     def _compute_numbers(self):
         for series in self:
@@ -201,6 +205,7 @@ class ClearanceReferenceSeries(models.Model):
                 'sequence_id': sequence.id,
                 'date_from': date_from, 'date_to': date_to})
         rng.write({'number_next': number})
+        self.invalidate_recordset(['current_highest', 'next_reference'])
 
     # ------------------------------------------------------------------
     # the rows and their sequences
@@ -256,8 +261,11 @@ class LogisticsFile(models.Model):
         """The series row owns the sequence now (owner 26/10/2026): the
         settings screen, the legacy importer and the numbering of new
         documents all read the same one."""
-        return self.env['clearance.reference.series']._get_or_create(
-            kind, service_type, company).sequence_id
+        series = self.env['clearance.reference.series']._get_or_create(
+            kind, service_type, company)
+        # a number is about to be taken: what the screen shows moves
+        series.invalidate_recordset(['current_highest', 'next_reference'])
+        return series.sequence_id
 
 
 class AccountMove(models.Model):
