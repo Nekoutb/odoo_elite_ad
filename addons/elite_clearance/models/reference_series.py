@@ -95,12 +95,23 @@ class ClearanceReferenceSeries(models.Model):
         for series in self:
             series.prefix = series._year_prefix() if series.sequence_id else ""
 
-    def _existing_numbers(self):
+    def _reference_exists(self, ref):
+        """Is `ref` already the reference of a document of this series?"""
+        self.ensure_one()
+        if self.kind == 'file':
+            Model = self.env['logistics.file'].sudo().with_context(active_test=False)
+        else:
+            Model = self.env['account.move'].sudo()
+        return bool(Model.search_count([
+            ('company_id', '=', self.company_id.id),
+            ('name', '=ilike', ref)], limit=1))
+
+    def _existing_numbers(self, when=None):
         """The numbers of this series already in Odoo this year, read off
         the documents themselves - migrated ones included - whatever
         case TEESE typed them in."""
         self.ensure_one()
-        prefix = self._year_prefix()
+        prefix = self._year_prefix(when)
         if not prefix:
             return []
         pattern = re.compile(r'%s(\d+)' % re.escape(prefix), re.IGNORECASE)
@@ -260,6 +271,35 @@ class ClearanceReferenceSeries(models.Model):
 
 class LogisticsFile(models.Model):
     _inherit = 'logistics.file'
+
+    @api.model
+    def _next_reference(self, kind, service_type, company, partner=None):
+        """The next free reference of the series. A reference already
+        taken in Odoo - a document loaded from TEESE under that number
+        before the series was pointed past it - is never handed out
+        again (owner 26/10/2026: a new file was refused as a
+        duplicate): the series skips to the highest number present
+        plus one and tries again."""
+        ref = super()._next_reference(kind, service_type, company,
+                                      partner=partner)
+        if (partner and partner.clearance_disclosure == 'undisclosed'
+                and kind in self.UNDISCLOSED_SEQUENCE):
+            return ref
+        series = self.env['clearance.reference.series']._get_or_create(
+            kind, service_type, company)
+        when = self.env.context.get('ir_sequence_date')
+        when = fields.Date.to_date(when) if when else fields.Date.context_today(self)
+        for _attempt in range(3):
+            if not series._reference_exists(ref):
+                return ref
+            highest = max(series._existing_numbers(when=when), default=0)
+            series._set_next_number(when.year, highest + 1)
+            ref = series.sequence_id.sudo().with_context(
+                ir_sequence_date=when).next_by_id()
+        raise UserError(self.env._(
+            "The %(series)s series cannot find a free reference after "
+            "%(ref)s. Set it under Configuration -> Reference Series.",
+            series=series.display_name, ref=ref))
 
     @api.model
     def _get_reference_sequence(self, kind, service_type, company):

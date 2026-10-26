@@ -40,7 +40,10 @@
                 </div>
             </xpath>
             <xpath expr="//group[@name='legacy']" position="after">
-                <group string="Legacy Uploads &amp; Billing Rounds" name="legacy_uploads">
+                <!-- Only on a file loaded from TEESE or already billed in
+                     rounds (owner 26/10/2026): a new file shows none of it. -->
+                <group string="Legacy Uploads &amp; Billing Rounds" name="legacy_uploads"
+                       invisible="not teese_ref and not billing_round">
                     <group string="Provenance">
                         <field name="teese_ref"/>
                         <field name="legacy_relief" readonly="1"/>
@@ -51,7 +54,8 @@
                         <field name="billing_round" readonly="1"/>
                         <field name="internal_note" placeholder="writable even when the file is locked"/>
                     </group>
-                    <group string="Débours Result" groups="elite_clearance.group_clearance_finance">
+                    <group string="Débours Result" groups="elite_clearance.group_clearance_finance"
+                           invisible="not legacy_relief">
                         <field name="result_status" readonly="1"/>
                         <field name="skip_gain_loss" readonly="1"/>
                         <field name="debours_incurred"/>
@@ -121,7 +125,8 @@
             </xpath>
             <!-- the Payment group: a string is not a selector, a field is -->
             <xpath expr="//field[@name='collector_id']/parent::group" position="after">
-                <group string="Legacy &amp; Billing Round">
+                <group string="Legacy &amp; Billing Round"
+                       invisible="not teese_ref and not billing_round and not is_frozen">
                     <field name="source" readonly="1"/>
                     <field name="teese_ref"/>
                     <field name="teese_channel" invisible="not teese_channel"/>

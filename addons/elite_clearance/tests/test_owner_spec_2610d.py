@@ -226,6 +226,35 @@ class TestReferenceSeries(TransactionCase):
         self.assertEqual(self._series('file', 'TP').next_reference,
                          "%dTP0008" % self.year)
 
+    def test_07_a_loaded_reference_is_skipped_without_anybody_setting_the_series(self):
+        """Staging, 26/10/2026: the TEESE load took 2026IM0001-0639 and the
+        first new file was refused as a duplicate. The series now skips
+        past what exists."""
+        loaded = self.env['logistics.file'].with_context(
+            clearance_migration=True, skip_checklist=True).create({
+                'name': "%dET0005" % self.year, 'teese_ref': "%dET0005" % self.year,
+                'partner_id': self.client.id,
+                'service_type_id': self.services['ET'].id,
+                'date_opened': "%d-03-01" % self.year})
+        self.assertEqual(loaded.name, "%dET0005" % self.year)
+        self.assertEqual(self._series('file', 'ET').next_reference,
+                         "%dET0001" % self.year, "nobody set the series")
+        first = self._file('ET')
+        self.assertEqual(first.name, "%dET0006" % self.year,
+                         "past the loaded one, no duplicate")
+        self.assertEqual(self._file('ET').name, "%dET0007" % self.year)
+        # the same for an invoice loaded under its TEESE number
+        self.env['account.move'].with_context(clearance_migration=True).create({
+            'move_type': 'out_invoice', 'journal_id': self.sale.id,
+            'partner_id': self.client.id, 'logistics_file_id': loaded.id,
+            'name': "EL%sET003" % self.yy, 'teese_ref': "EL%sET003" % self.yy,
+            'invoice_date': date.today(), 'invoice_date_due': date.today(),
+            'invoice_line_ids': [(0, 0, {'name': "Teese", 'quantity': 1,
+                                         'price_unit': 10, 'tax_ids': [(5, 0, 0)],
+                                         'clearance_category': 'debours'})]})
+        invoice = self._billed(first)
+        self.assertEqual(invoice.name, "EL%sET004" % self.yy)
+
     def test_06_the_general_manager_sets_the_series_an_agent_does_not(self):
         row = self._series('file', 'AI')
         row.with_user(self.gm).write({'last_reference': "%dAI0082" % self.year})
