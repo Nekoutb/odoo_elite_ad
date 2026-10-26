@@ -108,7 +108,7 @@
                         </setting>
                         <setting string="Reference Series"
                                  help="One series per document and per service: the last reference the old system used, the digits, and what the next document will be numbered. The year is part of every prefix and moves on 1 January by itself.">
-                            <button name="%(elite_clearance.action_clearance_reference_series)d" type="action"
+                            <button name="%(elite_clearance.action_clearance_reference_series_open)d" type="action"
                                     string="Set the Reference Series" class="btn-link" icon="oi-arrow-right"/>
                         </setting>
                         <setting string="Undisclosed File Numbering"

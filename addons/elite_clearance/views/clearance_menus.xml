@@ -97,7 +97,7 @@
               parent="menu_clearance_config" action="action_logistics_expense_category" sequence="30"/>
 
     <menuitem id="menu_clearance_reference_series" name="Reference Series"
-              parent="menu_clearance_config" action="action_clearance_reference_series" sequence="45"/>
+              parent="menu_clearance_config" action="action_clearance_reference_series_open" sequence="45"/>
 
     <menuitem id="menu_clearance_port" name="Ports"
               parent="menu_clearance_config" action="action_logistics_port" sequence="40"/>
