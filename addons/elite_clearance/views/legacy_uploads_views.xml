@@ -54,8 +54,7 @@
                         <field name="billing_round" readonly="1"/>
                         <field name="internal_note" placeholder="writable even when the file is locked"/>
                     </group>
-                    <group string="Débours Result" groups="elite_clearance.group_clearance_finance"
-                           invisible="not legacy_relief">
+                    <group string="Débours Result" groups="elite_clearance.group_clearance_finance">
                         <field name="result_status" readonly="1"/>
                         <field name="skip_gain_loss" readonly="1"/>
                         <field name="debours_incurred"/>

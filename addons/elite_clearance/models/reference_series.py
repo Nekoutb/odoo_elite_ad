@@ -95,16 +95,13 @@ class ClearanceReferenceSeries(models.Model):
         for series in self:
             series.prefix = series._year_prefix() if series.sequence_id else ""
 
-    def _reference_exists(self, ref):
-        """Is `ref` already the reference of a document of this series?"""
+    def _reference_number(self, ref, when=None):
+        """The number inside `ref` for this series' prefix of the year, or
+        None when it is not one of its references."""
         self.ensure_one()
-        if self.kind == 'file':
-            Model = self.env['logistics.file'].sudo().with_context(active_test=False)
-        else:
-            Model = self.env['account.move'].sudo()
-        return bool(Model.search_count([
-            ('company_id', '=', self.company_id.id),
-            ('name', '=ilike', ref)], limit=1))
+        prefix = self._year_prefix(when)
+        match = re.fullmatch(r'%s(\d+)' % re.escape(prefix), ref or "", re.IGNORECASE)
+        return int(match.group(1)) if match else None
 
     def _existing_numbers(self, when=None):
         """The numbers of this series already in Odoo this year, read off
@@ -274,12 +271,11 @@ class LogisticsFile(models.Model):
 
     @api.model
     def _next_reference(self, kind, service_type, company, partner=None):
-        """The next free reference of the series. A reference already
-        taken in Odoo - a document loaded from TEESE under that number
-        before the series was pointed past it - is never handed out
-        again (owner 26/10/2026: a new file was refused as a
-        duplicate): the series skips to the highest number present
-        plus one and tries again."""
+        """The next reference of the series, always past the HIGHEST one
+        already in Odoo - a document loaded from TEESE under its number
+        before the series was pointed past it (owner 26/10/2026: a new
+        file was refused as a duplicate). The brief's rule: continue from
+        the highest number used, never from the count."""
         ref = super()._next_reference(kind, service_type, company,
                                       partner=partner)
         if (partner and partner.clearance_disclosure == 'undisclosed'
@@ -289,17 +285,13 @@ class LogisticsFile(models.Model):
             kind, service_type, company)
         when = self.env.context.get('ir_sequence_date')
         when = fields.Date.to_date(when) if when else fields.Date.context_today(self)
-        for _attempt in range(3):
-            if not series._reference_exists(ref):
-                return ref
-            highest = max(series._existing_numbers(when=when), default=0)
+        number = series._reference_number(ref, when=when)
+        highest = max(series._existing_numbers(when=when), default=0)
+        if number is not None and number <= highest:
             series._set_next_number(when.year, highest + 1)
             ref = series.sequence_id.sudo().with_context(
                 ir_sequence_date=when).next_by_id()
-        raise UserError(self.env._(
-            "The %(series)s series cannot find a free reference after "
-            "%(ref)s. Set it under Configuration -> Reference Series.",
-            series=series.display_name, ref=ref))
+        return ref
 
     @api.model
     def _get_reference_sequence(self, kind, service_type, company):
