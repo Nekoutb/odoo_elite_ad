@@ -23,6 +23,9 @@ KIND_GROUPS = {
     # anyone may hold an advance; the row is then narrowed to the one
     # person it stands against, in _search
     'advance_justify': ('elite_clearance.group_clearance_user',),
+    # the cash somebody collected and has not signed for (owner
+    # 26/10/2026); narrowed to that person in _search
+    'cash_signoff': ('elite_clearance.group_clearance_user',),
     'justification_finance': ('elite_clearance.group_clearance_finance_manager',),
     'doc_waiver': ('elite_clearance.group_clearance_customer_service_manager',),
     'advance_waiver': ('elite_clearance.group_clearance_ops_manager',),
@@ -46,7 +49,7 @@ KIND_GROUPS = {
 
 # The kinds that are one PERSON's rather than a department's: _search
 # shows the row to the user named in holder_user_id and nobody else.
-PERSONAL_KINDS = ('advance_justify', 'ongoing_file')
+PERSONAL_KINDS = ('advance_justify', 'cash_signoff', 'ongoing_file')
 
 KINDS = [
     ('expense_approve', "Approve expense"),
@@ -55,6 +58,7 @@ KINDS = [
     ('disburse_cash', "Pay from cash"),
     ('disburse_bank', "Pay from bank"),
     ('advance_justify', "Justify your cash advance"),
+    ('cash_signoff', "Sign off the cash you collected"),
     ('justification_approve', "Approve justification"),
     ('justification_finance', "Sign a justification"),
     ('doc_waiver', "Approve document waiver"),
@@ -247,6 +251,39 @@ class ClearanceTask(models.Model):
             """ % self._text('e.name'),
             expense % dict(offset=16, kind='justification_finance',
                            state='justification_ops_approved', extra='TRUE'),
+            # cash paid out from a till and not yet signed for, shown to
+            # the person who collected it (owner 26/10/2026)
+            """
+            SELECT (20 * 10000000 + e.id) AS id,
+                   %s AS name,
+                   'cash_signoff' AS kind,
+                   'logistics.expense' AS res_model,
+                   e.id AS res_id,
+                   e.file_id AS file_id,
+                   f.partner_id AS partner_id,
+                   e.description AS detail,
+                   e.amount AS amount,
+                   e.date_settled::date AS date_deadline,
+                   e.company_id AS company_id,
+                   c.currency_id AS currency_id,
+                   COALESCE(emp.user_id, e.create_uid) AS holder_user_id,
+                   NULL::varchar AS originating_team,
+                   e.write_date AS date_landed
+              FROM logistics_expense e
+              JOIN logistics_file f ON f.id = e.file_id
+              JOIN res_company c ON c.id = e.company_id
+              JOIN account_journal j ON j.id = e.journal_id AND j.type = 'cash'
+              LEFT JOIN hr_employee emp ON emp.id = e.collector_id
+             WHERE e.state IN ('settled', 'justification_submitted',
+                               'justification_ops_approved', 'justified')
+               AND e.settlement_move_id IS NOT NULL
+               AND NOT COALESCE(e.is_legacy, FALSE)
+               AND e.cash_signoff_date IS NULL
+               AND NOT EXISTS (SELECT 1 FROM ir_attachment a
+                               WHERE a.res_model = 'logistics.expense'
+                                 AND a.res_id = e.id
+                                 AND a.clearance_kind = 'signed')
+            """ % self._text('e.name'),
             # a paid bank disbursement the requester asks to cancel:
             # Finance reverses it or re-books it (owner 25/10/2026)
             expense % dict(offset=19, kind='cancel_execute',

@@ -1863,10 +1863,11 @@ class LogisticsFile(models.Model):
             unsigned = file.expense_ids._unsigned_cash_vouchers()
             if unsigned and not self.env.su:
                 raise UserError(self.env._(
-                    "%(name)s cannot be closed for operations: the signed "
-                    "cash voucher has not been uploaded by the Cashier for "
-                    "%(refs)s. Print the voucher from the disbursement, have "
-                    "it signed, and upload it under Cash Voucher (signed).",
+                    "%(name)s cannot be closed for operations: the cash "
+                    "paid out for %(refs)s has not been signed for. The "
+                    "person who collected it presses Sign Off Cash Received "
+                    "on the disbursement (or the Cashier uploads the signed "
+                    "voucher).",
                     name=file.name, refs=", ".join(unsigned.mapped('name'))))
             file.write({'state': 'ops_closed',
                         'date_ops_closed': fields.Datetime.now()})
