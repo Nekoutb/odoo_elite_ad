@@ -85,35 +85,41 @@
                         <!-- First, and first on the printed page: the short
                              name beside it is the handle everyone searches
                              by, not what a client should read on their bill. -->
-                        <field name="client_name"/>
-                        <field name="client_street"/>
+                        <!-- Mandatory, so they read red until filled (owner
+                             27/10/2026) - the e-mail excepted (21/10/2026).
+                             Not while a review is being signed: a required
+                             blank would silence the Approve button. -->
+                        <field name="client_name" required="not review_mode"/>
+                        <field name="client_street" required="not review_mode"/>
                         <field name="client_email"/>
-                        <field name="client_vat"/>
-                        <field name="client_registry"/>
+                        <field name="client_vat" required="not review_mode"/>
+                        <field name="client_registry" required="not review_mode"/>
                     </group>
                     <group string="Shipment">
-                        <field name="shipment_bl_awb_ref" readonly="review_mode"/>
-                        <field name="shipment_reference" readonly="review_mode"/>
-                        <field name="shipment_supplier" readonly="review_mode"/>
-                        <field name="shipment_goods" readonly="review_mode"/>
+                        <field name="shipment_bl_awb_ref" readonly="review_mode" required="not review_mode"/>
+                        <field name="shipment_reference" readonly="review_mode" required="not review_mode"/>
+                        <field name="shipment_supplier" readonly="review_mode" required="not review_mode"/>
+                        <field name="shipment_goods" readonly="review_mode" required="not review_mode"/>
                         <field name="cargo_currency_ids" invisible="1"/>
                         <label for="shipment_cargo_value"/>
                         <div class="d-flex gap-2">
-                            <field name="shipment_cargo_value" readonly="review_mode"
+                            <field name="shipment_cargo_value" readonly="review_mode" required="not review_mode"
                                    widget="monetary"
                                    options="{'currency_field': 'shipment_cargo_currency_id'}"/>
-                            <field name="shipment_cargo_currency_id" readonly="review_mode"
+                            <field name="shipment_cargo_currency_id" readonly="review_mode" required="not review_mode"
                                    domain="[('id', 'in', cargo_currency_ids)]"
                                    context="{'active_test': False}"
                                    options="{'no_create': True, 'no_open': True}"
                                    placeholder="currency"/>
                         </div>
-                        <field name="shipment_package_count" readonly="review_mode"/>
-                        <field name="shipment_weight_kg" readonly="review_mode"/>
+                        <field name="shipment_package_count" readonly="review_mode" required="not review_mode"/>
+                        <field name="shipment_weight_kg" readonly="review_mode" required="not review_mode"/>
                         <field name="shipment_not_containerised" readonly="review_mode"/>
                         <field name="shipment_container_count" readonly="review_mode"
+                               required="not review_mode and not shipment_not_containerised"
                                invisible="shipment_not_containerised"/>
                         <field name="shipment_container_type" readonly="review_mode"
+                               required="not review_mode and not shipment_not_containerised"
                                invisible="shipment_not_containerised"/>
                     </group>
                 </group>

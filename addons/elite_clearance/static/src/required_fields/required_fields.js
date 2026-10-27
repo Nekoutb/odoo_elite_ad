@@ -1,14 +1,15 @@
 /** @odoo-module **/
-/* Owner 27/10/2026: on a clearance form being keyed, every mandatory
- * field still empty is shown in red, so the agent fills them right the
- * first time. Odoo's own `o_field_empty` is only set in read mode
+/* Owner 27/10/2026: on a form being keyed, every mandatory field still
+ * empty is shown in red, so the agent fills them right the first time.
+ * Odoo's own `o_field_empty` is only set in read mode
  * (fieldVisualFeedback: `empty = inEdit ? empty && readonly : empty`),
- * so the class is added here, from the record's data, for the module's
- * models only. */
+ * so the class is added here, from the record's data. It was the
+ * module's models only at first; the owner wants it across the entire
+ * application (27/10/2026, evening), and the people who work it also
+ * key customers, invoices and payments on Odoo's own forms - so every
+ * form, every model. */
 import { patch } from "@web/core/utils/patch";
 import { Field } from "@web/views/fields/field";
-
-const CLEARANCE_MODELS = /^(logistics|clearance)\./;
 
 // Odoo stores an unkeyed Integer, Float or Monetary as 0 and treats it as
 // filled in, so `required` never stopped anybody on Packages or Weight
@@ -43,7 +44,6 @@ patch(Field.prototype, {
         const record = this.props.record;
         if (
             record &&
-            CLEARANCE_MODELS.test(record.resModel) &&
             record.isInEdition &&
             classNames.o_required_modifier &&
             !classNames.o_readonly_modifier &&
