@@ -608,9 +608,14 @@ msgstr "%s n'a aucune avance au personnel non justifiée — rien à déroger."
 #. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/legacy_uploads.py:0
-#: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid "%s has not been accepted by Operations yet."
 msgstr "%s n'a pas encore été accepté par les Opérations."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid "%s has not been accepted by the head of service yet."
+msgstr "%s n'a pas encore été accepté par le chef de service."
 
 #. module: elite_clearance
 #. odoo-python
@@ -1885,8 +1890,8 @@ msgstr "Approuver la dérogation sur avance"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
-msgid "Approve Justification (Operations)"
-msgstr "Approuver la justification (Opérations)"
+msgid "Approve Justification (Head of Service)"
+msgstr "Approuver la justification (Chef de service)"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
@@ -5346,6 +5351,18 @@ msgid "Head of Service Finance"
 msgstr "Chef de Service Finance"
 
 #. module: elite_clearance
+#: model:res.groups,name:elite_clearance.group_clearance_logistics_manager
+msgid "Head of Service Logistics"
+msgstr "Chef de Service Logistique"
+
+#. module: elite_clearance
+#: model:res.groups,comment:elite_clearance.group_clearance_logistics_manager
+msgid ""
+"Head of Service Logistics: approves the expenses their own agents key, and the justification of their advances."
+msgstr ""
+"Chef de Service Logistique : approuve les débours saisis par ses propres agents, et la justification de leurs avances."
+
+#. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 #: model:res.groups,name:elite_clearance.group_clearance_ops_manager
@@ -6101,9 +6118,9 @@ msgstr "Justification soumise le"
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid ""
-"Justification accepted by Operations. It now awaits the Head of Service Finance, who signs the reclassification."
+"Justification accepted by the head of service. It now awaits the Head of Service Finance, who signs the reclassification."
 msgstr ""
-"Justification acceptée par les Opérations. Elle attend désormais le Chef de Service Finance, qui signe le reclassement."
+"Justification acceptée par le chef de service. Elle attend maintenant le Chef de Service Finance, qui signe le reclassement."
 
 #. module: elite_clearance
 #. odoo-python
@@ -6122,14 +6139,14 @@ msgstr ""
 "Justification soumise avec %(count)s pièce(s) justificative(s), pour examen par le Chef de Service Opérations puis le Chef de Service Finance."
 
 #. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__state__justification_submitted
+msgid "Justification: Head of Service"
+msgstr "Justification : Chef de service"
+
+#. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__state__justification_ops_approved
 msgid "Justification: Head of Service Finance"
 msgstr "Justification : Chef de Service Finance"
-
-#. module: elite_clearance
-#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__state__justification_submitted
-msgid "Justification: Operations"
-msgstr "Justification : Opérations"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__state__justified
@@ -6161,12 +6178,6 @@ msgid ""
 "Key %(what)s on %(exp)s before sending it to the Head of Service Finance."
 msgstr ""
 "Saisissez %(what)s sur %(exp)s avant de l'envoyer au Chef de Service Finance."
-
-#. module: elite_clearance
-#: model:ir.model.fields,field_description:elite_clearance.field_clearance_task__originating_team
-#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__originating_team
-msgid "Keyed By"
-msgstr "Saisi par"
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__customs_fee_amount
@@ -6481,6 +6492,16 @@ msgstr "Verrouillé"
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_user_language_wizard_line__login
 msgid "Login"
 msgstr "Identifiant"
+
+#. module: elite_clearance
+#: model:res.groups,name:elite_clearance.group_clearance_logistics
+msgid "Logistics Agent"
+msgstr "Agent Logistique"
+
+#. module: elite_clearance
+#: model:res.groups,comment:elite_clearance.group_clearance_logistics
+msgid "Logistics team. May key out-of-pocket expenses on a file."
+msgstr "Équipe Logistique. Peut saisir des débours sur un dossier."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_cash_voucher_document
@@ -8667,10 +8688,29 @@ msgid "Request Waiver"
 msgstr "Demander une dérogation"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__requester_id
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_list
+msgid "Requested By"
+msgstr "Demandé par"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__date_requested
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__date_requested
 msgid "Requested On"
 msgstr "Demandé le"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_capture_wizard_view_form
+msgid "Requester"
+msgstr "Demandeur"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_task__originating_team
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__originating_team
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__originating_team
+msgid "Requesting Service"
+msgstr "Service demandeur"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type__document_ids
@@ -8791,6 +8831,11 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_cash_voucher_document
 msgid "Reçu par"
 msgstr ""
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__requester_role
+msgid "Role"
+msgstr "Rôle"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
@@ -8996,6 +9041,12 @@ msgid "Service Fee Income Account (706x)"
 msgstr "Compte de produits des honoraires (706x)"
 
 #. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__originating_team__logistics
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__originating_team__logistics
+msgid "Service Logistics"
+msgstr "Service Logistique"
+
+#. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__originating_team__operations
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__originating_team__operations
 msgid "Service Operations"
@@ -9089,9 +9140,9 @@ msgstr ""
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_task__originating_team
 msgid ""
-"Set only on a disbursement awaiting approval: the row is shown to the head of that service alone."
+"Set only on a disbursement awaiting approval, or an advance awaiting the acceptance of its justification: the row is shown to the head of that service alone."
 msgstr ""
-"Défini uniquement sur un débours en attente d'approbation : la ligne n'est montrée qu'au chef de ce service."
+"Renseigné seulement sur un débours en attente d'approbation, ou une avance en attente de l'acceptation de sa justification : la ligne n'est montrée qu'au chef de ce service."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_task__holder_user_id
@@ -9536,6 +9587,11 @@ msgstr "Objectifs par étape"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.res_partner_view_list_clearance
 msgid "Tax ID (NIU)"
 msgstr "NIU"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__team_is_fixed
+msgid "Team Is Fixed"
+msgstr "Service imposé"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_account_bank_statement_line__legacy_amount_untaxed
@@ -10200,11 +10256,18 @@ msgstr ""
 "Le second numéro, séquentiel, d'une opération non déclarée, en plus du numéro ordinaire : une facture ou un avoir sur dossier compte sur la série non déclarable de son service (EL26NIM001), toute autre écriture par journal (NBNK1/2026/00001). Attribué à la validation de l'écriture, ou dès qu'elle devient non déclarable ; jamais repris."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense_capture_wizard__originating_team
+msgid ""
+"The service asking for the money. Its head approves the cost, and accepts the receipts of an advance."
+msgstr ""
+"Le service qui demande les fonds. Son chef approuve le débours, et accepte les justificatifs d'une avance."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__originating_team
 msgid ""
-"The service whose agent keyed this cost. Its head is the one who approves it. Empty when it was keyed by an administrator or a migration, in which case any head may."
+"The service whose agent keyed this cost. Its head is the one who approves it, and who accepts the justification of the advance. Empty when it was keyed by an administrator who named no service, or by a migration: any head may then."
 msgstr ""
-"Le service dont l'agent a saisi ce coût. Son chef est celui qui l'approuve. Vide lorsqu'il a été saisi par un administrateur ou une migration, auquel cas tout chef peut l'approuver."
+"Le service dont l'agent a saisi ce débours. Son chef est celui qui l'approuve, et qui accepte la justification de l'avance. Vide lorsqu'il a été saisi par un administrateur sans service, ou par une migration : n'importe quel chef peut alors."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__cancel_move_id
@@ -12019,6 +12082,13 @@ msgstr ""
 #: code:addons/elite_clearance/models/res_company.py:0
 msgid "You do not have the rights to %(what)s."
 msgstr "Vous n'avez pas les droits pour %(what)s."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/wizard/expense_capture_wizard.py:0
+msgid "You key costs for your own service. Choose one of yours."
+msgstr ""
+"Vous saisissez des débours pour votre propre service. Choisissez l'un des vôtres."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
