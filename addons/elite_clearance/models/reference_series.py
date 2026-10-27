@@ -75,9 +75,16 @@ class ClearanceReferenceSeries(models.Model):
         compute='_compute_numbers', string="Next Reference",
         help="What the next document created here will be numbered.")
 
+    declarable = fields.Boolean(
+        default=True, readonly=True, string="Declarable",
+        help="Unticked: the series of the non-declarable customers - the "
+             "same structure with an N after the year, its own count "
+             "(owner 27/10/2026).")
+
     _series_uniq = models.Constraint(
-        'UNIQUE(company_id, kind, service_type_id)',
-        "There is already a series for this document and this service.")
+        'UNIQUE(company_id, kind, service_type_id, declarable)',
+        "There is already a series for this document, this service and "
+        "this kind of customer.")
 
     # ------------------------------------------------------------------
     # what the series reads
@@ -224,46 +231,55 @@ class ClearanceReferenceSeries(models.Model):
     # the rows and their sequences
     # ------------------------------------------------------------------
     @api.model
-    def _get_or_create(self, kind, service_type, company):
+    def _get_or_create(self, kind, service_type, company, declarable=True):
+        """The series row, created on first use with its sequence. The
+        non-declarable customers' series (owner 27/10/2026) reads the
+        same with an N after the year and counts apart."""
         series = self.sudo().search([
             ('company_id', '=', company.id), ('kind', '=', kind),
-            ('service_type_id', '=', service_type.id)], limit=1)
+            ('service_type_id', '=', service_type.id),
+            ('declarable', '=', declarable)], limit=1)
         if series:
             return series
         code = (service_type.code or 'XX').upper()
-        seq_code = 'logistics.%s.%s' % (kind, code)
+        seq_code = 'logistics.%s%s.%s' % (kind, '' if declarable else '.nd', code)
         Seq = self.env['ir.sequence'].sudo()
         sequence = Seq.search([('code', '=', seq_code),
                                ('company_id', 'in', [company.id, False])], limit=1)
         if not sequence:
             sequence = Seq.create({
-                'name': "Clearance %s %s" % (kind, code),
+                'name': "Clearance %s %s%s" % (
+                    kind, code, "" if declarable else " (non-declarable)"),
                 'code': seq_code,
-                'prefix': PREFIX[kind] % code,
+                'prefix': PREFIX[kind] % (code if declarable else 'N' + code),
                 'padding': DEFAULT_PADDING[kind],
                 'company_id': company.id,
                 'use_date_range': True,
             })
         return self.sudo().create({
             'company_id': company.id, 'kind': kind,
-            'service_type_id': service_type.id, 'sequence_id': sequence.id})
+            'service_type_id': service_type.id, 'sequence_id': sequence.id,
+            'declarable': declarable})
 
     def action_generate_missing(self):
-        """A row for every service and every kind of document."""
+        """A row for every service and every kind of document, for the
+        declarable customers and for the non-declarable ones."""
         company = self.env.company
         services = self.env['logistics.service.type'].search(
             [('company_id', 'in', [company.id, False])])
         for service in services:
             for kind, _label in KINDS:
                 self._get_or_create(kind, service, company)
+                self._get_or_create(kind, service, company, declarable=False)
         return True
 
-    @api.depends('kind', 'code')
+    @api.depends('kind', 'code', 'declarable')
     def _compute_display_name(self):
         labels = dict(KINDS)
         for series in self:
-            series.display_name = "%s %s" % (labels.get(series.kind, series.kind),
-                                             series.code or "")
+            series.display_name = "%s %s%s" % (
+                labels.get(series.kind, series.kind), series.code or "",
+                "" if series.declarable else " (%s)" % self.env._("non-declarable"))
 
 
 class LogisticsFile(models.Model):
@@ -278,11 +294,9 @@ class LogisticsFile(models.Model):
         the highest number used, never from the count."""
         ref = super()._next_reference(kind, service_type, company,
                                       partner=partner)
-        if (partner and partner.clearance_disclosure == 'undisclosed'
-                and kind in self.UNDISCLOSED_SEQUENCE):
-            return ref
         series = self.env['clearance.reference.series']._get_or_create(
-            kind, service_type, company)
+            kind, service_type, company,
+            declarable=self._reference_declarable(partner))
         when = self.env.context.get('ir_sequence_date')
         when = fields.Date.to_date(when) if when else fields.Date.context_today(self)
         number = series._reference_number(ref, when=when)
@@ -294,12 +308,12 @@ class LogisticsFile(models.Model):
         return ref
 
     @api.model
-    def _get_reference_sequence(self, kind, service_type, company):
+    def _get_reference_sequence(self, kind, service_type, company, declarable=True):
         """The series row owns the sequence now (owner 26/10/2026): the
         settings screen, the legacy importer and the numbering of new
         documents all read the same one."""
         series = self.env['clearance.reference.series']._get_or_create(
-            kind, service_type, company)
+            kind, service_type, company, declarable=declarable)
         # a number is about to be taken: what the screen shows moves
         series.invalidate_recordset(['current_highest', 'next_reference'])
         return series.sequence_id
@@ -320,6 +334,8 @@ class AccountMove(models.Model):
                     file = self.env['logistics.file'].browse(vals['logistics_file_id'])
                     company = self.env['res.company'].browse(
                         vals.get('company_id') or file.company_id.id)
+                    partner = (self.env['res.partner'].browse(vals.get('partner_id'))
+                               or file.partner_id)
                     vals['name'] = self.env['logistics.file']._next_reference(
-                        'debit', file.service_type_id, company)
+                        'debit', file.service_type_id, company, partner=partner)
         return super().create(vals_list)

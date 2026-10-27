@@ -69,7 +69,7 @@ class TestOwnerSpec1509(TransactionCase):
                 'vat': "M000000000041A",
                 'company_registry': "RC/DLA/2026/B/0041",
                 'clearance_invoice_name': name.upper() + " SARL",
-                'clearance_disclosure': disclosure})
+                'clearance_non_declarable': disclosure == 'undisclosed'})
         cls.client = client("Spec Client")
         cls.hidden_client = client("Hidden Client", 'undisclosed')
         cls.vendor = env['res.partner'].create({
@@ -252,34 +252,30 @@ class TestOwnerSpec1509(TransactionCase):
         self.assertEqual(invoice._clearance_advances()[:2], (200000, 38500))
 
     # =================================================================
-    # 3. Undisclosed accounts take their own numbering
+    # 3. Non-declarable accounts take their own numbering (owner
+    #    27/10/2026, revising the undisclosed series of 15/09: the same
+    #    structure, an N after the year, their own count from 0001)
     # =================================================================
-    def test_06_an_undisclosed_client_is_numbered_from_its_own_series(self):
-        company = self.env.company
-        self.assertTrue(company.clearance_undisclosed_file_sequence_id,
-                        "seeded at install and named on the company")
+    def test_06_a_non_declarable_client_is_numbered_on_its_own_count(self):
         plain = self._file()
-        self.assertTrue(plain.name.startswith("2026V-SPC")
-                        or "V-SPC" in plain.name, plain.name)
+        self.assertIn("V-SPC", plain.name, plain.name)
 
         hidden = self._file(self.hidden_client)
-        self.assertTrue(hidden.name.startswith("UD"), hidden.name)
-        self.assertNotIn("V-SPC", hidden.name,
-                         "the service type is not on it either")
+        self.assertIn("NV-SPC0001", hidden.name, hidden.name)
         self.assertEqual(hidden.partner_disclosure, 'undisclosed')
+        self.assertTrue(self.hidden_client.clearance_non_declarable)
 
         self._disburse(hidden)
         hidden.action_close_operations()
         self._wizard(hidden).action_create_invoice()
-        self.assertTrue(hidden.invoice_id.name.startswith("UD"),
-                        hidden.invoice_id.name)
+        self.assertIn("NV-SPC001", hidden.invoice_id.name,
+                      hidden.invoice_id.name)
 
-    def test_07_an_undisclosed_client_without_a_series_is_refused_clearly(self):
-        company = self.env.company
-        company.clearance_undisclosed_file_sequence_id = False
-        with self.assertRaises(UserError) as caught:
-            self._file(self.hidden_client)
-        self.assertIn("undisclosed", str(caught.exception).lower())
+    def test_07_the_ordinary_count_is_not_disturbed(self):
+        first = self._file()
+        self._file(self.hidden_client)
+        second = self._file()
+        self.assertEqual(int(second.name[-4:]), int(first.name[-4:]) + 1)
 
     # =================================================================
     # 4. What can never be justified is not waited on

@@ -18,6 +18,7 @@ from . import logistics_billing_service
 from . import billing_template
 from . import logistics_file
 from . import reference_series
+from . import non_declarable
 from . import logistics_expense
 from . import expense_cancel
 from . import cash_signoff

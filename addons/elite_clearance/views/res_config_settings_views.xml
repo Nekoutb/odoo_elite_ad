@@ -111,13 +111,10 @@
                             <button name="%(elite_clearance.action_clearance_reference_series_open)d" type="action"
                                     string="Set the Reference Series" class="btn-link" icon="oi-arrow-right"/>
                         </setting>
-                        <setting string="Undisclosed File Numbering"
-                                 help="Where a file's reference comes from when its client is an undisclosed account. Open the sequence to set its prefix and its next number - once - and it carries on from there.">
-                            <field name="clearance_undisclosed_file_sequence_id"/>
-                        </setting>
-                        <setting string="Undisclosed Invoice Numbering"
-                                 help="The same, for the invoices of an undisclosed account. Credit notes keep their own AV series either way.">
-                            <field name="clearance_undisclosed_invoice_sequence_id"/>
+                        <setting string="Non-Declarable Journals"
+                                 help="Every line of every entry posted in these journals is ticked Non Declarable in the general ledger, whoever the partner and whatever raised the entry - a secondary till, for instance. A customer is ticked Non Declarable on their own record.">
+                            <field name="clearance_non_declarable_journal_ids"
+                                   widget="many2many_tags"/>
                         </setting>
                         <setting string="Last Legacy Disbursement Reference"
                                  help="The reference of the last disbursement keyed in the old system, e.g. FA26051022 - FA, the year, the month, then the running number of the year. The next disbursement keyed here takes the number after it, with its own month.">

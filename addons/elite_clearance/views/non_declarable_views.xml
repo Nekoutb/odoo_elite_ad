@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Owner 27/10/2026: the Non Declarable column in the general ledger
+         (journal items), with its filters, and on the invoices. -->
+    <record id="view_move_line_tree_non_declarable" model="ir.ui.view">
+        <field name="name">account.move.line.list.non.declarable</field>
+        <field name="model">account.move.line</field>
+        <field name="inherit_id" ref="account.view_move_line_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="non_declarable" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_account_move_line_filter_non_declarable" model="ir.ui.view">
+        <field name="name">account.move.line.search.non.declarable</field>
+        <field name="model">account.move.line</field>
+        <field name="inherit_id" ref="account.view_account_move_line_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='posted']" position="after">
+                <separator/>
+                <filter name="non_declarable" string="Non Declarable"
+                        domain="[('non_declarable', '=', True)]"/>
+                <filter name="declarable" string="Declarable"
+                        domain="[('non_declarable', '=', False)]"/>
+            </xpath>
+            <xpath expr="//group" position="inside">
+                <filter name="group_non_declarable" string="Non Declarable"
+                        context="{'group_by': 'non_declarable'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_move_tree_non_declarable" model="ir.ui.view">
+        <field name="name">account.move.list.non.declarable</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="non_declarable" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_out_invoice_tree_non_declarable" model="ir.ui.view">
+        <field name="name">account.move.invoice.list.non.declarable</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_invoice_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='ref']" position="after">
+                <field name="non_declarable" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- The general ledger read for tax: journal items by account, the
+         non-declarable ones apart. -->
+    <record id="action_clearance_general_ledger_nd" model="ir.actions.act_window">
+        <field name="name">General Ledger — Non Declarable</field>
+        <field name="res_model">account.move.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="domain">[('parent_state', '=', 'posted')]</field>
+        <field name="context">{'search_default_non_declarable': 1, 'search_default_group_non_declarable': 1, 'search_default_group_by_account': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No non-declarable line</p>
+            <p>Tick a customer as Non Declarable, or choose non-declarable journals in
+            Settings: every line of every entry linked to them is ticked here.</p>
+        </field>
+    </record>
+
+</odoo>

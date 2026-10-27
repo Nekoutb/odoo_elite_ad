@@ -452,7 +452,8 @@ class AccountMove(models.Model):
         if not file:
             return False
         return self.env['logistics.file']._next_reference(
-            'credit', file.service_type_id, self.company_id)
+            'credit', file.service_type_id, self.company_id,
+            partner=self.partner_id)
 
     def _clearance_adjustment_account(self, amount):
         """Where the share of a recharge adjustment goes when one

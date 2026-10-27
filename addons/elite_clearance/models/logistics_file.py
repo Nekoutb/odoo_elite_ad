@@ -510,8 +510,9 @@ class LogisticsFile(models.Model):
              "(owner spec 15/09/2026).")
     partner_disclosure = fields.Selection(
         related='partner_id.clearance_disclosure', string="Client Account",
-        help="Undisclosed clients' files and invoices are numbered from "
-             "their own series.")
+        help="A non-declarable client's entries are ticked Non Declarable "
+             "in the general ledger and their documents count on their "
+             "own series.")
     reopen_count = fields.Integer(readonly=True, copy=False)
     # Every reopening is a row (owner 16/10/2026): the reason chosen from
     # the list, who approved it, where the file went. The LAST reason is
@@ -1156,10 +1157,12 @@ class LogisticsFile(models.Model):
     # =====================================================================
     # CRUD
     # =====================================================================
-    UNDISCLOSED_SEQUENCE = {
-        'file': 'clearance_undisclosed_file_sequence_id',
-        'billing': 'clearance_undisclosed_invoice_sequence_id',
-    }
+    @api.model
+    def _reference_declarable(self, partner):
+        """Which series a document for `partner` counts on: the ordinary
+        one, or the non-declarable customers' own (owner 27/10/2026) -
+        the same structure, its own count from 0001."""
+        return not (partner and partner.commercial_partner_id.clearance_non_declarable)
 
     @api.model
     def _next_reference(self, kind, service_type, company, partner=None):
@@ -1169,31 +1172,17 @@ class LogisticsFile(models.Model):
         The sequence per (kind, type, company) is created on first use and
         resets each year; ir.sequence guarantees no duplicates.
 
-        An UNDISCLOSED client's files and invoices come from their own
-        series instead (owner spec 15/09/2026) - one for files and one for
-        invoices, for the whole company, set up once and continuing from
-        whatever number the owner starts them at. Credit notes keep their
-        own AV series either way: they are numbered apart already.
+        A NON-DECLARABLE client's documents (owner 27/10/2026, replacing
+        the undisclosed series of 15/09/2026) read the same way with an
+        N after the year - 2026NIM0001, EL26NIM001, AV26NIM001 - and
+        count on their own series, from 0001.
         """
-        undisclosed = (partner
-                       and partner.clearance_disclosure == 'undisclosed'
-                       and kind in self.UNDISCLOSED_SEQUENCE)
-        if undisclosed:
-            sequence = company[self.UNDISCLOSED_SEQUENCE[kind]]
-            if not sequence:
-                raise UserError(self.env._(
-                    "%(client)s is an undisclosed account, and the "
-                    "undisclosed %(what)s numbering has not been set up. "
-                    "Set it once under Clearance -> Configuration -> "
-                    "Settings.",
-                    client=partner.display_name,
-                    what=self.env._("invoice") if kind == 'billing'
-                    else self.env._("file")))
-            return sequence.sudo().next_by_id()
-        return self._get_reference_sequence(kind, service_type, company).next_by_id()
+        return self._get_reference_sequence(
+            kind, service_type, company,
+            declarable=self._reference_declarable(partner)).next_by_id()
 
     @api.model
-    def _get_reference_sequence(self, kind, service_type, company):
+    def _get_reference_sequence(self, kind, service_type, company, declarable=True):
         """The ir.sequence behind a (kind, service type, company) reference,
         created on first use. Exposed so the legacy import can advance it
         past the numbers already taken in the old system."""

@@ -18,6 +18,7 @@
                 </header>
                 <field name="kind"/>
                 <field name="service_type_id"/>
+                <field name="declarable" optional="show"/>
                 <field name="prefix"/>
                 <field name="padding"/>
                 <field name="last_reference" placeholder="e.g. EL26IM993"/>
@@ -38,6 +39,8 @@
                 <filter name="invoices" string="Invoices" domain="[('kind', '=', 'billing')]"/>
                 <filter name="debit" string="Debit notes" domain="[('kind', '=', 'debit')]"/>
                 <filter name="credit" string="Credit notes" domain="[('kind', '=', 'credit')]"/>
+                <separator/>
+                <filter name="nd" string="Non-declarable customers" domain="[('declarable', '=', False)]"/>
                 <group>
                     <filter name="group_kind" string="Document" context="{'group_by': 'kind'}"/>
                 </group>
