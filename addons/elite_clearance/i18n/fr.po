@@ -312,7 +312,7 @@ msgstr ""
 msgid ""
 "%(name)s cannot be closed for operations: the cash paid out for %(refs)s has not been signed for. The person who collected it presses Sign Off Cash Received on the disbursement (or the Cashier uploads the signed voucher)."
 msgstr ""
-"%(name)s ne peut pas être clôturé pour les opérations : les espèces décaissées pour %(refs)s n'ont pas été acquittées. La personne qui les a retirées appuie sur Acquitter les espèces reçues sur le débours (ou le Caissier télécharge le bon signé)."
+"%(name)s ne peut pas être clôturé pour les opérations : les espèces décaissées pour %(refs)s n'ont pas été acquittées. La personne qui les a retirées appuie sur Confirmer la réception des espèces sur le débours (ou le Caissier télécharge le bon signé)."
 
 #. module: elite_clearance
 #. odoo-python
@@ -9224,7 +9224,7 @@ msgstr "Signer la justification (Chef de Service Finance)"
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
 msgid "Sign Off Cash Received"
-msgstr "Acquitter les espèces reçues"
+msgstr "Confirmer la réception des espèces"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__justification_finance
@@ -9234,7 +9234,7 @@ msgstr "Signer une justification"
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__cash_signoff
 msgid "Sign off the cash you collected"
-msgstr "Acquitter les espèces que vous avez retirées"
+msgstr "Confirmer la réception des espèces que vous avez retirées"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move__clearance_invoice_kind__full
