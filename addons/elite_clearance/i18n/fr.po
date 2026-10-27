@@ -3530,6 +3530,11 @@ msgid "Confirm a Sage Payment"
 msgstr "Confirmer un paiement Sage"
 
 #. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__invoice_confirm
+msgid "Confirm invoices"
+msgstr "Confirmer les factures"
+
+#. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/legacy_uploads.py:0
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_sage_payment_wizard_view_form
@@ -3560,6 +3565,11 @@ msgstr "Conteneurs"
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__shipment_type__conventional
 msgid "Conventional / break-bulk"
 msgstr "Conventionnel / vrac"
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__urgent_convert
+msgid "Convert a Débours urgent"
+msgstr "Convertir un Débours urgent"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.billing_wizard_view_form
@@ -10940,8 +10950,12 @@ msgid "VAT reversed"
 msgstr "TVA extournée"
 
 #. module: elite_clearance
-#: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__shipment_cargo_value
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+msgid "Valeur Facture"
+msgstr ""
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__shipment_cargo_value
 msgid "Valeur RVC"
 msgstr "Valeur RVC"
 
