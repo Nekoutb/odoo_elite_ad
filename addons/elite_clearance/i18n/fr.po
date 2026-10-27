@@ -60,14 +60,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid ""
-"%(client)s is an undisclosed account, and the undisclosed %(what)s numbering has not been set up. Set it once under Clearance -> Configuration -> Settings."
-msgstr ""
-"%(client)s est un compte non divulgué, et la numérotation non divulguée des %(what)s n'a pas été configurée. Définissez-la une fois sous Dédouanement -> Configuration -> Paramètres."
-
-#. module: elite_clearance
-#. odoo-python
-#: code:addons/elite_clearance/models/logistics_file.py:0
-msgid ""
 "%(count)s disbursement(s) were billed on %(inv)s but %(rows)s line(s) reached it. Nothing was invoiced."
 msgstr ""
 "%(count)s débours devaient être facturés sur %(inv)s mais %(rows)s ligne(s) y sont arrivées. Rien n'a été facturé."
@@ -1269,6 +1261,12 @@ msgstr "Un débours négatif : un remboursement ou une annulation."
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "A new file is waiting for approval."
 msgstr "Un nouveau dossier attend une approbation."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_file__partner_disclosure
+msgid ""
+"A non-declarable client's entries are ticked Non Declarable in the general ledger and their documents count on their own series."
+msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.constraint,message:elite_clearance.constraint_logistics_port_name_uniq
@@ -3899,6 +3897,12 @@ msgid "Debours"
 msgstr ""
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__declarable
+#: model_terms:ir.ui.view,arch_db:elite_clearance.view_account_move_line_filter_non_declarable
+msgid "Declarable"
+msgstr "Déclarable"
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__cargo_value
 msgid "Declared value of the goods, in the cargo value currency."
 msgstr "Valeur déclarée de la marchandise, dans la devise de la valeur."
@@ -4500,6 +4504,30 @@ msgid ""
 "Every invoice the file has taken is posted - both halves of a split bill, and every credit note raised since."
 msgstr ""
 "Chaque facture du dossier est comptabilisée - les deux parties d'une facture scindée, et chaque avoir émis depuis."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_res_partner__clearance_non_declarable
+#: model:ir.model.fields,help:elite_clearance.field_res_users__clearance_non_declarable
+msgid ""
+"Every journal line of every entry linked to this customer or vendor is ticked Non Declarable in the general ledger, and their files, invoices and credit notes are numbered from the non-declarable series (same structure, own count from 0001)."
+msgstr ""
+"Chaque ligne de chaque écriture liée à ce client ou fournisseur est cochée Non déclarable dans le grand livre, et ses dossiers, factures et avoirs sont numérotés sur la série non déclarable (même structure, compte propre à partir de 0001)."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid ""
+"Every line of every entry posted in these journals is ticked Non Declarable in the general ledger, whoever the partner and whatever raised the entry - a secondary till, for instance. A customer is ticked Non Declarable on their own record."
+msgstr ""
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_non_declarable_journal_ids
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_non_declarable_journal_ids
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_non_declarable_journal_ids
+msgid ""
+"Every line of every entry posted in these journals is ticked Non Declarable in the general ledger, whoever the partner and whatever raised the entry."
+msgstr ""
+"Chaque ligne de chaque écriture passée dans ces journaux est cochée Non déclarable dans le grand livre, quel que soit le tiers et quelle que soit l'origine de l'écriture."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_invoice_credit_wizard__whole_invoice
@@ -5139,6 +5167,12 @@ msgstr "Nom complet"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid "Gain on Débours (758801)"
 msgstr "Gain sur débours (758801)"
+
+#. module: elite_clearance
+#: model:ir.actions.act_window,name:elite_clearance.action_clearance_general_ledger_nd
+#: model:ir.ui.menu,name:elite_clearance.menu_clearance_general_ledger_nd
+msgid "General Ledger — Non Declarable"
+msgstr "Grand livre — Non déclarable"
 
 #. module: elite_clearance
 #. odoo-python
@@ -6768,6 +6802,11 @@ msgid "No justification is awaiting approval on %s."
 msgstr "Aucune justification n'attend d'approbation sur %s."
 
 #. module: elite_clearance
+#: model_terms:ir.actions.act_window,help:elite_clearance.action_clearance_general_ledger_nd
+msgid "No non-declarable line"
+msgstr "Aucune ligne non déclarable"
+
+#. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "No opening is awaiting approval on %s."
@@ -6849,9 +6888,33 @@ msgid "Nombre de colis"
 msgstr "Nombre de colis"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_account_bank_statement_line__non_declarable
+#: model:ir.model.fields,field_description:elite_clearance.field_account_move__non_declarable
+#: model:ir.model.fields,field_description:elite_clearance.field_account_move_line__non_declarable
+#: model:ir.model.fields,field_description:elite_clearance.field_res_partner__clearance_non_declarable
+#: model:ir.model.fields,field_description:elite_clearance.field_res_users__clearance_non_declarable
+#: model_terms:ir.ui.view,arch_db:elite_clearance.view_account_move_line_filter_non_declarable
+msgid "Non Declarable"
+msgstr "Non déclarable"
+
+#. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense_category__justification__non_justifiable
 msgid "Non justifiable"
 msgstr "Non justifiable"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_non_declarable_journal_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_non_declarable_journal_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_non_declarable_journal_ids
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Non-Declarable Journals"
+msgstr "Journaux non déclarables"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_reference_series_view_search
+msgid "Non-declarable customers"
+msgstr "Clients non déclarables"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__result_status__none
@@ -9795,6 +9858,14 @@ msgstr ""
 "Les lignes de débours des factures comptabilisées du dossier, Handling exclu, nettes des avoirs."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_account_bank_statement_line__non_declarable
+#: model:ir.model.fields,help:elite_clearance.field_account_move__non_declarable
+msgid ""
+"The entry is in a non-declarable journal, or its partner or its file's customer is non-declarable."
+msgstr ""
+"L'écriture est dans un journal non déclarable, ou son tiers ou le client de son dossier est non déclarable."
+
+#. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/wizard/invoice_reversal_wizard.py:0
 msgid "The entry it made has been reversed by %s."
@@ -10104,14 +10175,6 @@ msgstr ""
 "Le demandeur : l'avance est portée à son nom, quelle que soit la personne qui perçoit les espèces."
 
 #. module: elite_clearance
-#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
-#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
-msgid ""
-"The same, for the invoices of an undisclosed account. Credit notes keep their own AV series either way."
-msgstr ""
-"Idem, pour les factures d'un compte non divulgué. Les avoirs gardent leur propre série AV dans tous les cas."
-
-#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__originating_team
 msgid ""
 "The service whose agent keyed this cost. Its head is the one who approves it. Empty when it was keyed by an administrator or a migration, in which case any head may."
@@ -10215,8 +10278,10 @@ msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.constraint,message:elite_clearance.constraint_clearance_reference_series_series_uniq
-msgid "There is already a series for this document and this service."
-msgstr "Il existe déjà une série pour ce document et ce service."
+msgid ""
+"There is already a series for this document, this service and this kind of customer."
+msgstr ""
+"Il existe déjà une série pour ce document, ce service et ce type de client."
 
 #. module: elite_clearance
 #. odoo-python
@@ -10390,11 +10455,26 @@ msgstr ""
 "Trois lettres représentant ce client dans les comptes analytiques de dédouanement, pour que chaque dossier se lise à la même largeur : 2026AI0072 - CTC. Générées à l'ouverture du premier dossier du client et conservées — les changer ne réécrit rien de déjà comptabilisé."
 
 #. module: elite_clearance
+#: model_terms:ir.actions.act_window,help:elite_clearance.action_clearance_general_ledger_nd
+msgid ""
+"Tick a customer as Non Declarable, or choose non-declarable journals in\n"
+"            Settings: every line of every entry linked to them is ticked here."
+msgstr ""
+"Cochez un client Non déclarable, ou choisissez des journaux non déclarables dans les Paramètres : chaque ligne de chaque écriture qui leur est liée est cochée ici."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__billing_commission_skipped
 msgid ""
 "Ticked on the billing screen: the commission is left off the invoice and nothing is booked for it (owner 16/10/2026). Kept across a recharge review."
 msgstr ""
 "Coché sur l'écran de facturation : la commission est laissée hors de la facture et rien n'est comptabilisé pour elle. Conservé pendant une revue de refacturation."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_account_move_line__non_declarable
+msgid ""
+"Ticked when the entry is in a non-declarable journal, when the entry's partner or its file's customer is non-declarable, or when this line's own partner is."
+msgstr ""
+"Cochée quand l'écriture est dans un journal non déclarable, quand le tiers de l'écriture ou le client de son dossier est non déclarable, ou quand le tiers de cette ligne l'est."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_wizard__skip_commission
@@ -10639,8 +10719,6 @@ msgstr "Non divulgué"
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_undisclosed_file_sequence_id
 #: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_undisclosed_file_sequence_id
 #: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_undisclosed_file_sequence_id
-#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
-#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid "Undisclosed File Numbering"
 msgstr "Numérotation des dossiers non divulgués"
 
@@ -10648,25 +10726,8 @@ msgstr "Numérotation des dossiers non divulgués"
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_undisclosed_invoice_sequence_id
 #: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_undisclosed_invoice_sequence_id
 #: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_undisclosed_invoice_sequence_id
-#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
-#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid "Undisclosed Invoice Numbering"
 msgstr "Numérotation des factures non divulguées"
-
-#. module: elite_clearance
-#: model:ir.model.fields,help:elite_clearance.field_logistics_file__partner_disclosure
-msgid ""
-"Undisclosed clients' files and invoices are numbered from their own series."
-msgstr ""
-"Les dossiers et factures des clients non divulgués sont numérotés à partir de leur propre série."
-
-#. module: elite_clearance
-#: model:ir.model.fields,help:elite_clearance.field_res_partner__clearance_disclosure
-#: model:ir.model.fields,help:elite_clearance.field_res_users__clearance_disclosure
-msgid ""
-"Undisclosed: files and invoices for this client take their references from the undisclosed series configured under Clearance -> Configuration -> Settings, not from the ordinary per-service-type numbering."
-msgstr ""
-"Non divulgué : les dossiers et factures de ce client prennent leurs références dans la série non divulguée configurée sous Dédouanement -> Configuration -> Paramètres, et non dans la numérotation ordinaire par type de service."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__unit_label
@@ -10746,6 +10807,13 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_invoice_list
 msgid "Untaxed"
 msgstr "Hors taxes"
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_reference_series__declarable
+msgid ""
+"Unticked: the series of the non-declarable customers - the same structure with an N after the year, its own count (owner 27/10/2026)."
+msgstr ""
+"Décochée : la série des clients non déclarables - la même structure avec un N après l'année, son propre compte (propriétaire 27/10/2026)."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__category_is_urgent
@@ -11207,14 +11275,6 @@ msgid ""
 "Where a Handling line is credited, with the invoice's customer as partner. Empty = the customer's own receivable account (411100), matched against the invoice inside the same entry so the open balance is the total less the Handling."
 msgstr ""
 "Compte crédité par une ligne Handling, avec le client de la facture comme partenaire. Vide = le compte client lui-même (411100), lettré avec la facture dans la même écriture, de sorte que le solde dû est le total moins le Handling."
-
-#. module: elite_clearance
-#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
-#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
-msgid ""
-"Where a file's reference comes from when its client is an undisclosed account. Open the sequence to set its prefix and its next number - once - and it carries on from there."
-msgstr ""
-"D'où vient la référence d'un dossier lorsque son client est un compte non divulgué. Ouvrez la séquence pour définir son préfixe et son prochain numéro - une fois - et elle continue à partir de là."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_undisclosed_file_sequence_id
@@ -12074,21 +12134,9 @@ msgid "employee_id"
 msgstr ""
 
 #. module: elite_clearance
-#. odoo-python
-#: code:addons/elite_clearance/models/logistics_file.py:0
-msgid "file"
-msgstr "dossier"
-
-#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.billing_wizard_view_form
 msgid "fill the lines from a billing template"
 msgstr "remplir les lignes depuis un modèle de facturation"
-
-#. module: elite_clearance
-#. odoo-python
-#: code:addons/elite_clearance/models/logistics_file.py:0
-msgid "invoice"
-msgstr "facture"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form_legacy_uploads
@@ -12124,6 +12172,12 @@ msgid ""
 "mandatory document(s) still missing. Work cannot start until they are received or a manager approves a waiver."
 msgstr ""
 "document(s) obligatoire(s) toujours manquant(s). Le travail ne peut démarrer tant qu'ils ne sont pas reçus ou qu'un responsable n'approuve pas une dérogation."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/reference_series.py:0
+msgid "non-declarable"
+msgstr "non déclarable"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
