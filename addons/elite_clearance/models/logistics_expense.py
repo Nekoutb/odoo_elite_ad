@@ -1394,22 +1394,24 @@ class LogisticsExpense(models.Model):
 
     @api.model
     def _role_label(self, user, team):
-        """What this user is to the service named: its head, its agent,
-        or - naming no service - the administrator they are."""
+        """What this user is to the service named: its head, its agent -
+        or an administrator, who is seeded into every head group and is
+        named for what they are, whichever service they choose."""
         groups = user.sudo().all_group_ids
 
         def name(xmlid):
             group = self.env.ref(xmlid, raise_if_not_found=False)
             return group.name if group and group in groups else ""
+        admin = name(ADMIN_GROUP) or name('base.group_system')
+        if admin:
+            return admin
         if team:
             head = name(HEAD_OF_TEAM[team])
             if head:
                 return head
-            agent = next((name(g) for g, t in TEAM_OF_GROUP.items()
-                          if t == team), "")
-            if agent:
-                return agent
-        return name(ADMIN_GROUP) or name('base.group_system')
+            return next((name(g) for g, t in TEAM_OF_GROUP.items()
+                         if t == team), "")
+        return ""
 
     def _check_manager(self, kind='expense'):
         """The head of the service that keyed it approves it - and accepts
