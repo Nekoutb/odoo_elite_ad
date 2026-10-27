@@ -1265,9 +1265,9 @@ msgstr "Un nouveau dossier attend une approbation."
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__partner_disclosure
 msgid ""
-"A non-declarable client's entries are ticked Non Declarable in the general ledger and their documents count on their own series."
+"A non-declarable client's entries are ticked Non Declarable in the general ledger and carry a second, sequential number in addition to the ordinary one."
 msgstr ""
-"Les écritures d'un client non déclarable sont cochées Non déclarable dans le grand livre et ses documents comptent sur leur propre série."
+"Les écritures d'un client non déclarable sont cochées Non déclarable dans le grand livre et portent un second numéro, séquentiel, en plus du numéro ordinaire."
 
 #. module: elite_clearance
 #: model:ir.model.constraint,message:elite_clearance.constraint_logistics_port_name_uniq
@@ -4521,9 +4521,9 @@ msgstr ""
 #: model:ir.model.fields,help:elite_clearance.field_res_partner__clearance_non_declarable
 #: model:ir.model.fields,help:elite_clearance.field_res_users__clearance_non_declarable
 msgid ""
-"Every journal line of every entry linked to this customer or vendor is ticked Non Declarable in the general ledger, and their files, invoices and credit notes are numbered from the non-declarable series (same structure, own count from 0001)."
+"Every journal line of every entry linked to this customer or vendor is ticked Non Declarable in the general ledger, and every posted entry carries a second, sequential number (Undeclared N°) in addition to its ordinary number."
 msgstr ""
-"Chaque ligne de chaque écriture liée à ce client ou fournisseur est cochée Non déclarable dans le grand livre, et ses dossiers, factures et avoirs sont numérotés sur la série non déclarable (même structure, compte propre à partir de 0001)."
+"Chaque ligne de chaque écriture liée à ce client ou fournisseur est cochée Non déclarable dans le grand livre, et chaque écriture validée porte un second numéro, séquentiel (N° non déclaré), en plus de son numéro ordinaire."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
@@ -10154,9 +10154,9 @@ msgstr ""
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_service_type__legacy_last_file_ref
 msgid ""
-"The reference of the last file this service opened in the old system, e.g. 2026IM0019. The next file opened here takes the number after it. Undisclosed clients keep their own series."
+"The reference of the last file this service opened in the old system, e.g. 2026IM0019. The next file opened here takes the number after it. One series for every client."
 msgstr ""
-"La référence du dernier dossier ouvert pour ce service dans l'ancien système, ex. 2026IM0019. Le prochain dossier ouvert ici prend le numéro suivant. Les clients non divulgués gardent leur propre série."
+"La référence du dernier dossier ouvert par ce service dans l'ancien système, par ex. 2026IM0019. Le prochain dossier ouvert ici prend le numéro suivant. Une seule série pour tous les clients."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__customs_regime
@@ -10189,6 +10189,15 @@ msgid ""
 "The requester: the advance stands against them whoever collects the cash."
 msgstr ""
 "Le demandeur : l'avance est portée à son nom, quelle que soit la personne qui perçoit les espèces."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_account_bank_statement_line__non_declarable_name
+#: model:ir.model.fields,help:elite_clearance.field_account_move__non_declarable_name
+#: model:ir.model.fields,help:elite_clearance.field_account_move_line__non_declarable_name
+msgid ""
+"The second, sequential number of an undeclared operation, in addition to the ordinary number: an invoice or credit note on a file counts on the non-declarable series of its service (EL26NIM001), any other entry per journal (NBNK1/2026/00001). Given when the entry is posted, or when it becomes non-declarable; never taken back."
+msgstr ""
+"Le second numéro, séquentiel, d'une opération non déclarée, en plus du numéro ordinaire : une facture ou un avoir sur dossier compte sur la série non déclarable de son service (EL26NIM001), toute autre écriture par journal (NBNK1/2026/00001). Attribué à la validation de l'écriture, ou dès qu'elle devient non déclarable ; jamais repris."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__originating_team
@@ -10726,6 +10735,13 @@ msgstr ""
 "Saisissez la dernière référence émise par l'ancien système pour cette série. Le prochain document créé ici prend le numéro suivant. Refusé si une référence plus élevée existe déjà dans Odoo pour la série."
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_account_bank_statement_line__non_declarable_name
+#: model:ir.model.fields,field_description:elite_clearance.field_account_move__non_declarable_name
+#: model:ir.model.fields,field_description:elite_clearance.field_account_move_line__non_declarable_name
+msgid "Undeclared N°"
+msgstr "N° non déclaré"
+
+#. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__res_partner__clearance_disclosure__undisclosed
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 msgid "Undisclosed"
@@ -10827,9 +10843,9 @@ msgstr "Hors taxes"
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_reference_series__declarable
 msgid ""
-"Unticked: the series of the non-declarable customers - the same structure with an N after the year, its own count (owner 27/10/2026)."
+"Unticked: the series of the SECOND number carried by a non-declarable customer's invoices and credit notes, in addition to the ordinary one - the same structure with an N after the year, its own count (owner 27/10/2026)."
 msgstr ""
-"Décochée : la série des clients non déclarables - la même structure avec un N après l'année, son propre compte (propriétaire 27/10/2026)."
+"Décochée : la série du SECOND numéro porté par les factures et avoirs d'un client non déclarable, en plus du numéro ordinaire - la même structure avec un N après l'année, son propre compte (propriétaire 27/10/2026)."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__category_is_urgent
