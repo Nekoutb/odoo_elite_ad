@@ -3,7 +3,7 @@ import re
 import string
 import unicodedata
 
-from odoo import fields, models
+from odoo import api, fields, models
 
 # Words that say nothing about who a client is, so they never earn a letter
 # in the slug. French and English, because Elimelec's ledger holds both.
