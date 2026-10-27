@@ -277,9 +277,9 @@
                                    invisible="not not_containerised"/>
                             <field name="cargo_currency_ids" invisible="1"/>
                             <field name="cargo_display_currency_id" invisible="1"/>
-                            <field name="cargo_value" required="state in ('draft', 'in_progress')"
-                                   widget="monetary"
-                                   options="{'currency_field': 'cargo_display_currency_id'}"/>
+                            <!-- A plain number: the currency is the field below,
+                                 not a symbol inside the box (owner 27/10/2026). -->
+                            <field name="cargo_value" required="state in ('draft', 'in_progress')"/>
                             <!-- offered from the company's cargo currencies, active
                                  in Accounting or not (owner 24/10/2026) -->
                             <field name="cargo_value_currency_id" required="state == 'draft'"
