@@ -448,6 +448,20 @@ msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "%(req)s is not awaiting this signature (it reads %(state)s)."
+msgstr "%(req)s n'attend pas cette signature (elle est %(state)s)."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"%(req)s was requested by %(who)s; only they may submit, amend or cancel it."
+msgstr ""
+"%(req)s a été demandée par %(who)s ; eux seuls peuvent la soumettre, la corriger ou l'annuler."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid ""
 "%(vendor)s has no e-mail address. Add one on the contact and try again."
@@ -461,6 +475,19 @@ msgid ""
 "%(who)s acknowledged receipt of %(amount)s in cash from the Cashier (signed off in the system)."
 msgstr ""
 "%(who)s a reconnu avoir reçu %(amount)s en espèces du Caissier (acquitté dans le système)."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"%(who)s is not on the list of approved transporters. Only quotations from approved transporters count; ask the General Manager to add them first."
+msgstr ""
+"%(who)s n'est pas sur la liste des transporteurs agréés. Seules les cotations de transporteurs agréés comptent ; demandez d'abord au Directeur Général de l'ajouter."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "%, solde de"
+msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
@@ -481,6 +508,12 @@ msgid ""
 "%s already has a journal entry against it. Refuse it instead - that reverses what was recognised - or reverse the entry from Accounting first."
 msgstr ""
 "%s a déjà une écriture comptable. Refusez-le plutôt - cela extourne ce qui a été constaté - ou extournez d'abord l'écriture depuis la Comptabilité."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/res_company.py:0
+msgid "%s and above"
+msgstr "%s et plus"
 
 #. module: elite_clearance
 #. odoo-python
@@ -507,6 +540,14 @@ msgstr "%s ne peut pas être annulé par vous dans son état actuel."
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid "%s carries no payment evidence yet."
 msgstr "%s ne porte encore aucun justificatif de paiement."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"%s carries no quotation. Document at least one transporter's offer first."
+msgstr ""
+"%s ne porte aucune cotation. Documentez d'abord l'offre d'au moins un transporteur."
 
 #. module: elite_clearance
 #. odoo-python
@@ -539,6 +580,12 @@ msgstr "%s débours à décaisser."
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "%s disbursement(s) waiting for a payment method and a journal."
 msgstr "%s débours en attente d'un mode de paiement et d'un journal."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "%s has already been submitted."
+msgstr "%s a déjà été soumise."
 
 #. module: elite_clearance
 #. odoo-python
@@ -625,6 +672,12 @@ msgstr "%s n'a pas encore été facturé, il n'y a donc rien à prévisualiser."
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "%s has not been refused."
+msgstr "%s n'a pas été refusée."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid "%s has not been sent to the Head of Service Finance by Finance yet."
 msgstr "%s n'a pas encore été envoyé au Chef de Service Finance par Finance."
@@ -672,6 +725,14 @@ msgstr "%s est une avance au personnel : il n'a pas de fournisseur."
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid ""
+"%s is a transport cost: it is quoted first. Open Transport Quotations on the file, document the transporters' offers and submit them; the disbursement is created once the General Manager approves."
+msgstr ""
+"%s est un transport : il se cote d'abord. Ouvrez Cotations transport sur le dossier, documentez les offres des transporteurs et soumettez-les ; le débours est créé dès l'approbation du Directeur Général."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_billing_service.py:0
 msgid "%s is already approved."
 msgstr "%s est déjà approuvé."
@@ -695,6 +756,12 @@ msgid ""
 "%s is an imported record of work done in the legacy system. It is history and cannot be cancelled."
 msgstr ""
 "%s est un enregistrement importé d'un travail effectué dans l'ancien système. C'est de l'historique et il ne peut être annulé."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "%s is approved and its order sent; cancel the disbursements instead."
+msgstr "%s est approuvée et sa commande envoyée ; annulez plutôt les débours."
 
 #. module: elite_clearance
 #. odoo-python
@@ -745,6 +812,12 @@ msgstr "%s n'est pas un dossier importé."
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid "%s is not approved by its team manager yet."
 msgstr "%s n'est pas encore approuvé par le chef de son équipe."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "%s is not awaiting approval."
+msgstr "%s n'est pas en attente d'approbation."
 
 #. module: elite_clearance
 #. odoo-python
@@ -893,6 +966,17 @@ msgid "'Avance frais - %s' % (object.name or '').replace('/', '-')"
 msgstr ""
 
 #. module: elite_clearance
+#: model:ir.actions.report,print_report_name:elite_clearance.action_report_transport_order
+msgid ""
+"'Bon de commande - %s' % (object.order_name or object.name or '').replace('/', '-')"
+msgstr ""
+
+#. module: elite_clearance
+#: model:ir.actions.report,print_report_name:elite_clearance.action_report_transport_quotation
+msgid "'Cotation transport - %s' % (object.name or '').replace('/', '-')"
+msgstr ""
+
+#. module: elite_clearance
 #: model:ir.actions.report,print_report_name:elite_clearance.action_report_clearance_invoice
 msgid "'Facture - %s' % (object.name or '').replace('/', '')"
 msgstr ""
@@ -904,27 +988,42 @@ msgid "(none)"
 msgstr "(aucune)"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "(réf. transporteur"
+msgstr ""
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid ", le"
+msgstr ""
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 msgid "- Email :"
 msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 msgid "- NIU :"
 msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 msgid "- RC :"
 msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 msgid "- Site :"
 msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 msgid "- TEL :"
 msgstr ""
 
@@ -1069,9 +1168,24 @@ msgstr ""
 "<b>Revue de la refacturation.</b> Voici la facture telle que la proposée le facturier. La colonne Pourquoi indique pourquoi chaque débours est facturé à un montant différent du coût. Approuvez ou refusez ci-dessous ; rien ici ne peut être modifié."
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "<b>Refused</b> by"
+msgstr "<b>Refusée</b> par"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_cash_voucher_document
 msgid "<b>TOTAL</b>"
 msgstr ""
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_capture_wizard_view_form
+msgid ""
+"<b>Transport is quoted first.</b> Press <b>Continue to Transport Quotations</b>\n"
+"                    to document the transporters' offers; the disbursement is created on the\n"
+"                    file once the General Manager approves. A staff advance for a transport\n"
+"                    is still keyed here."
+msgstr ""
+"<b>Le transport se cote d'abord.</b> Appuyez sur <b>Continuer vers les cotations transport</b> pour documenter les offres des transporteurs ; le débours est créé sur le dossier dès l'approbation du Directeur Général. Une avance au personnel pour un transport se saisit toujours ici."
 
 #. module: elite_clearance
 #: model:mail.template,body_html:elite_clearance.mail_template_payment_evidence
@@ -1096,6 +1210,38 @@ msgid ""
 msgstr ""
 
 #. module: elite_clearance
+#: model:mail.template,body_html:elite_clearance.mail_template_transport_order
+msgid ""
+"<div style=\"margin: 0px; padding: 0px; font-size: 13px;\">\n"
+"    <p>Bonjour,</p>\n"
+"    <p>\n"
+"        Veuillez trouver ci-joint notre bon de commande\n"
+"        <strong t-out=\"object.order_name or ''\"/> relatif au transport de\n"
+"        <t t-out=\"object.object_description or ''\"/> vers\n"
+"        <t t-out=\"object.delivery_location or ''\"/>\n"
+"        (dossier <strong t-out=\"object.file_id.name or ''\"/>), établi sur la base de votre cotation\n"
+"        <t t-out=\"object.selected_quotation_id.name or ''\"/>.\n"
+"    </p>\n"
+"    <p>\n"
+"        Montant : <strong t-out=\"object.amount_total\" t-options=\"{'widget': 'monetary', 'display_currency': object.currency_id}\"/><br/>\n"
+"        <t t-if=\"object.selected_quotation_id.payment_scheme == 'advance'\">\n"
+"            Avance : <t t-out=\"object.selected_quotation_id.advance_amount\" t-options=\"{'widget': 'monetary', 'display_currency': object.currency_id}\"/> ;\n"
+"            solde : <t t-out=\"object.selected_quotation_id.balance_amount\" t-options=\"{'widget': 'monetary', 'display_currency': object.currency_id}\"/>.\n"
+"        </t>\n"
+"        <t t-else=\"\">Paiement intégral à la fin de la prestation.</t>\n"
+"    </p>\n"
+"    <p t-if=\"object.selected_quotation_id.additional_costs_clause\">\n"
+"        <t t-out=\"object.selected_quotation_id.additional_costs_clause\"/>\n"
+"    </p>\n"
+"    <p>\n"
+"        Nous vous remercions de bien vouloir nous retourner le bon de commande signé pour accord.\n"
+"    </p>\n"
+"    <p>Cordialement,<br/><t t-out=\"user.name or ''\"/><br/><t t-out=\"object.company_id.name or ''\"/></p>\n"
+"</div>\n"
+"            "
+msgstr ""
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 msgid "<span class=\"me-2\">Sitting with</span>"
 msgstr "<span class=\"me-2\">Entre les mains de</span>"
@@ -1106,8 +1252,21 @@ msgid "<span class=\"me-2\">—</span>"
 msgstr ""
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid ""
+"<span invisible=\"not order_sent\">e-mailed to the transporter.</span>\n"
+"                        <span invisible=\"order_sent\">— the transporter has no e-mail address: print it and hand it over.</span>"
+msgstr ""
+"<span invisible=\"not order_sent\">envoyé par e-mail au transporteur.</span> <span invisible=\"order_sent\">— le transporteur n'a pas d'adresse e-mail : imprimez-le et remettez-le.</span>"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
 msgid "<span style=\"font-style:italic;\">Motif :</span>"
+msgstr ""
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "<span style=\"margin-left:18px;\">RC : </span>"
 msgstr ""
 
 #. module: elite_clearance
@@ -1173,11 +1332,26 @@ msgid "A clearance file with this reference already exists."
 msgstr "Un dossier de dédouanement porte déjà cette référence."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_quotation__condition_id
+msgid ""
+"A condition worded in Settings; choosing it fills the text below, which may still be edited."
+msgstr ""
+"Une condition rédigée dans les Paramètres ; la choisir remplit le texte ci-dessous, toujours modifiable."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__equivalent_container_count
 msgid ""
 "A containerised file counts its containers. A file ticked Not Containerised counts its weight divided by the tonnes per equivalent container set under Settings, rounded to the nearest whole number and never below 1."
 msgstr ""
 "Un dossier conteneurisé compte ses conteneurs. Un dossier coché Non conteneurisé compte son poids divisé par les tonnes par conteneur équivalent définies dans les Paramètres, arrondi à l'entier le plus proche et jamais en dessous de 1."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense_capture_wizard__is_transport
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense_category__is_transport
+msgid ""
+"A cost of this category is quoted first: the Add a Disbursement dialog sends the agent to the Transport Quotations screen, and the disbursement is created once the General Manager has approved a quotation. Ticked by itself when the name starts with Transport."
+msgstr ""
+"Un débours de cette catégorie se cote d'abord : la fenêtre Ajouter un débours envoie l'agent vers l'écran Cotations transport, et le débours est créé une fois qu'une cotation a été approuvée par le Directeur Général. Coché de lui-même lorsque le nom commence par Transport."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_account_payment__clearance_needs_attribution
@@ -1352,6 +1526,40 @@ msgstr ""
 "Une caisse, une banque, Mobile Money ou Maviance. Finance peut le modifier."
 
 #. module: elite_clearance
+#: model:ir.model.constraint,message:elite_clearance.constraint_logistics_transport_request_amount_positive
+msgid "A transport amount is positive."
+msgstr "Un montant de transport est positif."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+msgid ""
+"A transport cost is quoted before it is keyed (owner 27/10/2026): the number of quotations an amount calls for, from which transporters, and the clause every quotation carries."
+msgstr ""
+"Un transport se cote avant d'être saisi (propriétaire 27/10/2026) : le nombre de cotations qu'un montant exige, chez quels transporteurs, et la clause que porte chaque cotation."
+
+#. module: elite_clearance
+#: model_terms:ir.actions.act_window,help:elite_clearance.action_logistics_transport_request
+msgid ""
+"A transport cost is quoted before it is keyed: document the transporters' offers on a file, retain one, and submit it for the three signatures. The order goes to the transporter and the disbursement lands with Finance by itself."
+msgstr ""
+"Un transport se cote avant d'être saisi : documentez les offres des transporteurs sur un dossier, retenez-en une et soumettez-la aux trois signatures. La commande part au transporteur et le débours arrive chez Finance de lui-même."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid ""
+"A transport cost is quoted before it is keyed: the agent documents the transporters' offers on the file, retains one, and the Head of Service Operations, the Head of Customer Service and the General Manager sign in turn. How many offers an amount calls for, and from whom, is set here."
+msgstr ""
+"Un transport se cote avant d'être saisi : l'agent documente les offres des transporteurs sur le dossier, en retient une, et le Chef de Service Opérations, le Chef du Service Client et le Directeur Général signent tour à tour. Combien d'offres un montant exige, et de qui, se règle ici."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/wizard/expense_capture_wizard.py:0
+msgid ""
+"A transport cost is quoted first: press Continue to Transport Quotations, document the transporters' offers and submit them. The disbursement is created once the General Manager approves. (A staff advance for a transport is still keyed here.)"
+msgstr ""
+"Un transport se cote d'abord : appuyez sur Continuer vers les cotations transport, documentez les offres des transporteurs et soumettez-les. Le débours est créé dès l'approbation du Directeur Général. (Une avance au personnel pour un transport se saisit toujours ici.)"
+
+#. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "A waiver for unjustified staff advances is waiting."
@@ -1384,6 +1592,11 @@ msgid "AUTRES INFOS."
 msgstr ""
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "AVANCE"
+msgstr ""
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
 msgid "AVANCE HAD/DAU"
 msgstr ""
@@ -1392,6 +1605,18 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
 msgid "AVANCE TVA/HAD DAU"
 msgstr ""
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+msgid "Above the second threshold."
+msgstr "Au-dessus du second seuil."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_transport_tier3_quotes
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_transport_tier3_quotes
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_transport_tier3_quotes
+msgid "Above the second threshold. Three by default."
+msgstr "Au-dessus du second seuil. Trois par défaut."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_account_bank_statement_line__accounting
@@ -1412,6 +1637,7 @@ msgstr "Écriture de constatation"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__message_needaction
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__message_needaction
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__message_needaction
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__message_needaction
 msgid "Action Needed"
 msgstr "Action requise"
 
@@ -1430,30 +1656,35 @@ msgstr "Action requise"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_port__active
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_reopen_reason__active
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type__active
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_condition__active
 msgid "Active"
 msgstr "Actif"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__activity_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__activity_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__activity_ids
 msgid "Activities"
 msgstr "Activités"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__activity_exception_decoration
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__activity_exception_decoration
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__activity_exception_decoration
 msgid "Activity Exception Decoration"
 msgstr "Décoration d'exception d'activité"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__activity_state
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__activity_state
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__activity_state
 msgid "Activity State"
 msgstr "État de l'activité"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__activity_type_icon
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__activity_type_icon
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__activity_type_icon
 msgid "Activity Type Icon"
 msgstr "Icône du type d'activité"
 
@@ -1477,6 +1708,36 @@ msgid "Additional Comments"
 msgstr "Commentaires additionnels"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__extra_line_ids
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_quotation_view_form
+msgid "Additional Costs"
+msgstr "Coûts additionnels"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_transport_extra_clause
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__additional_costs_clause
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_transport_extra_clause
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_transport_extra_clause
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+msgid "Additional Costs Clause"
+msgstr "Clause sur les coûts additionnels"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__extra_total
+msgid "Additional Costs Total"
+msgstr "Total des coûts additionnels"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Additional costs clause"
+msgstr "Clause sur les coûts additionnels"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_quotation_view_form
+msgid "Additional costs quoted"
+msgstr "Coûts additionnels cotés"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__service_line_ids
 #: model_terms:ir.ui.view,arch_db:elite_clearance.billing_wizard_view_form
 msgid "Additional services"
@@ -1491,6 +1752,16 @@ msgstr "Adresse"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__recharge_variance
 msgid "Adjustment vs Cost"
 msgstr "Ajustement par rapport au coût"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__advance_percent
+msgid "Advance (%)"
+msgstr "Avance (%)"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__advance_amount
+msgid "Advance Amount"
+msgstr "Montant de l'avance"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__advance_had_amount
@@ -1712,6 +1983,16 @@ msgid "Amend Issued Invoice"
 msgstr "Modifier la facture émise"
 
 #. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__transport_amend
+msgid "Amend a refused transport quotation"
+msgstr "Corriger une cotation transport refusée"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "Amend the Quotations"
+msgstr "Corriger les cotations"
+
+#. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "Amend — %s"
@@ -1731,6 +2012,7 @@ msgstr "Modification d'une facture émise"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__amount
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_settle_wizard__amount
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_invoice_credit_wizard_line__amount
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__amount
 #: model_terms:ir.ui.view,arch_db:elite_clearance.invoice_credit_wizard_view_form
 msgid "Amount"
 msgstr "Montant"
@@ -1739,6 +2021,19 @@ msgstr "Montant"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_payment_attribution_wizard__amount
 msgid "Amount Received"
 msgstr "Montant reçu"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__amount_total
+msgid "Amount Retained"
+msgstr "Montant retenu"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"An advance is a share between 0 and 100 percent of the quotation; the balance is the rest."
+msgstr ""
+"Une avance est une part entre 0 et 100 pour cent de la cotation ; le solde est le reste."
 
 #. module: elite_clearance
 #. odoo-python
@@ -1757,11 +2052,24 @@ msgstr ""
 "Une avance est portée au nom du demandeur, qui doit être un membre du personnel enregistré (%s). Créez d'abord sa fiche employé, puis remettez l'argent."
 
 #. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_transport_quotation__payment_scheme__advance
+msgid "An advance, the balance later"
+msgstr "Une avance, le solde ensuite"
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_wizard_debours__alternative_name_id
 msgid ""
 "An alternative wording of the category for the client's invoice, set up under Configuration -> Expense Categories. Empty prints the category name. The ledger keeps the description."
 msgstr ""
 "Un libellé alternatif de la catégorie pour la facture du client, défini sous Configuration -> Catégories de débours. Vide imprime le nom de la catégorie. Le grand livre garde la description."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"An amount of %(amount)s %(cur)s (%(tier)s) calls for %(needed)s quotation(s) from approved transporters; %(have)s documented."
+msgstr ""
+"Un montant de %(amount)s %(cur)s (%(tier)s) exige %(needed)s cotation(s) de transporteurs agréés ; %(have)s documentée(s)."
 
 #. module: elite_clearance
 #: model_terms:ir.actions.act_window,help:elite_clearance.action_logistics_expense_awaiting_payment
@@ -1869,6 +2177,7 @@ msgstr "Approbation annulée par %(user)s : %(why)s"
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
 msgid "Approvals"
 msgstr "Approbations"
 
@@ -1882,6 +2191,16 @@ msgstr "Approuver"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_reopen_wizard_view_form
 msgid "Approve & Reopen"
 msgstr "Approuver et réouvrir"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "Approve (Head of Customer Service)"
+msgstr "Approuver (Chef du Service Client)"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "Approve (Head of Service Operations)"
+msgstr "Approuver (Chef de Service Opérations)"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
@@ -1934,9 +2253,29 @@ msgid "Approve a new file"
 msgstr "Approuver un nouveau dossier"
 
 #. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__transport_cs
+msgid "Approve a transport quotation (Customer Service)"
+msgstr "Approuver une cotation transport (Service Client)"
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__transport_gm
+msgid "Approve a transport quotation (General Manager)"
+msgstr "Approuver une cotation transport (Directeur Général)"
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__transport_ops
+msgid "Approve a transport quotation (Operations)"
+msgstr "Approuver une cotation transport (Opérations)"
+
+#. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__advance_waiver
 msgid "Approve advance waiver"
 msgstr "Approuver une dérogation sur avance"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "Approve and Send the Order (General Manager)"
+msgstr "Approuver et envoyer la commande (Directeur Général)"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__doc_waiver
@@ -1986,9 +2325,15 @@ msgstr "Approuver une sous-facturation (Directeur Général)"
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__recharge_state__approved
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__reopen_request_state__approved
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__waiver_state__approved
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_search
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_logistics_billing_service_search
 msgid "Approved"
 msgstr "Approuvé"
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_transport_request__state__approved
+msgid "Approved - Order Sent"
+msgstr "Approuvée - commande envoyée"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__state__approved
@@ -2019,9 +2364,24 @@ msgid "Approved On"
 msgstr "Approuvé le"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_transport_vendor_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__approved_vendor_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_transport_vendor_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_transport_vendor_ids
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+msgid "Approved Transporters"
+msgstr "Transporteurs agréés"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__approved_by_id
 msgid "Approved by"
 msgstr "Approuvé par"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "Approved by %s."
+msgstr "Approuvée par %s."
 
 #. module: elite_clearance
 #. odoo-python
@@ -2030,11 +2390,23 @@ msgid "Approved for billing by %s."
 msgstr "Approuvé pour la facturation par %s."
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Approved transporters"
+msgstr "Transporteurs agréés"
+
+#. module: elite_clearance
 #: model:res.groups,comment:elite_clearance.group_clearance_finance_manager
 msgid ""
 "Approves the settlement method Finance has proposed on an expense before any money leaves. Implies Finance."
 msgstr ""
 "Approuve le mode de règlement proposé par Finance sur un débours avant toute sortie d'argent. Implique Finance."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid ""
+"Approving issues the purchase order to the transporter and creates the disbursement(s) on the file, already approved, for Finance to pay. Continue?"
+msgstr ""
+"Approuver émet le bon de commande au transporteur et crée le(s) débours sur le dossier, déjà approuvé(s), pour paiement par Finance. Continuer ?"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_billing_template_view_form
@@ -2052,6 +2424,16 @@ msgstr ""
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
 msgid "Arrêté le présent avoir au montant de :"
+msgstr ""
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Arrêté le présent bon de commande au montant de :"
+msgstr ""
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Arrêtée la présente cotation au montant de :"
 msgstr ""
 
 #. module: elite_clearance
@@ -2086,6 +2468,15 @@ msgstr ""
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__recharge_state__none
 msgid "At cost"
 msgstr "Au coût"
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_transport_tier1_quotes
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_transport_tier1_quotes
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_transport_tier1_quotes
+msgid ""
+"At least this many quotations from approved transporters below the first threshold. One by default."
+msgstr ""
+"Au moins ce nombre de cotations de transporteurs agréés sous le premier seuil. Une par défaut."
 
 #. module: elite_clearance
 #. odoo-javascript
@@ -2132,6 +2523,12 @@ msgstr ""
 "Joignez les pièces justificatives à %s avant d'envoyer la justification pour approbation."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "Attach the transporter's offer (the quotation, the e-mail) on: %s."
+msgstr "Joignez l'offre du transporteur (la cotation, l'e-mail) sur : %s."
+
+#. module: elite_clearance
 #: model:ir.model,name:elite_clearance.model_ir_attachment
 msgid "Attachment"
 msgstr "Pièce jointe"
@@ -2140,13 +2537,24 @@ msgstr "Pièce jointe"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__message_attachment_count
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__message_attachment_count
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__message_attachment_count
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__message_attachment_count
 msgid "Attachment Count"
 msgstr "Nombre de pièces jointes"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_order
+msgid "Aucune cotation retenue sur"
+msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.hr_employee_view_form_clearance
 msgid "Auxiliary on 421101"
 msgstr "Auxiliaire au 421101"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Avance de"
+msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_turnaround_list
@@ -2166,8 +2574,14 @@ msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__recharge_state__ops_approved
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_transport_request__state__cs_approved
 msgid "Awaiting General Manager"
 msgstr "En attente du Directeur Général"
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_transport_request__state__ops_approved
+msgid "Awaiting Head of Customer Service"
+msgstr "En attente du Chef du Service Client"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__state__settlement_submitted
@@ -2178,12 +2592,14 @@ msgstr "En attente du Chef de Service Finance"
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__recharge_state__requested
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__reopen_request_state__requested
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_transport_request__state__submitted
 msgid "Awaiting Head of Service Operations"
 msgstr "En attente du Chef de Service Opérations"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__advance_waiver_state__requested
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__waiver_state__requested
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_search
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_logistics_billing_service_search
 msgid "Awaiting approval"
 msgstr "En attente d'approbation"
@@ -2225,6 +2641,16 @@ msgid "Back to operations, to add costs"
 msgstr "Retour en opérations, pour ajouter des coûts"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__balance_percent
+msgid "Balance (%)"
+msgstr "Solde (%)"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__balance_amount
+msgid "Balance Amount"
+msgstr "Montant du solde"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__invoice_balance_due
 msgid "Balance Due"
 msgstr "Reste à payer"
@@ -2259,6 +2685,21 @@ msgstr ""
 "En cours d'ouverture. Personne d'autre ne le voit tant que le Chef du Service Client ne l'a pas approuvé, ce qui démarre le travail."
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Below this amount the first tier applies. 150 000 by default."
+msgstr "Sous ce montant le premier palier s'applique. 150 000 par défaut."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_transport_tier1_max
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_transport_tier1_max
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_transport_tier1_max
+msgid ""
+"Below this amount, the first tier applies: as many quotations as set beside it. 150 000 by default."
+msgstr ""
+"Sous ce montant, le premier palier s'applique : autant de cotations qu'indiqué à côté. 150 000 par défaut."
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_recharge_gm_approver_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_recharge_gm_approver_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_recharge_gm_approver_ids
@@ -2275,6 +2716,13 @@ msgid ""
 "Below-cost recharge approved by the General Manager: %(amount)s against a cost of %(cost)s."
 msgstr ""
 "Refacturation en dessous du coût approuvée par le Directeur Général : %(amount)s pour un coût de %(cost)s."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_transport_tier2_quotes
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_transport_tier2_quotes
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_transport_tier2_quotes
+msgid "Between the two thresholds. Two by default."
+msgstr "Entre les deux seuils. Deux par défaut."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__bill_stands
@@ -2517,6 +2965,17 @@ msgstr ""
 "Facture un dossier bon à facturer : ouvre l'écran de facturation, fixe le taux de commission et les honoraires, et émet la facture en brouillon. Délibérément distinct de Finance : le service qui facture le client n'est pas celui qui paie les fournisseurs. Implique Facturation (la facture est une pièce comptable)."
 
 #. module: elite_clearance
+#: model:mail.template,subject:elite_clearance.mail_template_transport_order
+msgid ""
+"Bon de commande transport {{ object.order_name }} - dossier {{ object.file_id.name }}"
+msgstr ""
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Bon pour accord - le transporteur"
+msgstr ""
+
+#. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_billing_wizard__commission_side__both
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_billing_wizard__customs_fee_side__both
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_billing_wizard__file_fee_side__both
@@ -2583,6 +3042,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_reopen_wizard_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.payment_attribution_wizard_view_form
 msgid "Cancel"
 msgstr "Annuler"
@@ -2631,6 +3091,11 @@ msgstr "Annuler un débours"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
 msgid "Cancel the Disbursement"
 msgstr "Annuler le débours"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "Cancel this request? The quotations stay on record."
+msgstr "Annuler cette demande ? Les cotations restent enregistrées."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
@@ -2690,6 +3155,7 @@ msgstr "Les annulations sont en négatif plutôt qu'inversées"
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__state__cancel
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__target_state__cancel
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__state__cancel
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_transport_request__state__cancel
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_move_form_clearance_reversal
 msgid "Cancelled"
 msgstr "Annulé"
@@ -2910,6 +3376,7 @@ msgstr "Catégorie"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 msgid "Catégorie"
 msgstr ""
 
@@ -3071,6 +3538,7 @@ msgstr "Catégorie de débours"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__file_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_invoice_cancel_wizard__file_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_invoice_credit_wizard__file_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__file_id
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_account_payment_form_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_invoice_search
@@ -3195,15 +3663,22 @@ msgid "Clearance: post the débours results that became due"
 msgstr "Clearance : comptabiliser les écarts sur débours devenus exigibles"
 
 #. module: elite_clearance
+#: model:mail.template,name:elite_clearance.mail_template_transport_order
+msgid "Clearance: transport purchase order to the transporter"
+msgstr "Clearance : bon de commande transport au transporteur"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_task__partner_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_template__partner_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__partner_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__partner_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file_reopening__partner_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_invoice_credit_wizard__partner_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__partner_id
 #: model_terms:ir.ui.view,arch_db:elite_clearance.billing_wizard_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_reopening_view_search
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_search
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_invoice_list
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_invoice_search
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_task_search
@@ -3410,6 +3885,9 @@ msgstr "Sociétés"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file_reopening__company_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_reopen_reason__company_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type__company_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_condition__company_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__company_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__company_id
 msgid "Company"
 msgstr "Société"
 
@@ -3460,6 +3938,16 @@ msgstr "Terminé"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__completion_required
 msgid "Completion Required"
 msgstr "Complétion requise"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Conditions"
+msgstr ""
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__payment_conditions
+msgid "Conditions of Payment"
+msgstr "Conditions de paiement"
 
 #. module: elite_clearance
 #: model:ir.model,name:elite_clearance.model_res_config_settings
@@ -3567,6 +4055,11 @@ msgid "Containers"
 msgstr "Conteneurs"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.expense_capture_wizard_view_form
+msgid "Continue to Transport Quotations"
+msgstr "Continuer vers les cotations transport"
+
+#. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__shipment_type__conventional
 msgid "Conventional / break-bulk"
 msgstr "Conventionnel / vrac"
@@ -3575,6 +4068,22 @@ msgstr "Conventionnel / vrac"
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__urgent_convert
 msgid "Convert a Débours urgent"
 msgstr "Convertir un Débours urgent"
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_condition__text
+msgid "Copied on to the quotation when chosen. The agent may edit it there."
+msgstr ""
+"Copié sur la cotation lorsqu'elle est choisie. L'agent peut le modifier là."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Coût additionnel"
+msgstr ""
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Coûts additionnels"
+msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.billing_wizard_view_form
@@ -3630,8 +4139,20 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_reopen_reason__create_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type__create_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type_document__create_uid
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_condition__create_uid
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__create_uid
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__create_uid
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__create_uid
 msgid "Created by"
 msgstr "Créé par"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"Created from transport quotation %(q)s (%(req)s), approved by the General Manager %(who)s; purchase order %(order)s. With Finance for payment."
+msgstr ""
+"Créé depuis la cotation transport %(q)s (%(req)s), approuvée par le Directeur Général %(who)s ; bon de commande %(order)s. Chez Finance pour paiement."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_cargo_currency_wizard__create_date
@@ -3670,6 +4191,10 @@ msgstr "Créé par"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_reopen_reason__create_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type__create_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type_document__create_date
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_condition__create_date
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__create_date
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__create_date
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__create_date
 msgid "Created on"
 msgstr "Créé le"
 
@@ -3746,6 +4271,16 @@ msgstr ""
 "Crédité de l'écart sur débours d'un dossier historique entièrement payé lorsque le facturé dépasse l'engagé."
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__cs_approved_by_id
+msgid "Cs Approved By"
+msgstr "Approuvée (Service Client) par"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__cs_approved_date
+msgid "Cs Approved Date"
+msgstr "Approuvée (Service Client) le"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_sage_payment_wizard__currency_id
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_task__currency_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__currency_id
@@ -3764,6 +4299,9 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_invoice_credit_wizard__currency_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_invoice_credit_wizard_line__currency_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_payment_attribution_wizard__currency_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__currency_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__currency_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__currency_id
 msgid "Currency"
 msgstr "Devise"
 
@@ -3790,6 +4328,7 @@ msgstr "Fiche client incomplète"
 #: code:addons/elite_clearance/models/logistics_file.py:0
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__originating_team__customer_service
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__originating_team__customer_service
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_transport_request__originating_team__customer_service
 msgid "Customer Service"
 msgstr "Service Client"
 
@@ -3956,9 +4495,20 @@ msgid "Delivery Date"
 msgstr "Date de livraison"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__delivery_location
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__delivery_location
+msgid "Delivery Location"
+msgstr "Lieu de livraison"
+
+#. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_service_type__transit_end_rule__delivery
 msgid "Delivery date"
 msgstr "Date de livraison"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Demande"
+msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__description
@@ -3966,6 +4516,7 @@ msgstr "Date de livraison"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard_debours__name
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_document_type__description
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type__description
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__name
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_service_type_view_form
 msgid "Description"
 msgstr "Description"
@@ -4061,6 +4612,24 @@ msgid "Disbursement withdrawn by %s before payment."
 msgstr "Débours retiré par %s avant paiement."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "Disbursement(s) created on %(file)s: %(names)s."
+msgstr "Débours créé(s) sur %(file)s : %(names)s."
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__expense_ids
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "Disbursements"
+msgstr "Débours"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "Disbursements - %s"
+msgstr "Débours - %s"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__debours_invoice_id
 msgid "Disbursements Invoice"
 msgstr "Facture de débours"
@@ -4089,6 +4658,11 @@ msgid ""
 "Disburses cash from a till once the Head of Service Finance has approved the settlement."
 msgstr ""
 "Décaisse les espèces d'une caisse une fois le règlement approuvé par le Chef de Service Finance."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_quotation_view_form
+msgid "Discard"
+msgstr "Abandonner"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__res_partner__clearance_disclosure__disclosed
@@ -4143,6 +4717,10 @@ msgstr "Divulgué"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_reopen_reason__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type_document__display_name
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_condition__display_name
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__display_name
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__display_name
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_res_company__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_res_partner__display_name
@@ -4251,6 +4829,8 @@ msgstr "Dérogation documentaire demandée : %s"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__attachment_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_settle_wizard__attachment_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__attachment_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__attachment_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__attachment_ids
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_capture_wizard_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_capture_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_service_type_view_list
@@ -4269,6 +4849,11 @@ msgid "Documents Received On"
 msgstr "Documents reçus le"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_quotation_view_form
+msgid "Documents: the offer, the e-mails"
+msgstr "Documents : l'offre, les e-mails"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_turnaround__completed
 msgid "Done at"
 msgstr "Fait le"
@@ -4284,6 +4869,7 @@ msgstr ""
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_billing_service__state__draft
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__state__draft
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__state__draft
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_transport_request__state__draft
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_search
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_invoice_search
 msgid "Draft"
@@ -4295,6 +4881,8 @@ msgstr "Brouillon"
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense_capture_wizard__attachment_ids
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense_settle_wizard__attachment_ids
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__attachment_ids
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_quotation__attachment_ids
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__attachment_ids
 msgid "Drop files anywhere on this screen, or use Upload."
 msgstr "Déposez les fichiers n'importe où sur cet écran, ou utilisez Charger."
 
@@ -4364,13 +4952,22 @@ msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 msgid "Désignation"
 msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__client_email
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__vendor_email
 msgid "E-mail"
 msgstr "E-mail"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid ""
+"E-mails and papers that belong to the request as a whole rather than to one offer."
+msgstr ""
+"E-mails et pièces qui concernent la demande dans son ensemble plutôt qu'une offre."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_user_language_wizard_view_form
@@ -4675,6 +5272,7 @@ msgstr "Catégories de débours"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category_name__category_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__category_id
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_category_view_form
 msgid "Expense Category"
 msgstr "Catégorie de débours"
@@ -4818,6 +5416,7 @@ msgstr "Compte de produits d'honoraires (par défaut)"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_search_awaiting_payment
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_search
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_search
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_task_search
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_turnaround_search
 msgid "File"
@@ -5069,6 +5668,7 @@ msgstr "Employé chargé du suivi"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__message_follower_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__message_follower_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__message_follower_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__message_follower_ids
 msgid "Followers"
 msgstr "Abonnés"
 
@@ -5076,12 +5676,14 @@ msgstr "Abonnés"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__message_partner_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__message_partner_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__message_partner_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__message_partner_ids
 msgid "Followers (Partners)"
 msgstr "Abonnés (Partenaires)"
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__activity_type_icon
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__activity_type_icon
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__activity_type_icon
 msgid "Font awesome icon e.g. fa-tasks"
 msgstr "Icône Font Awesome, ex. fa-tasks"
 
@@ -5148,9 +5750,32 @@ msgid "French"
 msgstr "Français"
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_quotation__vendor_id
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__vendor_id
+msgid "From the approved transporters (Settings -> Transport)."
+msgstr "Parmi les transporteurs agréés (Paramètres -> Transport)."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__overall_turnaround_days
 msgid "From the commercial invoice received to the delivery."
 msgstr "De la réception de la facture commerciale à la livraison."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid ""
+"From the first threshold up to this amount the second tier applies; above it the third. 500 000 by default."
+msgstr ""
+"Du premier seuil jusqu'à ce montant le deuxième palier s'applique ; au-dessus le troisième. 500 000 par défaut."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_transport_tier2_max
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_transport_tier2_max
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_transport_tier2_max
+msgid ""
+"From the first threshold up to this amount, the second tier applies; above it, the third. 500 000 by default."
+msgstr ""
+"Du premier seuil jusqu'à ce montant, le deuxième palier s'applique ; au-dessus, le troisième. 500 000 par défaut."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__reopen_request_reason_id
@@ -5235,6 +5860,16 @@ msgstr ""
 "Fourni par le chargement de migration : le circuit est rejoué jusqu'à cet état avec les dates fournies."
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__gm_approved_by_id
+msgid "Gm Approved By"
+msgstr "Approuvée (DG) par"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__gm_approved_date
+msgid "Gm Approved Date"
+msgstr "Approuvée (DG) le"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__goods_description
 msgid "Goods"
 msgstr "Marchandises"
@@ -5314,6 +5949,7 @@ msgstr "Handling – dû au client"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__has_message
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__has_message
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__has_message
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__has_message
 msgid "Has Message"
 msgstr "A un message"
 
@@ -5431,6 +6067,13 @@ msgstr ""
 "Sur combien de chiffres le numéro est écrit : 4 pour un dossier (2026IM0640), 3 pour une facture (EL26IM994), 2 pour AV26IA08."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__required_quotation_count
+msgid ""
+"How many quotations the amount retained calls for, from the tiers in Settings."
+msgstr ""
+"Combien de cotations le montant retenu exige, selon les paliers des Paramètres."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__unit_label
 msgid ""
 "How the client is told this was charged - Par dossier, Par Conteneur, Par tonne. Printed on the invoice."
@@ -5500,6 +6143,10 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_reopen_reason__id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type__id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type_document__id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_condition__id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__id
 #: model:ir.model.fields,field_description:elite_clearance.field_res_company__id
 #: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__id
 #: model:ir.model.fields,field_description:elite_clearance.field_res_partner__id
@@ -5534,12 +6181,14 @@ msgstr "IM9 - Autres régimes d'importation"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__activity_exception_icon
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__activity_exception_icon
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__activity_exception_icon
 msgid "Icon"
 msgstr "Icône"
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__activity_exception_icon
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__activity_exception_icon
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__activity_exception_icon
 msgid "Icon to indicate an exception activity."
 msgstr "Icône indiquant une activité d'exception."
 
@@ -5562,6 +6211,7 @@ msgstr ""
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_service__message_needaction
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__message_needaction
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__message_needaction
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__message_needaction
 msgid "If checked, new messages require your attention."
 msgstr "Si coché, de nouveaux messages requièrent votre attention."
 
@@ -5572,6 +6222,8 @@ msgstr "Si coché, de nouveaux messages requièrent votre attention."
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__message_has_sms_error
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__message_has_error
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__message_has_sms_error
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__message_has_error
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
 msgstr "Si coché, certains messages ont une erreur d'envoi."
 
@@ -5928,6 +6580,7 @@ msgstr "Définitif"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__message_is_follower
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__message_is_follower
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__message_is_follower
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__message_is_follower
 msgid "Is Follower"
 msgstr "Est abonné"
 
@@ -6224,6 +6877,11 @@ msgstr ""
 "Kribi, Douala, Tiko, Yaoundé. Chaque dossier de dédouanement indique le port par lequel il est dédouané."
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "LIEU DE LIVRAISON"
+msgstr ""
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.account_move_line_view_search_handling
 msgid "Label"
 msgstr "Libellé"
@@ -6299,6 +6957,10 @@ msgstr "Dernier motif de réouverture"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_reopen_reason__write_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type__write_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type_document__write_uid
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_condition__write_uid
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__write_uid
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__write_uid
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__write_uid
 msgid "Last Updated by"
 msgstr "Dernière mise à jour par"
 
@@ -6339,6 +7001,10 @@ msgstr "Dernière mise à jour par"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_reopen_reason__write_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type__write_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type_document__write_date
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_condition__write_date
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__write_date
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__write_date
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__write_date
 msgid "Last Updated on"
 msgstr "Dernière mise à jour le"
 
@@ -6506,6 +7172,7 @@ msgstr "Équipe Logistique. Peut saisir des débours sur un dossier."
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_cash_voucher_document
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 msgid "Logo"
 msgstr ""
 
@@ -6592,6 +7259,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__message_has_error
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__message_has_error
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__message_has_error
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__message_has_error
 msgid "Message Delivery error"
 msgstr "Erreur d'envoi du message"
 
@@ -6599,6 +7267,7 @@ msgstr "Erreur d'envoi du message"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__message_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__message_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__message_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__message_ids
 msgid "Messages"
 msgstr "Messages"
 
@@ -6649,7 +7318,13 @@ msgid "Missing invoice details"
 msgstr "Informations de facturation manquantes"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Modalités de paiement"
+msgstr ""
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 msgid "Montant"
 msgstr ""
 
@@ -6667,6 +7342,7 @@ msgstr "Écriture"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__my_activity_date_deadline
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__my_activity_date_deadline
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__my_activity_date_deadline
 msgid "My Activity Deadline"
 msgstr "Échéance de mon activité"
 
@@ -6690,13 +7366,24 @@ msgid "My clearance tasks"
 msgstr "Mes tâches de dédouanement"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_search
+msgid "My requests"
+msgstr "Mes demandes"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
 msgid "NBRE DE COLIS"
 msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 msgid "NBRE TC"
+msgstr ""
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "NIU :"
 msgstr ""
 
 #. module: elite_clearance
@@ -6709,6 +7396,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_port__name
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_reopen_reason__name
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type__name
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_condition__name
 msgid "Name"
 msgstr "Nom"
 
@@ -6764,18 +7452,21 @@ msgstr "Nouveau dossier à approuver"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__activity_date_deadline
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__activity_date_deadline
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__activity_date_deadline
 msgid "Next Activity Deadline"
 msgstr "Échéance de la prochaine activité"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__activity_summary
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__activity_summary
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__activity_summary
 msgid "Next Activity Summary"
 msgstr "Résumé de la prochaine activité"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__activity_type_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__activity_type_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__activity_type_id
 msgid "Next Activity Type"
 msgstr "Type de la prochaine activité"
 
@@ -6783,6 +7474,11 @@ msgstr "Type de la prochaine activité"
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__next_reference
 msgid "Next Reference"
 msgstr "Prochaine référence"
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__transport_by_company__no
+msgid "No - the client arranges it"
+msgstr "Non - le client s'en charge"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__skip_gain_loss
@@ -6848,6 +7544,14 @@ msgstr "Aucune ouverture n'attend d'approbation sur %s."
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"No purchase order yet: it is issued when the General Manager approves."
+msgstr ""
+"Pas encore de bon de commande : il est émis à l'approbation du Directeur Général."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "No recharge adjustment is awaiting Operations on %s."
 msgstr "Aucun ajustement de refacturation n'attend les Opérations sur %s."
@@ -6881,11 +7585,29 @@ msgid "No service types yet"
 msgstr "Aucun type de service pour l'instant"
 
 #. module: elite_clearance
+#: model_terms:ir.actions.act_window,help:elite_clearance.action_logistics_transport_condition
+msgid "No standard condition yet"
+msgstr "Pas encore de condition standard"
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense_capture_wizard__is_advance
 msgid ""
 "No supplier: the money is advanced to you against 421101 and you justify it with the receipts. Leave unticked when a supplier is paid."
 msgstr ""
 "Pas de fournisseur : l'argent vous est avancé au 421101 et vous le justifiez avec les reçus. Laissez décoché lorsqu'un fournisseur est payé."
+
+#. module: elite_clearance
+#: model_terms:ir.actions.act_window,help:elite_clearance.action_logistics_transport_request
+msgid "No transport quotation yet"
+msgstr "Pas encore de cotation transport"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"No transporter is approved yet. The General Manager lists the approved transporters under Clearance -> Configuration -> Settings -> Transport."
+msgstr ""
+"Aucun transporteur n'est encore agréé. Le Directeur Général liste les transporteurs agréés sous Clearance -> Configuration -> Paramètres -> Transport."
 
 #. module: elite_clearance
 #. odoo-python
@@ -6909,6 +7631,11 @@ msgstr "Personne"
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_cash_voucher_document
 msgid "Nom"
+msgstr ""
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Nom, date, cachet et signature"
 msgstr ""
 
 #. module: elite_clearance
@@ -7006,6 +7733,8 @@ msgstr "Note"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_template__note
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__notes
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__notes
 msgid "Notes"
 msgstr "Notes"
 
@@ -7088,6 +7817,7 @@ msgstr "Numéro"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__message_needaction_counter
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__message_needaction_counter
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__message_needaction_counter
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__message_needaction_counter
 msgid "Number of Actions"
 msgstr "Nombre d'actions"
 
@@ -7095,6 +7825,7 @@ msgstr "Nombre d'actions"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__message_has_error_counter
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__message_has_error_counter
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__message_has_error_counter
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__message_has_error_counter
 msgid "Number of errors"
 msgstr "Nombre d'erreurs"
 
@@ -7102,6 +7833,7 @@ msgstr "Nombre d'erreurs"
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_service__message_needaction_counter
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__message_needaction_counter
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__message_needaction_counter
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__message_needaction_counter
 msgid "Number of messages requiring action"
 msgstr "Nombre de messages requérant une action"
 
@@ -7109,6 +7841,7 @@ msgstr "Nombre de messages requérant une action"
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_service__message_has_error_counter
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__message_has_error_counter
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__message_has_error_counter
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__message_has_error_counter
 msgid "Number of messages with delivery error"
 msgstr "Nombre de messages avec erreur d'envoi"
 
@@ -7124,12 +7857,19 @@ msgstr "N° BL / N° LTA"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 msgid "N° BL/N° LTA"
 msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 msgid "N° Dossier"
+msgstr ""
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "OBJET TRANSPORTÉ"
 msgstr ""
 
 #. module: elite_clearance
@@ -7165,6 +7905,12 @@ msgid "OK for billing. The invoice has not been issued yet."
 msgstr "Bon pour facturation. La facture n'a pas encore été émise."
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__object_description
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__object_description
+msgid "Object Transported"
+msgstr "Objet transporté"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_payment_channel__journal_id
 msgid "Odoo Journal"
 msgstr "Journal Odoo"
@@ -7198,6 +7944,11 @@ msgstr ""
 msgid "Offered for this client's files only; empty, for every client."
 msgstr ""
 "Proposé pour les dossiers de ce client seulement ; vide, pour tous les clients."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Offre retenue"
+msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_search_awaiting_payment
@@ -7237,6 +7988,15 @@ msgid ""
 "One line per settled staff advance still waiting for its documents: reference, holder, amount."
 msgstr ""
 "Une ligne par avance au personnel payée et toujours en attente de ses justificatifs : référence, détenteur, montant."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid ""
+"One quotation per transporter, from the approved list. Tick\n"
+"                                <b>Retained</b> on the offer you propose; attach each\n"
+"                                transporter's offer and e-mails on its own quotation."
+msgstr ""
+"Une cotation par transporteur, parmi la liste agréée. Cochez <b>Retenue</b> sur l'offre que vous proposez ; joignez l'offre et les e-mails de chaque transporteur sur sa propre cotation."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
@@ -7320,6 +8080,12 @@ msgstr ""
 "Demandé uniquement pour un dossier clôturé. Un dossier dont seules les opérations sont clôturées revient toujours en opérations."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "Only one quotation is retained on %s."
+msgstr "Une seule cotation est retenue sur %s."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_wizard_service__service_id
 msgid ""
 "Only services an Head of Service Operations has approved can be billed. Propose a new one from Billing > Billable Services."
@@ -7347,6 +8113,14 @@ msgid ""
 "Only the wording the printed invoice invents. The logo, NIU, RC, address and bank accounts are read from the company itself, and the client block from the customer - so there is never a second copy to keep in step."
 msgstr ""
 "Seulement les libellés propres à la facture imprimée. Le logo, le NIU, le RCCM, l'adresse et les comptes bancaires sont lus sur la société elle-même, et le bloc client sur la fiche client - il n'y a donc jamais de seconde copie à tenir à jour."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid ""
+"Only these may be quoted. A request naming any other transporter is refused at submission."
+msgstr ""
+"Eux seuls peuvent être cotés. Une demande nommant un autre transporteur est refusée à la soumission."
 
 #. module: elite_clearance
 #. odoo-javascript
@@ -7488,6 +8262,16 @@ msgid "Operations team. May key out-of-pocket expenses on a file."
 msgstr "Équipe Opérations. Peut saisir des débours sur un dossier."
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__ops_approved_by_id
+msgid "Ops Approved By"
+msgstr "Approuvée (Opérations) par"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__ops_approved_date
+msgid "Ops Approved Date"
+msgstr "Approuvée (Opérations) le"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_service_type_view_form
 msgid "Optional guidance for the ops team"
 msgstr "Consignes facultatives pour l'équipe opérations"
@@ -7507,10 +8291,25 @@ msgstr ""
 "Facultatif : tout ce qui concerne l'ajustement dans son ensemble. Chaque ligne qui diffère indique déjà pourquoi dans sa colonne Pourquoi."
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__order_date
+msgid "Order Date"
+msgstr "Date de la commande"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__order_sent
+msgid "Order e-mailed"
+msgstr "Commande envoyée par e-mail"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__advance_other_amount
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__advance_other_amount
 msgid "Other Advances"
 msgstr "Autres avances"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "Other Documents"
+msgstr "Autres documents"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move_line__clearance_service_kind__other
@@ -7636,6 +8435,7 @@ msgstr ""
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 msgid "POIDS (KG)"
 msgstr ""
 
@@ -7664,6 +8464,11 @@ msgstr "Payé par"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__date_settled
 msgid "Paid On"
 msgstr "Payé le"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Paiement intégral à la fin de la prestation."
+msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__account_move__legacy_payment_state__partial
@@ -7731,6 +8536,12 @@ msgid "Payment Mode"
 msgstr "Mode de paiement"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__payment_scheme
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_quotation_view_form
+msgid "Payment Terms"
+msgstr "Modalités de paiement"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid "Payment conditions"
@@ -7755,6 +8566,11 @@ msgstr "Justificatif de paiement"
 msgid "Payment evidence is sent to the third party by Customer Service."
 msgstr ""
 "Le justificatif de paiement est envoyé au tiers par le Service Client."
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_transport_quotation__payment_scheme__full
+msgid "Payment in full at the end"
+msgstr "Paiement intégral à la fin"
 
 #. module: elite_clearance
 #. odoo-python
@@ -7865,6 +8681,11 @@ msgstr ""
 "Publié sur l'enregistrement et envoyé à la personne qui a fait la demande, pour qu'elle sache quoi changer."
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Pour"
+msgstr ""
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_reopen_reason__target_state
 msgid ""
 "Pre-selected on the reopening dialog of a closed file when this reason is chosen; the person reopening may still change it. Empty: nothing is pre-selected."
@@ -7880,6 +8701,12 @@ msgstr "Préfixe (cette année)"
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__settlement_key
 msgid "Prepare settlement"
 msgstr "Préparer le règlement"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "Press <b>Amend the Quotations</b>, correct them and submit again."
+msgstr ""
+"Appuyez sur <b>Corriger les cotations</b>, corrigez-les et soumettez à nouveau."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
@@ -7919,6 +8746,16 @@ msgstr "Aperçu de la facture"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
 msgid "Print Cash Voucher"
 msgstr "Imprimer la fiche d'avance de frais"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "Print Purchase Order"
+msgstr "Imprimer le bon de commande"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "Print the quotation"
+msgstr "Imprimer la cotation"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_account_move_line__clearance_print_name
@@ -8007,6 +8844,13 @@ msgid "Printed on the invoice as Unité."
 msgstr "Imprimé sur la facture comme Unité."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_quotation__additional_costs_clause
+msgid ""
+"Printed on the quotation and the order: no additional cost is incurred without informing the company first."
+msgstr ""
+"Imprimée sur la cotation et la commande : aucun coût additionnel n'est engagé sans en informer d'abord la société."
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
 msgid ""
 "Printed under the company name on the cash                                        voucher. The logo, address, NIU, RCCM and                                        telephone come from the company record."
@@ -8052,6 +8896,7 @@ msgstr ""
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__shipment_goods
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
 msgid "Produits"
 msgstr "Produits"
 
@@ -8073,6 +8918,23 @@ msgstr ""
 "Proposée d'après les Honoraires Agréés en Douane ci-dessus - le client avance ces honoraires, la facture les facture puis les déduit - et modifiable ici."
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid ""
+"Proposed on every quotation and printed on the quotation and the purchase order."
+msgstr ""
+"Proposée sur chaque cotation et imprimée sur la cotation et le bon de commande."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_transport_extra_clause
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_transport_extra_clause
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_transport_extra_clause
+msgid ""
+"Proposed on every transport quotation and printed on the quotation and the purchase order."
+msgstr ""
+"Proposée sur chaque cotation transport et imprimée sur la cotation et le bon de commande."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_service__default_amount
 msgid "Proposed on the billing screen. The biller may change it."
 msgstr "Proposé sur l'écran de facturation. Le facturier peut le modifier."
@@ -8081,6 +8943,24 @@ msgstr "Proposé sur l'écran de facturation. Le facturier peut le modifier."
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form_legacy_uploads
 msgid "Provenance"
 msgstr "Provenance"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__order_name
+msgid "Purchase Order N°"
+msgstr "N° de bon de commande"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "Purchase order"
+msgstr "Bon de commande"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"Purchase order %(order)s issued. %(vendor)s has no e-mail address: print the order and hand it over."
+msgstr ""
+"Bon de commande %(order)s émis. %(vendor)s n'a pas d'adresse e-mail : imprimez le bon et remettez-le."
 
 #. module: elite_clearance
 #: model:ir.model,name:elite_clearance.model_logistics_payment_attribution_wizard
@@ -8118,6 +8998,89 @@ msgstr "Quantité"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
 msgid "Quantité"
 msgstr ""
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__quotation_id
+msgid "Quotation"
+msgstr "Cotation"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__quotation_count
+msgid "Quotation Count"
+msgstr "Nombre de cotations"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__date
+msgid "Quotation Date"
+msgstr "Date de la cotation"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__name
+msgid "Quotation N°"
+msgstr "N° de cotation"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__amount_total
+msgid "Quotation Total"
+msgstr "Total de la cotation"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__quotation_ids
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_list
+msgid "Quotations"
+msgstr "Cotations"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__quotations_ok
+msgid "Quotations Ok"
+msgstr "Cotations suffisantes"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__required_quotation_count
+msgid "Quotations Required"
+msgstr "Cotations requises"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_transport_tier1_quotes
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_transport_tier1_quotes
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_transport_tier1_quotes
+msgid "Quotations Required - Tier 1"
+msgstr "Cotations requises - palier 1"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_transport_tier2_quotes
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_transport_tier2_quotes
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_transport_tier2_quotes
+msgid "Quotations Required - Tier 2"
+msgstr "Cotations requises - palier 2"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_transport_tier3_quotes
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_transport_tier3_quotes
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_transport_tier3_quotes
+msgid "Quotations Required - Tier 3"
+msgstr "Cotations requises - palier 3"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Quotations required - tier 1"
+msgstr "Cotations requises - palier 1"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Quotations required - tier 2"
+msgstr "Cotations requises - palier 2"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Quotations required - tier 3 (above)"
+msgstr "Cotations requises - palier 3 (au-dessus)"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+msgid "Quotations required:"
+msgstr "Cotations requises :"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_cash_voucher_document
@@ -8404,6 +9367,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__shipment_reference
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__name
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__client_reference
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__name
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_task_list
 msgid "Reference"
@@ -8434,6 +9398,7 @@ msgstr "Motif du refus"
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_rejection_wizard_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_logistics_billing_service_form
 msgid "Refuse"
 msgstr "Refuser"
@@ -8491,8 +9456,14 @@ msgstr "Refuser..."
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__recharge_state__refused
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__reopen_request_state__refused
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__waiver_state__refused
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_search
 msgid "Refused"
 msgstr "Refusé"
+
+#. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_transport_request__state__rejected
+msgid "Refused - To Amend"
+msgstr "Refusée - à corriger"
 
 #. module: elite_clearance
 #. odoo-python
@@ -8501,9 +9472,30 @@ msgid "Refused by %s."
 msgstr "Refusé par %s."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "Refused by %s. Amend the quotations and submit again."
+msgstr "Refusée par %s. Corrigez les cotations et soumettez à nouveau."
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__reissue_kind
 msgid "Reissue Kind"
 msgstr "Nature de la réémission"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__rejected_by_id
+msgid "Rejected By"
+msgstr "Refusée par"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__rejected_stage
+msgid "Rejected Stage"
+msgstr "Étape du refus"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__rejection_reason
+msgid "Rejection Reason"
+msgstr "Motif du refus"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
@@ -8658,6 +9650,7 @@ msgid "Reporting"
 msgstr "Rapports"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__request_id
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense_cancel_wizard__path__request
 msgid "Request"
 msgstr "Demande"
@@ -8684,11 +9677,17 @@ msgstr "Demander la réouverture"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
+msgid "Request Transport Quotations"
+msgstr "Demander des cotations transport"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 msgid "Request Waiver"
 msgstr "Demander une dérogation"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__requester_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__requester_id
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_list
 msgid "Requested By"
@@ -8697,6 +9696,7 @@ msgstr "Demandé par"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__date_requested
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__date_requested
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__date_requested
 msgid "Requested On"
 msgstr "Demandé le"
 
@@ -8709,6 +9709,7 @@ msgstr "Demandeur"
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_task__originating_team
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__originating_team
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__originating_team
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__originating_team
 msgid "Requesting Service"
 msgstr "Service demandeur"
 
@@ -8747,6 +9748,7 @@ msgstr "Responsable"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__activity_user_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__activity_user_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__activity_user_id
 msgid "Responsible User"
 msgstr "Utilisateur responsable"
 
@@ -8764,6 +9766,17 @@ msgstr "Écart déjà comptabilisé"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 msgid "Resume Billing"
 msgstr "Reprendre la facturation"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__is_selected
+msgid "Retained"
+msgstr "Retenue"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__transport_quotation_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__selected_quotation_id
+msgid "Retained Quotation"
+msgstr "Cotation retenue"
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_oop_payable_account_id
@@ -8843,6 +9856,11 @@ msgid "Référence"
 msgstr ""
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Référence client"
+msgstr ""
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_cash_voucher_document
 msgid "Rôle"
 msgstr ""
@@ -8856,8 +9874,14 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__message_has_sms_error
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__message_has_sms_error
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__message_has_sms_error
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__message_has_sms_error
 msgid "SMS Delivery error"
 msgstr "Erreur d'envoi du SMS"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "SOLDE"
+msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_sage_payment_wizard__sage_match
@@ -8906,6 +9930,11 @@ msgid "Sales Journal"
 msgstr "Journal de ventes"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_quotation_view_form
+msgid "Save"
+msgstr "Enregistrer"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid "Save & Close"
 msgstr "Enregistrer et fermer"
@@ -8918,6 +9947,14 @@ msgid ""
 "            and the counterparty before sending it on for payment."
 msgstr ""
 "Enregistrez, puis <strong>Soumettez</strong> depuis la liste. Une fois approuvé par le chef de votre service, Finance peut modifier le canal et la contrepartie avant de l'envoyer en paiement."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid ""
+"Say whether Elimelec performs the transport on %s (Transport by Elimelec: yes or no) before requesting its opening."
+msgstr ""
+"Indiquez si Elimelec effectue le transport sur %s (Transport par Elimelec : oui ou non) avant de demander son ouverture."
 
 #. module: elite_clearance
 #. odoo-python
@@ -9016,6 +10053,7 @@ msgstr "Envoyé au Chef de Service Finance le"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_reopen_reason__sequence
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type__sequence
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_service_type_document__sequence
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_condition__sequence
 msgid "Sequence"
 msgstr "Séquence"
 
@@ -9043,18 +10081,21 @@ msgstr "Compte de produits des honoraires (706x)"
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__originating_team__logistics
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__originating_team__logistics
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_transport_request__originating_team__logistics
 msgid "Service Logistics"
 msgstr "Service Logistique"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__originating_team__operations
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__originating_team__operations
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_transport_request__originating_team__operations
 msgid "Service Operations"
 msgstr "Service Opérations"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__originating_team__transit
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__originating_team__transit
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_transport_request__originating_team__transit
 msgid "Service Transit"
 msgstr "Service Transit"
 
@@ -9369,6 +10410,11 @@ msgid "Staff Advances Account (421101)"
 msgstr "Compte des avances au personnel (421101)"
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__condition_id
+msgid "Standard Condition"
+msgstr "Condition standard"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_invoice_search
 msgid "Standing"
 msgstr "Maintenue"
@@ -9379,6 +10425,11 @@ msgid "Standing invoice"
 msgstr "Facture maintenue"
 
 #. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__kind__transport_quote
+msgid "Start the transport quotation"
+msgstr "Lancer la cotation transport"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_turnaround_search
 msgid "Started this month"
 msgstr "Démarrés ce mois"
@@ -9387,12 +10438,15 @@ msgstr "Démarrés ce mois"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__state
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__state
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__state
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__state
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__state
 msgid "State"
 msgstr "État"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_search
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_search
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_search
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_invoice_search
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_logistics_billing_service_search
 msgid "Status"
@@ -9401,6 +10455,7 @@ msgstr "Statut"
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__activity_state
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__activity_state
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__activity_state
 msgid ""
 "Status based on activities\n"
 "Overdue: Due date is already passed\n"
@@ -9466,6 +10521,11 @@ msgid "Submit Justification"
 msgstr "Soumettre la justification"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "Submit for Approval"
+msgstr "Soumettre pour approbation"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.billing_wizard_view_form
 msgid "Submit for Review"
 msgstr "Envoyer pour revue"
@@ -9480,6 +10540,14 @@ msgstr "Soumis"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__date_submitted
 msgid "Submitted On"
 msgstr "Soumis le"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"Submitted for approval: %(n)s quotation(s), %(amount)s %(cur)s retained from %(vendor)s. First signature: the Head of Service Operations."
+msgstr ""
+"Soumise pour approbation : %(n)s cotation(s), %(amount)s %(cur)s retenus chez %(vendor)s. Première signature : le Chef de Service Opérations."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_capture_wizard_view_form
@@ -9517,6 +10585,11 @@ msgid "Supporting document (request)"
 msgstr "Pièce justificative (demande)"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Sur cotation"
+msgstr ""
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__teese_ref
 msgid "TEESE Advance Code"
 msgstr "Code d'avance TEESE"
@@ -9539,6 +10612,11 @@ msgid "TEESE migration"
 msgstr "Migration TEESE"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "TOTAL"
+msgstr ""
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
 msgid "TOTAL AVOIR"
 msgstr ""
@@ -9551,6 +10629,11 @@ msgstr ""
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
 msgid "TOTAL TTC"
+msgstr ""
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "TRANSPORTEUR"
 msgstr ""
 
 #. module: elite_clearance
@@ -9610,6 +10693,11 @@ msgstr "État de paiement Teese"
 #: model:ir.model.fields,field_description:elite_clearance.field_account_move__legacy_amount_total
 msgid "Teese Total (TTC)"
 msgstr "Total Teese (TTC)"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__vendor_phone
+msgid "Telephone"
+msgstr "Téléphone"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_template_line__template_id
@@ -9684,19 +10772,19 @@ msgstr ""
 "La devise de la valeur, ou celle de la société à défaut : ce avec quoi le champ Valeur de la marchandise est formaté."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__needs_delivery_date
+msgid ""
+"The category is a transport one, so the delivery date is asked for when the advance is justified."
+msgstr ""
+"La catégorie est un transport : la date de livraison est demandée à la justification de l'avance."
+
+#. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid ""
 "The category of %s is fixed once it is approved; only a Débours urgent is converted."
 msgstr ""
 "La catégorie de %s est figée une fois approuvée ; seul un Débours urgent est reclassé."
-
-#. module: elite_clearance
-#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__needs_delivery_date
-msgid ""
-"The category's name starts with Transport, so the delivery date is asked for when the advance is justified."
-msgstr ""
-"Le nom de la catégorie commence par Transport : la date de livraison est donc demandée à la justification de l'avance."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__teese_channel
@@ -9985,6 +11073,17 @@ msgstr ""
 "Les frais d'ouverture de dossier, saisis librement et crédités sur leur propre compte de produits. Sur une facture supplémentaire, c'est ce qui RESTE à facturer, comme pour les honoraires en douane."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_transport_ops_approver_ids
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_transport_ops_approver_ids
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_transport_ops_approver_ids
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid ""
+"The first signature on a transport quotation. Empty = any Head of Service Operations."
+msgstr ""
+"La première signature d'une cotation transport. Vide = tout Chef de Service Opérations."
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.billing_wizard_view_form
 msgid ""
 "The first two are proposed from the Honoraires Agréés en Douane\n"
@@ -10099,6 +11198,23 @@ msgstr ""
 "Le membre du personnel au nom duquel l'avance est portée au 421101 et qui doit la justifier : le demandeur, défini à la saisie de l'avance. Finance peut le corriger."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_quotation__vendor_reference
+msgid "The number or date on the transporter's own offer."
+msgstr "Le numéro ou la date portés sur l'offre du transporteur."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_quotation__is_selected
+msgid "The offer the request goes with. One per request."
+msgstr "L'offre que la demande retient. Une par demande."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__selected_quotation_id
+msgid ""
+"The offer ticked Retained among the quotations. The purchase order goes to its transporter and the disbursement is for its amount."
+msgstr ""
+"L'offre cochée Retenue parmi les cotations. Le bon de commande va à son transporteur et le débours porte sur son montant."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__internal_note
 msgid "The one field that stays writable on a locked file."
 msgstr "Le seul champ qui reste modifiable sur un dossier verrouillé."
@@ -10130,6 +11246,13 @@ msgstr ""
 #: model:ir.model.fields,help:elite_clearance.field_logistics_payment_attribution_wizard__currency_id
 msgid "The payment's currency."
 msgstr "La devise du paiement."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__transport_request_id
+msgid ""
+"The quotation request this disbursement was created from, once the General Manager approved it."
+msgstr ""
+"La demande de cotation dont ce débours a été créé, une fois approuvée par le Directeur Général."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
@@ -10247,6 +11370,21 @@ msgstr ""
 "Le demandeur : l'avance est portée à son nom, quelle que soit la personne qui perçoit les espèces."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "The retained quotation carries no amount."
+msgstr "La cotation retenue ne porte aucun montant."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_transport_cs_approver_ids
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_transport_cs_approver_ids
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_transport_cs_approver_ids
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "The second signature. Empty = any Head of Customer Service."
+msgstr "La deuxième signature. Vide = tout Chef du Service Client."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_account_bank_statement_line__non_declarable_name
 #: model:ir.model.fields,help:elite_clearance.field_account_move__non_declarable_name
 #: model:ir.model.fields,help:elite_clearance.field_account_move_line__non_declarable_name
@@ -10261,6 +11399,13 @@ msgid ""
 "The service asking for the money. Its head approves the cost, and accepts the receipts of an advance."
 msgstr ""
 "Le service qui demande les fonds. Son chef approuve le débours, et accepte les justificatifs d'une avance."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__originating_team
+msgid ""
+"The service of the requester. The disbursement created once the quotation is approved is keyed under it."
+msgstr ""
+"Le service du demandeur. Le débours créé à l'approbation de la cotation est saisi sous ce service."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__originating_team
@@ -10284,6 +11429,13 @@ msgid ""
 "The settlement of %s has not been approved by the Head of Service Finance."
 msgstr ""
 "Le règlement de %s n'a pas été approuvé par le Chef de Service Finance."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_quotation__advance_percent
+msgid ""
+"The share paid before the transport, set freely by the agent. The balance is the rest."
+msgstr ""
+"La part payée avant le transport, fixée librement par l'agent. Le solde est le reste."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__supplier_name
@@ -10339,11 +11491,52 @@ msgstr ""
 "Le tiers est l'un des fournisseurs de manifeste de la société : la date de manifeste est donc demandée."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_transport_gm_approver_ids
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_transport_gm_approver_ids
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_transport_gm_approver_ids
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid ""
+"The third signature, which sends the purchase order and creates the disbursement. Empty = any General Manager."
+msgstr ""
+"La troisième signature, qui envoie le bon de commande et crée le débours. Vide = tout Directeur Général."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+msgid ""
+"The third signature, which sends the purchase order to the transporter and creates the disbursement. Empty = any General Manager."
+msgstr ""
+"La troisième signature, qui envoie le bon de commande au transporteur et crée le débours. Vide = tout Directeur Général."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_payment_channel__journal_id
 msgid ""
 "The till or bank the money left through. A load row naming a channel with no journal is refused."
 msgstr ""
 "La caisse ou la banque par laquelle l'argent est sorti. Une ligne de chargement nommant un canal sans journal est refusée."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__amount_total
+msgid ""
+"The total of the retained quotation: transport and the additional costs it lists."
+msgstr ""
+"Le total de la cotation retenue : le transport et les coûts additionnels qu'elle liste."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__category_id
+msgid ""
+"The transport category the disbursement is keyed under once the quotation is approved."
+msgstr ""
+"La catégorie de transport sous laquelle le débours est saisi une fois la cotation approuvée."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_transport_vendor_ids
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_quotation__approved_vendor_ids
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_transport_vendor_ids
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_transport_vendor_ids
+msgid ""
+"The transporters the General Manager has approved. A quotation is taken from these and no other; a transport request naming anybody else is refused at submission."
+msgstr ""
+"Les transporteurs agréés par le Directeur Général. Une cotation se prend chez eux et nul autre ; une demande nommant quelqu'un d'autre est refusée à la soumission."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__cash_voucher_ids
@@ -10543,6 +11736,14 @@ msgstr ""
 "Trois lettres représentant ce client dans les comptes analytiques de dédouanement, pour que chaque dossier se lise à la même largeur : 2026AI0072 - CTC. Générées à l'ouverture du premier dossier du client et conservées — les changer ne réécrit rien de déjà comptabilisé."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"Tick Retained on the quotation you propose to go with: that is the amount the approvers sign for."
+msgstr ""
+"Cochez Retenue sur la cotation que vous proposez : c'est le montant que les approbateurs signent."
+
+#. module: elite_clearance
 #: model_terms:ir.actions.act_window,help:elite_clearance.action_clearance_general_ledger_nd
 msgid ""
 "Tick a customer as Non Declarable, or choose non-declarable journals in\n"
@@ -10590,6 +11791,28 @@ msgid ""
 "Ticked: this customer's clearance invoices carry no VAT. Unticked, as it is by default, the commission and fees are billed with VAT."
 msgstr ""
 "Coché : les factures de dédouanement de ce client ne portent pas de TVA. Décoché, comme par défaut, la commission et les honoraires sont facturés avec TVA."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Tier 1 - up to"
+msgstr "Palier 1 - jusqu'à"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Tier 2 - up to"
+msgstr "Palier 2 - jusqu'à"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+msgid "Tier 3 - above"
+msgstr "Palier 3 - au-dessus"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__tier_label
+msgid "Tier Label"
+msgstr "Palier"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
@@ -10641,6 +11864,8 @@ msgstr "Tonnes par conteneur équivalent"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_list
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_list_awaiting_payment
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_quotation_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_list
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_invoice_list
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_clearance_task_list
 msgid "Total"
@@ -10704,6 +11929,147 @@ msgstr "Équipe Transit. Peut saisir des débours sur un dossier."
 #: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_turnaround_target__step__file_transit
 msgid "Transit time: per the service type's rule"
 msgstr "Temps de transit : selon la règle du type de service"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_capture_wizard__is_transport
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_category__is_transport
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__transport_amount
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_quotation_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Transport"
+msgstr ""
+
+#. module: elite_clearance
+#: model:ir.model,name:elite_clearance.model_logistics_transport_condition
+msgid "Transport Payment Condition"
+msgstr "Condition de paiement transport"
+
+#. module: elite_clearance
+#: model:ir.actions.act_window,name:elite_clearance.action_logistics_transport_condition
+#: model:ir.ui.menu,name:elite_clearance.menu_clearance_transport_conditions
+msgid "Transport Payment Conditions"
+msgstr "Conditions de paiement transport"
+
+#. module: elite_clearance
+#: model:ir.actions.report,name:elite_clearance.action_report_transport_order
+msgid "Transport Purchase Order"
+msgstr ""
+
+#. module: elite_clearance
+#: model:ir.actions.report,name:elite_clearance.action_report_transport_quotation
+#: model:ir.model,name:elite_clearance.model_logistics_transport_quotation
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_quotation_view_form
+msgid "Transport Quotation"
+msgstr "Cotation transport"
+
+#. module: elite_clearance
+#: model:ir.model,name:elite_clearance.model_logistics_transport_quotation_line
+msgid "Transport Quotation Additional Cost"
+msgstr "Coût additionnel de cotation transport"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_transport_cs_approver_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_transport_cs_approver_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_transport_cs_approver_ids
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Transport Quotation Approvers (Customer Service)"
+msgstr "Approbateurs des cotations transport (Service Client)"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_transport_gm_approver_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_transport_gm_approver_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_transport_gm_approver_ids
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Transport Quotation Approvers (General Manager)"
+msgstr "Approbateurs des cotations transport (Directeur Général)"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_transport_ops_approver_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_transport_ops_approver_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_transport_ops_approver_ids
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Transport Quotation Approvers (Operations)"
+msgstr "Approbateurs des cotations transport (Opérations)"
+
+#. module: elite_clearance
+#: model:ir.model,name:elite_clearance.model_logistics_transport_request
+msgid "Transport Quotation Request"
+msgstr "Demande de cotation transport"
+
+#. module: elite_clearance
+#: model:ir.actions.act_window,name:elite_clearance.action_logistics_transport_request
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__transport_request_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__transport_request_ids
+#: model:ir.ui.menu,name:elite_clearance.menu_clearance_transport
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_list
+msgid "Transport Quotations"
+msgstr "Cotations transport"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid "Transport Quotations — %s"
+msgstr "Cotations transport — %s"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__transport_request_count
+msgid "Transport Request Count"
+msgstr "Nombre de demandes transport"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_transport_tier1_max
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_transport_tier1_max
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_transport_tier1_max
+msgid "Transport Tier 1 - Up To"
+msgstr "Transport palier 1 - jusqu'à"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_transport_tier2_max
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_transport_tier2_max
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_transport_tier2_max
+msgid "Transport Tier 2 - Up To"
+msgstr "Transport palier 2 - jusqu'à"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__transport_by_company
+msgid "Transport by Elimelec"
+msgstr "Transport par Elimelec"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid "Transport is quoted on a file that is in progress. %s is not."
+msgstr "Le transport se cote sur un dossier en cours. %s ne l'est pas."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
+msgid "Transport quotations"
+msgstr "Cotations transport"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid "Transport to quote: %s"
+msgstr "Transport à coter : %s"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__vendor_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__vendor_id
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_quotation_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_search
+msgid "Transporter"
+msgstr "Transporteur"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__vendor_reference
+msgid "Transporter's Reference"
+msgstr "Référence du transporteur"
 
 #. module: elite_clearance
 #. odoo-python
@@ -10773,6 +12139,14 @@ msgstr ""
 "Deux factures au lieu d'une. Chaque ligne indique sur quelle facture elle va ; par défaut les débours vont sur la facture B et les prestations sur la facture A. La facture B peut être adressée à un autre client. Les deux s'impriment comme le document habituel ; un document ne portant que des débours n'affiche pas de ligne de TVA."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"Two quotations name the same transporter. One quotation per transporter."
+msgstr ""
+"Deux cotations nomment le même transporteur. Une cotation par transporteur."
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__journal_type
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense_settle_wizard__journal_type
 msgid "Type"
@@ -10787,6 +12161,7 @@ msgstr "Type de TC"
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__activity_exception_decoration
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__activity_exception_decoration
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__activity_exception_decoration
 msgid "Type of the exception activity on record."
 msgstr "Type de l'activité d'exception enregistrée."
 
@@ -10796,6 +12171,11 @@ msgid ""
 "Type the last reference the old system issued for this series. The next document created here takes the number after it. Refused if a higher reference already exists in Odoo for the series."
 msgstr ""
 "Saisissez la dernière référence émise par l'ancien système pour cette série. Le prochain document créé ici prend le numéro suivant. Refusé si une référence plus élevée existe déjà dans Odoo pour la série."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "Tél. :"
+msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_account_bank_statement_line__non_declarable_name
@@ -11139,6 +12519,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_service__website_message_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__website_message_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__website_message_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__website_message_ids
 msgid "Website Messages"
 msgstr "Messages du site web"
 
@@ -11146,6 +12527,7 @@ msgstr "Messages du site web"
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_service__website_message_ids
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__website_message_ids
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__website_message_ids
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__website_message_ids
 msgid "Website communication history"
 msgstr "Historique des communications du site web"
 
@@ -11153,6 +12535,13 @@ msgstr "Historique des communications du site web"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__weight_kg
 msgid "Weight (kg)"
 msgstr "Poids (kg)"
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_quotation__object_description
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__object_description
+msgid "What is carried: the containers, the goods, the equipment."
+msgstr ""
+"Ce qui est transporté : les conteneurs, les marchandises, le matériel."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_task__detail
@@ -11314,6 +12703,13 @@ msgstr ""
 "Quand le Chef de Service Finance a approuvé la manière dont il serait payé."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_quotation__payment_conditions
+msgid ""
+"When the advance and the balance are due: on loading, on delivery, on presentation of the delivery note..."
+msgstr ""
+"Quand l'avance et le solde sont dus : au chargement, à la livraison, sur présentation du bon de livraison..."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__date_justified
 msgid ""
 "When the advance was justified and reclassified from 421101 to the engaged-disbursements account."
@@ -11415,6 +12811,12 @@ msgstr ""
 "Où elle est créditée. Vide se rabat sur le compte de produits d'honoraires de la société."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_quotation__delivery_location
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__delivery_location
+msgid "Where it is delivered, as the transporter must know it."
+msgstr "Où c'est livré, tel que le transporteur doit le savoir."
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid "Where the VAT line of a migrated invoice is credited."
@@ -11491,6 +12893,13 @@ msgstr ""
 "Où ces honoraires sont crédités. Laissé vide, se rabat sur le compte de produits d'honoraires de la société."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_file__transport_by_company
+msgid ""
+"Whether the company performs the transport of the goods. Yes puts the transport quotation on the logistics agents' My Tasks as soon as work starts on the file."
+msgstr ""
+"Si la société effectue le transport des marchandises. Oui place la cotation transport dans Mes tâches des agents logistique dès que le travail commence sur le dossier."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__can_sign_off_cash
 msgid ""
 "Whether the current user is the one who collected this cash and has not yet signed for it."
@@ -11510,6 +12919,13 @@ msgid ""
 "Whether the current user may still change who collects the cash: the requester while the expense is theirs, Finance until it is paid out."
 msgstr ""
 "Si l'utilisateur courant peut encore changer qui perçoit les espèces : le demandeur tant que le débours est le sien, Finance jusqu'au décaissement."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__order_sent
+msgid ""
+"Whether the transporter received the purchase order by e-mail. Unticked when they have no e-mail address: print it and hand it over."
+msgstr ""
+"Si le transporteur a reçu le bon de commande par e-mail. Décoché lorsqu'il n'a pas d'adresse e-mail : imprimez-le et remettez-le."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
@@ -12008,6 +13424,23 @@ msgid "Wizard"
 msgstr "Assistant"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Word the Standard Payment Conditions"
+msgstr "Rédiger les conditions de paiement standard"
+
+#. module: elite_clearance
+#: model_terms:ir.actions.act_window,help:elite_clearance.action_logistics_transport_condition
+msgid ""
+"Word the conditions under which an advance and a balance are due, once; the agent picks one on the quotation and may still edit it."
+msgstr ""
+"Rédigez une fois les conditions auxquelles une avance et un solde sont dus ; l'agent en choisit une sur la cotation et peut encore la modifier."
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_condition__text
+msgid "Wording"
+msgstr "Libellé"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__date_started
 msgid "Work Started"
 msgstr "Travail démarré"
@@ -12064,6 +13497,11 @@ msgid "Working under an approved documentation waiver."
 msgstr "Travail sous dérogation documentaire approuvée."
 
 #. module: elite_clearance
+#: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_file__transport_by_company__yes
+msgid "Yes - Elimelec transports"
+msgstr "Oui - Elimelec transporte"
+
+#. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/res_company.py:0
 msgid ""
@@ -12107,6 +13545,12 @@ msgid "Zero: the file's own rate stays."
 msgstr "Zéro : le taux du dossier est conservé."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "advance %(pct)s%%"
+msgstr "avance %(pct)s %%"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 msgid ""
 "advanced to staff is still unjustified on 421101. It cannot be billed.\n"
@@ -12126,9 +13570,26 @@ msgid "amended"
 msgstr "modifiée"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_quotation_view_form
+msgid "anything else worth knowing about this offer"
+msgstr "tout ce qu'il vaut la peine de savoir sur cette offre"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
 msgid "as"
 msgstr "sous"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "at the end"
+msgstr "à la fin"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "balance %(pct)s%% - %(when)s"
+msgstr "solde %(pct)s %% - %(when)s"
 
 #. module: elite_clearance
 #. odoo-python
@@ -12181,6 +13642,16 @@ msgid "docs missing"
 msgstr "documents manquants"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "documented so far."
+msgstr "documentée(s) jusqu'ici."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "e.g. 2 x 40' containers of ceramic tiles"
+msgstr "ex. 2 conteneurs 40' de carreaux céramique"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 msgid "e.g. 20, 40, 40HC"
 msgstr "ex. 20, 40, 40HC"
@@ -12200,6 +13671,11 @@ msgstr "ex. 2026IM0019"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_reference_series_view_list
 msgid "e.g. EL26IM993"
 msgstr "par ex. EL26IM993"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "e.g. Entrepôt client, Bonabéri, Douala"
+msgstr "ex. Entrepôt client, Bonabéri, Douala"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_billing_template_view_form
@@ -12234,6 +13710,11 @@ msgid "e.g. container MSCU1234567, 2 days"
 msgstr "ex. conteneur MSCU1234567, 2 jours"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_quotation_view_form
+msgid "e.g. waiting time, escort, crane"
+msgstr "ex. attente, escorte, grue"
+
+#. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/hr_employee.py:0
 msgid "employee_id"
@@ -12243,6 +13724,12 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:elite_clearance.billing_wizard_view_form
 msgid "fill the lines from a billing template"
 msgstr "remplir les lignes depuis un modèle de facturation"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/res_company.py:0
+msgid "from %(low)s to %(high)s"
+msgstr "de %(low)s à %(high)s"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form_legacy_uploads
@@ -12286,6 +13773,16 @@ msgid "non-declarable"
 msgstr "non déclarable"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "notes for the approvers"
+msgstr "notes pour les approbateurs"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "of"
+msgstr "du"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 msgid ""
 "of staff advances stays on 421101 against the holder and is not recharged to the client."
@@ -12325,6 +13822,19 @@ msgstr "payée au plus tard à la date d'arrêté du grand livre"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_cash_voucher_document
 msgid "par"
 msgstr ""
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "payment in full at the end"
+msgstr "paiement intégral à la fin"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid ""
+"quotation(s) from approved transporters are needed for this amount\n"
+"                        ("
+msgstr "cotation(s) de transporteurs agréés sont requises pour ce montant ("
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.res_partner_view_form_clearance
@@ -12407,6 +13917,17 @@ msgid "till, bank, Mobile Money, Maviance"
 msgstr "caisse, banque, Mobile Money, Maviance"
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/res_company.py:0
+msgid "under %s"
+msgstr "sous %s"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
+msgid "vers"
+msgstr ""
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_move_form_clearance_legacy
 msgid "was still outstanding at export."
 msgstr "restait impayé à l'export."
@@ -12422,6 +13943,11 @@ msgid ""
 "what went wrong - for a reassignment, which file the payment belongs to"
 msgstr ""
 "ce qui s'est passé - pour une réaffectation, à quel dossier le paiement appartient"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_quotation_view_form
+msgid "when the advance and the balance are due, and on what"
+msgstr "quand l'avance et le solde sont dus, et sur quoi"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_billing_template_view_form
