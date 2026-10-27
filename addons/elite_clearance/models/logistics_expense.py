@@ -1255,9 +1255,12 @@ class LogisticsExpense(models.Model):
                 for role, user, when in steps]
 
     def _unsigned_cash_vouchers(self):
-        """The cash payments whose signed voucher has not come back."""
+        """The cash payments whose signed voucher has not come back. A
+        cancelled one is not among them: the cash is back in the till
+        (owner 27/10/2026: a cancelled payment held up the ops-close)."""
         return self.filtered(
             lambda e: e.settlement_move_id and e.journal_id.type == 'cash'
+            and e.state != 'cancel'
             and not e.is_legacy and not e.signed_voucher_ids)
 
     def action_send_payment_evidence(self):

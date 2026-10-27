@@ -312,7 +312,7 @@ msgstr ""
 msgid ""
 "%(name)s cannot be closed for operations: the cash paid out for %(refs)s has not been signed for. The person who collected it presses Sign Off Cash Received on the disbursement (or the Cashier uploads the signed voucher)."
 msgstr ""
-"%(name)s ne peut pas être clôturé pour les opérations : les espèces décaissées pour %(refs)s n'ont pas été acquittées. La personne qui les a retirées appuie sur Confirmer la réception des espèces sur le débours (ou le Caissier télécharge le bon signé)."
+"%(name)s ne peut pas être clôturé pour les opérations : les espèces décaissées pour %(refs)s n'ont pas été acquittées. La personne qui les a retirées appuie sur Confirmer la réception des espèces sur le débours (ou le Caissier télécharge la fiche signée)."
 
 #. module: elite_clearance
 #. odoo-python
@@ -784,7 +784,7 @@ msgstr ""
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid "%s is not paid from a till; a cash voucher is printed for cash only."
 msgstr ""
-"%s n'est pas payé depuis une caisse ; un bon de caisse n'est imprimé que pour les espèces."
+"%s n'est pas payé depuis une caisse ; une fiche d'avance de frais n'est imprimée que pour les espèces."
 
 #. module: elite_clearance
 #. odoo-python
@@ -1024,7 +1024,7 @@ msgid ""
 "                    the file cannot be closed for operations until it is there. Any\n"
 "                    receipt attached here is kept as payment evidence as well."
 msgstr ""
-"<b>Espèces de la caisse.</b> Cliquez sur <b>Décaisser / Payer</b> : l'écriture est comptabilisée et le <b>bon de caisse</b> est imprimé et conservé sur le débours. Téléchargez-le, faites-le signer par la personne qui perçoit les espèces - nommée ci-dessus sous <i>Remettre les espèces à</i> - et chargez la copie signée sous <i>Bon de caisse (signé)</i> - les opérations du dossier ne peuvent être clôturées tant qu'elle n'y est pas. Tout reçu joint ici est également conservé comme justificatif de paiement."
+"<b>Espèces de la caisse.</b> Cliquez sur <b>Décaisser / Payer</b> : l'écriture est comptabilisée et la <b>fiche d'avance de frais</b> est imprimée et conservée sur le débours. Téléchargez-la, faites-la signer par la personne qui perçoit les espèces - nommée ci-dessus sous <i>Remettre les espèces à</i> - et chargez la copie signée sous <i>Fiche d'avance de frais (signée)</i> - les opérations du dossier ne peuvent être clôturées tant qu'elle n'y est pas. Tout reçu joint ici est également conservé comme justificatif de paiement."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_cancel_wizard_view_form
@@ -2526,7 +2526,7 @@ msgstr "Les deux factures"
 msgid ""
 "By signing off you acknowledge having received this cash from the Cashier. The voucher is updated with your name and the date."
 msgstr ""
-"En acquittant, vous reconnaissez avoir reçu ces espèces du Caissier. Le bon est mis à jour avec votre nom et la date."
+"En acquittant, vous reconnaissez avoir reçu ces espèces du Caissier. La fiche est mise à jour avec votre nom et la date."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_cash_voucher_document
@@ -2831,45 +2831,46 @@ msgstr ""
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
 msgid "Cash Voucher (generated at Disburse / Pay)"
-msgstr "Bon de caisse (généré à Décaisser / Payer)"
+msgstr "Fiche d'avance de frais (générée à Décaisser / Payer)"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__cash_voucher_ids
 msgid "Cash Voucher (generated)"
-msgstr "Bon de caisse (généré)"
+msgstr "Fiche d'avance de frais (générée)"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
 msgid "Cash Voucher (signed copy - optional, if signed on paper)"
-msgstr "Bon de caisse (copie signée - facultative, si signée sur papier)"
+msgstr ""
+"Fiche d'avance de frais (copie signée - facultative, si signée sur papier)"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__signed_voucher_ids
 msgid "Cash Voucher (signed)"
-msgstr "Bon de caisse (signé)"
+msgstr "Fiche d'avance de frais (signée)"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_cash_voucher_title
 #: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_cash_voucher_title
 #: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_cash_voucher_title
 msgid "Cash Voucher Title"
-msgstr "Titre du bon de caisse"
+msgstr "Titre de la fiche d'avance de frais"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__ir_attachment__clearance_kind__voucher
 msgid "Cash voucher (generated)"
-msgstr "Bon de caisse (généré)"
+msgstr "Fiche d'avance de frais (générée)"
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__ir_attachment__clearance_kind__signed
 msgid "Cash voucher (signed)"
-msgstr "Bon de caisse (signé)"
+msgstr "Fiche d'avance de frais (signée)"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid "Cash voucher title"
-msgstr "Titre du bon de caisse"
+msgstr "Titre de la fiche d'avance de frais"
 
 #. module: elite_clearance
 #. odoo-python
@@ -7886,7 +7887,7 @@ msgstr "Aperçu de la facture"
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
 msgid "Print Cash Voucher"
-msgstr "Imprimer le bon de caisse"
+msgstr "Imprimer la fiche d'avance de frais"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_account_move_line__clearance_print_name
@@ -7900,19 +7901,22 @@ msgstr "Imprimé comme"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
 msgid ""
 "Printed above the disbursement reference on                                        the petty-cash voucher."
-msgstr "Imprimé au-dessus de la référence du débours sur le bon de caisse."
+msgstr ""
+"Imprimé au-dessus de la référence du débours sur la fiche d'avance de frais."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_cash_voucher_title
 #: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_cash_voucher_title
 #: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_cash_voucher_title
 msgid "Printed above the disbursement reference on the cash voucher."
-msgstr "Imprimé au-dessus de la référence du débours sur le bon de caisse."
+msgstr ""
+"Imprimé au-dessus de la référence du débours sur la fiche d'avance de frais."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid "Printed above the disbursement reference on the petty-cash voucher."
-msgstr "Imprimé au-dessus de la référence du débours sur le bon de caisse."
+msgstr ""
+"Imprimé au-dessus de la référence du débours sur la fiche d'avance de frais."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_invoice_title
@@ -7976,21 +7980,21 @@ msgstr "Imprimé sur la facture comme Unité."
 msgid ""
 "Printed under the company name on the cash                                        voucher. The logo, address, NIU, RCCM and                                        telephone come from the company record."
 msgstr ""
-"Imprimé sous le nom de la société sur le bon de caisse. Le logo, l'adresse, le NIU, le RCCM et le téléphone proviennent de la fiche société."
+"Imprimé sous le nom de la société sur la fiche d'avance de frais. Le logo, l'adresse, le NIU, le RCCM et le téléphone proviennent de la fiche société."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_letterhead_tagline
 #: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_letterhead_tagline
 #: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_letterhead_tagline
 msgid "Printed under the company name on the cash voucher."
-msgstr "Imprimé sous le nom de la société sur le bon de caisse."
+msgstr "Imprimé sous le nom de la société sur la fiche d'avance de frais."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid ""
 "Printed under the company name on the cash voucher. The logo, address, NIU, RCCM and telephone come from the company record (Settings > Companies)."
 msgstr ""
-"Imprimé sous le nom de la société sur le bon de caisse. Le logo, l'adresse, le NIU, le RCCM et le téléphone proviennent de la fiche société (Paramètres > Sociétés)."
+"Imprimé sous le nom de la société sur la fiche d'avance de frais. Le logo, l'adresse, le NIU, le RCCM et le téléphone proviennent de la fiche société (Paramètres > Sociétés)."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
@@ -10219,7 +10223,7 @@ msgstr ""
 msgid ""
 "The signed voucher, uploaded by the Cashier. Until it is here the file cannot be closed for operations."
 msgstr ""
-"Le bon signé, chargé par le Caissier. Tant qu'il n'est pas là, les opérations du dossier ne peuvent être clôturées."
+"La fiche signée, chargée par le Caissier. Tant qu'elle n'est pas là, les opérations du dossier ne peuvent être clôturées."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
@@ -10264,7 +10268,7 @@ msgstr ""
 msgid ""
 "The voucher the system printed when the cash was paid out. Download it, have it signed, and upload the signed copy below."
 msgstr ""
-"Le bon imprimé par le système lors du décaissement. Téléchargez-le, faites-le signer, et chargez la copie signée ci-dessous."
+"La fiche imprimée par le système lors du décaissement. Téléchargez-la, faites-la signer, et chargez la copie signée ci-dessous."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_template_line__name

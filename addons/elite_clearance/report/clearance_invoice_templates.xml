@@ -23,7 +23,9 @@
     <div class="page o_clearance_invoice">
 
       <style>
-        .o_clearance_invoice { font-size: 11px; color: #000; }
+        /* Sized to fill about 90% of an A4 page with a typical bill
+           (owner 27/10/2026: at 11px it left a third of the page blank). */
+        .o_clearance_invoice { font-size: 14px; color: #000; line-height: 1.3; }
         /* Several documents in one print - a split bill's pair from
            Preview - each start on their own page. The legacy property:
            wkhtmltopdf's WebKit does not know break-before. */
@@ -32,14 +34,14 @@
         /* Identity and cargo boxes: outer frame only. The inner tables
            carry no borders at all - the frame is on the wrapper. */
         .o_clearance_invoice .frame { border: 1px solid #000;
-                                      padding: 4px 6px; }
-        .o_clearance_invoice .frame td { padding: 1px 2px;
+                                      padding: 6px 8px; }
+        .o_clearance_invoice .frame td { padding: 2px 3px;
                                          vertical-align: top; }
         .o_clearance_invoice .frame td.lbl { font-weight: bold; }
         /* Line table: outer frame plus COLUMN rules. No row rules. */
         .o_clearance_invoice .lines { border: 1px solid #000; }
         .o_clearance_invoice .lines th,
-        .o_clearance_invoice .lines td { padding: 2px 5px; }
+        .o_clearance_invoice .lines td { padding: 4px 6px; }
         .o_clearance_invoice .lines th { background: #d9d9d9;
                                          text-align: center;
                                          font-weight: bold;
@@ -51,26 +53,26 @@
         .o_clearance_invoice .lines td.ctr { text-align: center; }
         .o_clearance_invoice .lines tr.sub td { font-weight: bold; }
         .o_clearance_invoice .totals td { border: 1px solid #000;
-                                          padding: 3px 6px;
+                                          padding: 5px 8px;
                                           font-weight: bold; }
         .o_clearance_invoice .totals td.num { text-align: right;
                                               white-space: nowrap; }
-        .o_clearance_invoice .bank td { border: 0; padding: 1px 4px;
-                                        font-style: italic; font-size: 10px;
+        .o_clearance_invoice .bank td { border: 0; padding: 2px 5px;
+                                        font-style: italic; font-size: 12px;
                                         vertical-align: top; }
-        .o_clearance_invoice .bankbox { border: 1px solid #000; padding: 5px 6px; }
-        .o_clearance_invoice h2 { font-size: 20px; margin: 0; font-weight: bold; }
-        .o_clearance_invoice .foot { text-align: center; font-size: 9px;
+        .o_clearance_invoice .bankbox { border: 1px solid #000; padding: 7px 8px; }
+        .o_clearance_invoice h2 { font-size: 24px; margin: 0; font-weight: bold; }
+        .o_clearance_invoice .foot { text-align: center; font-size: 11px;
                                      border-top: 1px solid #000;
-                                     padding-top: 4px; margin-top: 10px; }
+                                     padding-top: 5px; margin-top: 14px; }
       </style>
 
       <!-- masthead -->
-      <table style="margin-bottom:12px;">
+      <table style="margin-bottom:16px;">
         <tr>
           <td style="width:45%; vertical-align:top;">
             <img t-if="company.logo" t-att-src="image_data_uri(company.logo)"
-                 style="max-height:70px;" alt="Logo"/>
+                 style="max-height:90px;" alt="Logo"/>
           </td>
           <td style="text-align:right; vertical-align:top;">
             <div><span t-esc="o._clearance_document_title()"/></div>
@@ -86,7 +88,7 @@
       </table>
 
       <!-- identity: two boxes of equal width, stretched to equal height -->
-      <table style="margin-bottom:6px;">
+      <table style="margin-bottom:8px;">
         <tr>
           <td style="width:50%; padding-right:3px; vertical-align:stretch;">
             <div class="frame" style="height:100%;">
@@ -154,7 +156,7 @@
       </table>
 
       <!-- the cargo itself: outer frame only -->
-      <div class="frame" style="margin-bottom:8px;" t-if="file">
+      <div class="frame" style="margin-bottom:10px;" t-if="file">
         <table>
           <tr>
             <td class="lbl" style="width:25%;">NBRE TC</td>
@@ -182,7 +184,7 @@
       <t t-set="prestations" t-value="products.filtered(lambda l: l.clearance_category == 'prestation')"/>
       <t t-set="other" t-value="products.filtered(lambda l: not l.clearance_category)"/>
 
-      <table class="lines" style="margin-bottom:10px;">
+      <table class="lines" style="margin-bottom:14px;">
         <thead>
           <tr>
             <th style="width:11%;">Catégorie</th>
@@ -249,7 +251,7 @@
       <t t-set="adv" t-value="o._clearance_advances() if file else (None, None, None)"/>
       <t t-set="advances" t-value="o._clearance_advance_total() if file else 0.0"/>
       <t t-set="due" t-value="o.amount_total - advances"/>
-      <table style="margin-bottom:8px;">
+      <table style="margin-bottom:10px;">
         <tr>
           <td style="width:48%;"></td>
           <td>
@@ -295,7 +297,7 @@
         <span style="font-style:italic;">Motif :</span>
         <span t-field="o.clearance_credit_reason"/>
       </p>
-      <p style="margin-bottom:14px;">
+      <p style="margin-bottom:18px;">
         <span t-esc="o._clearance_amount_in_words(due if file else o.amount_total)"/>
       </p>
 
@@ -305,7 +307,7 @@
            configured: the payment conditions belong on the invoice either
            way, and a silently absent block is how the owner ended up with
            an invoice missing its bank details entirely. -->
-      <div class="bankbox" style="margin-top:14px;">
+      <div class="bankbox" style="margin-top:18px;">
         <table class="bank">
           <tr t-if="banks">
             <td style="width:20%;">BANK :</td>
