@@ -14,8 +14,10 @@
     has column rules but no rules between rows. The owner's model of
     26/10/2026 (Modèle de facture Sofohny) sets the rest: the totals in a
     shaded block without inner rules, the bank details and the company
-    line at the FOOT of the page under a rule, whatever the length of the
-    bill, so nothing trails below the amount in words.
+    line at the FOOT of the page under a rule. The fill is the owner's
+    choice of 27/10/2026 on a mock-up: larger type and rows and the
+    blocks spaced out, so a short bill reaches 90% of the page; above six
+    lines the compact density keeps it on one page.
   -->
 
   <template id="report_clearance_invoice_document">
@@ -24,12 +26,15 @@
     <t t-set="company" t-value="o.company_id"/>
     <t t-set="partner" t-value="o.partner_id"/>
     <t t-set="cur" t-value="o.currency_id"/>
-    <div class="page o_clearance_invoice">
+    <div t-attf-class="page o_clearance_invoice#{' compact' if len(o.invoice_line_ids.filtered(lambda l: l.display_type == 'product')) > 6 else ''}">
 
       <style>
-        /* Sized to fill about 90% of an A4 page with a typical bill
-           (owner 27/10/2026: at 11px it left a third of the page blank). */
-        .o_clearance_invoice { font-size: 13px; color: #000; line-height: 1.3;
+        /* Sized to fill about 90% of an A4 page with a short bill, as the
+           owner chose on the mock-up of 27/10/2026: 14px type, the rows
+           and the blocks spaced out, the bank details and the company
+           line at the foot. A bill of more than six lines takes the
+           .compact density below, so it still prints on one page. */
+        .o_clearance_invoice { font-size: 14px; color: #000; line-height: 1.4;
                                position: relative; min-height: 262mm;
                                padding-bottom: 62mm; box-sizing: border-box; }
         /* the bank details and the company line sit at the foot of the
@@ -40,17 +45,22 @@
            wkhtmltopdf's WebKit does not know break-before. */
         .o_clearance_invoice + .o_clearance_invoice { page-break-before: always; }
         .o_clearance_invoice table { width: 100%; border-collapse: collapse; }
+        .o_clearance_invoice .mast { margin-bottom: 6mm; }
+        .o_clearance_invoice .mast img { max-height: 105px; }
+        .o_clearance_invoice .title { font-size: 17px; }
+        .o_clearance_invoice .identity { margin-bottom: 6mm; }
+        .o_clearance_invoice .cargo { margin-bottom: 6mm; }
         /* Identity and cargo boxes: outer frame only. The inner tables
            carry no borders at all - the frame is on the wrapper. */
         .o_clearance_invoice .frame { border: 1px solid #000;
-                                      padding: 6px 8px; }
-        .o_clearance_invoice .frame td { padding: 2px 3px;
+                                      padding: 8px 10px; }
+        .o_clearance_invoice .frame td { padding: 3px 4px;
                                          vertical-align: top; }
         .o_clearance_invoice .frame td.lbl { font-weight: bold; }
         /* Line table: outer frame plus COLUMN rules. No row rules. */
-        .o_clearance_invoice .lines { border: 1px solid #000; }
+        .o_clearance_invoice .lines { border: 1px solid #000; margin-bottom: 6mm; }
         .o_clearance_invoice .lines th,
-        .o_clearance_invoice .lines td { padding: 4px 6px; }
+        .o_clearance_invoice .lines td { padding: 6px 8px; }
         .o_clearance_invoice .lines th { background: #d9d9d9;
                                          text-align: center;
                                          font-weight: bold;
@@ -61,30 +71,54 @@
                                              white-space: nowrap; }
         .o_clearance_invoice .lines td.ctr { text-align: center; }
         .o_clearance_invoice .lines tr.sub td { font-weight: bold; }
+        .o_clearance_invoice .totalsrow { margin-bottom: 6mm; }
+        .o_clearance_invoice .totalsrow td.spacer { width: 46%; }
         .o_clearance_invoice .totals { background: #d9d9d9; }
-        .o_clearance_invoice .totals td { border: 0; padding: 4px 8px;
-                                          font-weight: bold; }
-        .o_clearance_invoice .totals td.num { text-align: right;
-                                              white-space: nowrap; }
-        .o_clearance_invoice .bank td { border: 0; padding: 2px 5px;
-                                        font-style: italic; font-size: 12px;
+        .o_clearance_invoice .totals td { border: 0; padding: 6px 10px;
+                                          font-weight: bold;
+                                          white-space: nowrap; }
+        .o_clearance_invoice .totals td.num { text-align: right; }
+        .o_clearance_invoice .words { margin-bottom: 6mm; }
+        .o_clearance_invoice .bank td { border: 0; padding: 3px 6px;
+                                        font-style: italic; font-size: 13px;
                                         vertical-align: top; }
-        .o_clearance_invoice .bankbox { border-top: 1px solid #000; padding: 8px 4px 6px; }
-        .o_clearance_invoice h2 { font-size: 24px; margin: 0; font-weight: bold; }
-        .o_clearance_invoice .foot { text-align: center; font-size: 11px;
+        .o_clearance_invoice .bankbox { border-top: 1px solid #000; padding: 10px 4px 8px; }
+        .o_clearance_invoice h2 { font-size: 28px; margin: 0; font-weight: bold; }
+        .o_clearance_invoice .foot { text-align: center; font-size: 12px;
                                      border-top: 1px solid #000;
-                                     padding-top: 5px; margin-top: 14px; }
+                                     padding-top: 6px; margin-top: 8mm; }
+        /* the compact density: a bill of more than six lines */
+        .o_clearance_invoice.compact { font-size: 13px; line-height: 1.3; }
+        .o_clearance_invoice.compact .mast { margin-bottom: 16px; }
+        .o_clearance_invoice.compact .mast img { max-height: 90px; }
+        .o_clearance_invoice.compact .title { font-size: 13px; }
+        .o_clearance_invoice.compact .identity { margin-bottom: 8px; }
+        .o_clearance_invoice.compact .cargo { margin-bottom: 10px; }
+        .o_clearance_invoice.compact .frame { padding: 6px 8px; }
+        .o_clearance_invoice.compact .frame td { padding: 2px 3px; }
+        .o_clearance_invoice.compact .lines { margin-bottom: 14px; }
+        .o_clearance_invoice.compact .lines th,
+        .o_clearance_invoice.compact .lines td { padding: 4px 6px; }
+        .o_clearance_invoice.compact .totalsrow { margin-bottom: 10px; }
+        .o_clearance_invoice.compact .totalsrow td.spacer { width: 52%; }
+        .o_clearance_invoice.compact .totals td { padding: 4px 8px; }
+        .o_clearance_invoice.compact .words { margin-bottom: 18px; }
+        .o_clearance_invoice.compact .bank td { padding: 2px 5px; font-size: 12px; }
+        .o_clearance_invoice.compact .bankbox { padding: 8px 4px 6px; }
+        .o_clearance_invoice.compact h2 { font-size: 24px; }
+        .o_clearance_invoice.compact .foot { font-size: 11px;
+                                             padding-top: 5px; margin-top: 14px; }
       </style>
 
       <!-- masthead -->
-      <table style="margin-bottom:16px;">
+      <table class="mast">
         <tr>
           <td style="width:45%; vertical-align:top;">
             <img t-if="company.logo" t-att-src="image_data_uri(company.logo)"
-                 style="max-height:90px;" alt="Logo"/>
+                 alt="Logo"/>
           </td>
           <td style="text-align:right; vertical-align:top;">
-            <div><span t-esc="o._clearance_document_title()"/></div>
+            <div class="title"><span t-esc="o._clearance_document_title()"/></div>
             <h2><span t-field="o.name"/></h2>
             <div><span t-field="o.invoice_date"/></div>
             <!-- the one thing that differs: which invoice it reverses -->
@@ -97,7 +131,7 @@
       </table>
 
       <!-- identity: two boxes of equal width, stretched to equal height -->
-      <table style="margin-bottom:8px;">
+      <table class="identity">
         <tr>
           <td style="width:50%; padding-right:3px; vertical-align:stretch;">
             <div class="frame" style="height:100%;">
@@ -161,7 +195,7 @@
       </table>
 
       <!-- the cargo itself: outer frame only -->
-      <div class="frame" style="margin-bottom:10px;" t-if="file">
+      <div class="frame cargo" t-if="file">
         <table>
           <tr>
             <td class="lbl" style="width:25%;">NBRE TC</td>
@@ -189,7 +223,7 @@
       <t t-set="prestations" t-value="products.filtered(lambda l: l.clearance_category == 'prestation')"/>
       <t t-set="other" t-value="products.filtered(lambda l: not l.clearance_category)"/>
 
-      <table class="lines" style="margin-bottom:14px;">
+      <table class="lines">
         <thead>
           <tr>
             <th style="width:11%;">Catégorie</th>
@@ -256,9 +290,9 @@
       <t t-set="adv" t-value="o._clearance_advances() if file else (None, None, None)"/>
       <t t-set="advances" t-value="o._clearance_advance_total() if file else 0.0"/>
       <t t-set="due" t-value="o.amount_total - advances"/>
-      <table style="margin-bottom:10px;">
+      <table class="totalsrow">
         <tr>
-          <td style="width:52%;"></td>
+          <td class="spacer"></td>
           <td>
             <table class="totals">
               <tr>
@@ -302,7 +336,7 @@
         <span style="font-style:italic;">Motif :</span>
         <span t-field="o.clearance_credit_reason"/>
       </p>
-      <p style="margin-bottom:18px;">
+      <p class="words">
         <span t-esc="o._clearance_amount_in_words(due if file else o.amount_total)"/>
       </p>
 
