@@ -77,6 +77,34 @@ class LogisticsExpenseCaptureWizard(models.TransientModel):
              "somebody else. Administrative only: the requester stays "
              "accountable.")
     company_id = fields.Many2one(related='file_id.company_id')
+    # Owner 27/10/2026: the dialog names who is asking and for which
+    # service, because the service decides which head approves the cost
+    # and, later, the justification of the advance. The service is fixed
+    # for an agent of one service and chosen by somebody of several - or
+    # by an administrator, who belongs to none.
+    requester_id = fields.Many2one(
+        'res.users', string="Requested By", readonly=True,
+        default=lambda self: self.env.user.id)
+    requester_role = fields.Char(
+        string="Role", compute='_compute_requester_role')
+    originating_team = fields.Selection(
+        selection=lambda self: self.env['logistics.expense']
+        ._fields['originating_team'].selection,
+        string="Requesting Service",
+        default=lambda self: self.env['logistics.expense']
+        ._team_of_current_user(),
+        help="The service asking for the money. Its head approves the "
+             "cost, and accepts the receipts of an advance.")
+    team_is_fixed = fields.Boolean(compute='_compute_requester_role')
+
+    @api.depends('requester_id', 'originating_team')
+    def _compute_requester_role(self):
+        Expense = self.env['logistics.expense']
+        for wizard in self:
+            user = wizard.requester_id or self.env.user
+            wizard.team_is_fixed = len(Expense._teams_of_user(user)) == 1
+            wizard.requester_role = Expense._role_label(
+                user, wizard.originating_team)
 
     @api.model
     def default_get(self, field_names):
@@ -119,7 +147,12 @@ class LogisticsExpenseCaptureWizard(models.TransientModel):
                     "An advance stands against the requester, and you have "
                     "no employee record for it to stand against. Ask the "
                     "administrator to create one, then key the advance."))
+        teams = self.env['logistics.expense']._teams_of_current_user()
+        if teams and self.originating_team not in teams:
+            raise UserError(self.env._(
+                "You key costs for your own service. Choose one of yours."))
         expense = self.env['logistics.expense'].create({
+            'originating_team': self.originating_team,
             'file_id': self.file_id.id,
             'category_id': self.category_id.id,
             'description': self.description,

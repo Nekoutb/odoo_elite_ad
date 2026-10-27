@@ -7,21 +7,40 @@ ORIGINATING_GROUPS = (
     'elite_clearance.group_clearance_operations',
     'elite_clearance.group_clearance_customer_service',
     'elite_clearance.group_clearance_transit',
+    'elite_clearance.group_clearance_logistics',
 )
 FINANCE_GROUP = 'elite_clearance.group_clearance_finance'
 # every role at once; exempt wherever an administrator is
 ADMIN_GROUP = 'elite_clearance.group_clearance_admin'
 # Which head signs for which team (owner spec 02/10/2026): the Head of
 # Service Operations approves what an Operations agent keyed, and so on.
+# The same head accepts the justification of that agent's advances
+# (owner 27/10/2026: it was the Head of Service Operations for every
+# team, and the Head of Service Transit could not clear their own
+# agent's receipts). Logistics is the fourth service, added the same day.
 TEAM_OF_GROUP = {
     'elite_clearance.group_clearance_operations': 'operations',
     'elite_clearance.group_clearance_customer_service': 'customer_service',
     'elite_clearance.group_clearance_transit': 'transit',
+    'elite_clearance.group_clearance_logistics': 'logistics',
 }
 HEAD_OF_TEAM = {
     'operations': 'elite_clearance.group_clearance_ops_manager',
     'customer_service': 'elite_clearance.group_clearance_customer_service_manager',
     'transit': 'elite_clearance.group_clearance_transit_manager',
+    'logistics': 'elite_clearance.group_clearance_logistics_manager',
+}
+TEAMS = [
+    ('operations', "Service Operations"),
+    ('customer_service', "Customer Service"),
+    ('transit', "Service Transit"),
+    ('logistics', "Service Logistics"),
+]
+# The checkpoint a head passes for each step that is theirs: the approval
+# of the cost, then the acceptance of its justification.
+HEAD_APPROVER_FIELD = {
+    'expense': 'clearance_expense_approver_ids',
+    'justification': 'clearance_justification_approver_ids',
 }
 
 # How an expense is paid is Finance's decision alone. An originating team
@@ -280,19 +299,18 @@ class LogisticsExpense(models.Model):
          ('settlement_submitted', "Awaiting Head of Service Finance"),
          ('settlement_approved', "Settlement Approved"),
          ('settled', "Settled"),
-         ('justification_submitted', "Justification: Operations"),
+         ('justification_submitted', "Justification: Head of Service"),
          ('justification_ops_approved', "Justification: Head of Service Finance"),
          ('justified', "Justified"),
          ('cancel', "Cancelled")],
         default='draft', required=True, tracking=True, index=True)
     originating_team = fields.Selection(
-        [('operations', "Service Operations"),
-         ('customer_service', "Customer Service"),
-         ('transit', "Service Transit")],
-        string="Keyed By", readonly=True, copy=False, index=True,
+        TEAMS, string="Requesting Service", readonly=True, copy=False,
+        index=True,
         help="The service whose agent keyed this cost. Its head is the "
-             "one who approves it. Empty when it was keyed by an "
-             "administrator or a migration, in which case any head may.")
+             "one who approves it, and who accepts the justification of "
+             "the advance. Empty when it was keyed by an administrator "
+             "who named no service, or by a migration: any head may then.")
     accrual_move_id = fields.Many2one(
         'account.move', string="Accrual Entry", readonly=True, copy=False,
         help="Dr Débours à engager / Cr the third party, posted when the "
@@ -807,10 +825,12 @@ class LogisticsExpense(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        team = self._team_of_current_user()
-        if team:
-            for vals in vals_list:
-                vals.setdefault('originating_team', team)
+        teams = self._teams_of_current_user()
+        for vals in vals_list:
+            if teams and vals.get('originating_team') not in teams:
+                # the dialog offers a choice only to somebody of several
+                # services; anybody else's cost is their own service's
+                vals['originating_team'] = teams[0]
         self._check_originating_team()
         for vals in vals_list:
             self._check_settlement_fields(vals)
@@ -882,7 +902,8 @@ class LogisticsExpense(models.Model):
         self.ensure_one()
         Task = self.env['clearance.task']
         kind = self.NOTIFY_KIND.get(self.state)
-        if kind == 'expense_approve' and self.originating_team:
+        if (kind in ('expense_approve', 'justification_approve')
+                and self.originating_team):
             # the head of the service that keyed it, and nobody else
             head = self.env.ref(HEAD_OF_TEAM[self.originating_team],
                                 raise_if_not_found=False)
@@ -1342,39 +1363,74 @@ class LogisticsExpense(models.Model):
             exp.company_id._clearance_check_approver(kind)
 
     @api.model
+    def _teams_of_user(self, user):
+        """The spending services this user belongs to, in the order of
+        TEAM_OF_GROUP - empty for an administrator, who is in every
+        group and operates for none of them."""
+        groups = user.sudo().all_group_ids
+        system = self.env.ref('base.group_system', raise_if_not_found=False)
+        admin = self.env.ref(ADMIN_GROUP, raise_if_not_found=False)
+        if (system and system in groups) or (admin and admin in groups):
+            return []
+        teams = []
+        for xmlid, team in TEAM_OF_GROUP.items():
+            group = self.env.ref(xmlid, raise_if_not_found=False)
+            if group and group in groups:
+                teams.append(team)
+        return teams
+
+    @api.model
+    def _teams_of_current_user(self):
+        """The services the current user keys for; empty under su."""
+        if self.env.su:
+            return []
+        return self._teams_of_user(self.env.user)
+
+    @api.model
     def _team_of_current_user(self):
         """The originating team the current user belongs to, or False."""
-        if self.env.su:
-            return False
-        user = self.env.user
-        # An administrator is in every group; they configure, they do
-        # not operate, and an expense they key belongs to no team. The
-        # Clearance Administrator is every team at once, so the same.
-        if user.has_group('base.group_system') or user.has_group(ADMIN_GROUP):
-            return False
-        for group, team in TEAM_OF_GROUP.items():
-            if user.has_group(group):
-                return team
-        return False
+        teams = self._teams_of_current_user()
+        return teams[0] if teams else False
 
-    def _check_manager(self):
-        """The head of the service that keyed it approves it.
+    @api.model
+    def _role_label(self, user, team):
+        """What this user is to the service named: its head, its agent,
+        or - naming no service - the administrator they are."""
+        groups = user.sudo().all_group_ids
+
+        def name(xmlid):
+            group = self.env.ref(xmlid, raise_if_not_found=False)
+            return group.name if group and group in groups else ""
+        if team:
+            head = name(HEAD_OF_TEAM[team])
+            if head:
+                return head
+            agent = next((name(g) for g, t in TEAM_OF_GROUP.items()
+                          if t == team), "")
+            if agent:
+                return agent
+        return name(ADMIN_GROUP) or name('base.group_system')
+
+    def _check_manager(self, kind='expense'):
+        """The head of the service that keyed it approves it - and accepts
+        its justification (owner 27/10/2026: one route for both).
 
         An explicit approver list on the company still wins, as it does
         for every checkpoint. Without one, the Head of Service Operations
         signs Operations' costs, the Head of Customer Service theirs, the
-        Head of Service Transit theirs - and a cost that belongs to no
-        team (keyed by an administrator or imported) may be signed by any
-        of the three, which is what the rule was before 02/10/2026.
+        Head of Service Transit theirs, the Head of Service Logistics
+        theirs - and a cost that belongs to no team (keyed by an
+        administrator or imported) may be signed by any of the four,
+        which is what the rule was before 02/10/2026.
         """
         for exp in self:
             company = exp.company_id
-            if company.clearance_expense_approver_ids:
-                company._clearance_check_approver('expense')
+            if company[HEAD_APPROVER_FIELD[kind]]:
+                company._clearance_check_approver(kind)
                 continue
             head = HEAD_OF_TEAM.get(exp.originating_team)
             if not head:
-                company._clearance_check_approver('expense')
+                company._clearance_check_approver(kind)
                 continue
             if not self.env.user.has_group(head):
                 labels = dict(exp._fields['originating_team'].selection)
@@ -1738,7 +1794,7 @@ class LogisticsExpense(models.Model):
             if exp.state == 'justification_ops_approved':
                 exp.company_id._clearance_check_approver('justification_finance')
             elif exp.state == 'justification_submitted':
-                exp.company_id._clearance_check_approver('justification')
+                exp._check_manager('justification')
             else:
                 raise UserError(self.env._(
                     "No justification is awaiting approval on %s.", exp.name))
@@ -1751,23 +1807,26 @@ class LogisticsExpense(models.Model):
                             | exp._clearance_users('settlement_key')))
 
     def action_justify(self):
-        """The Head of Service Operations accepts the documents as evidence of
-        what the money was spent on.
+        """The head of the service that keyed the advance accepts the
+        documents as evidence of what the money was spent on (owner
+        27/10/2026: the same head who approved the cost, no longer the
+        Head of Service Operations for everybody).
 
         It does not yet move anything: the reclassification is a
         movement between two accounts, so the Head of Service Finance signs it
         too (owner, 11/09/2026).
         """
         for exp in self:
-            exp.company_id._clearance_check_approver('justification')
+            exp._check_manager('justification')
             if exp.state != 'justification_submitted':
                 raise UserError(self.env._(
                     "%s has not been submitted for justification approval.",
                     exp.name))
             exp.write({'state': 'justification_ops_approved'})
             exp.message_post(body=self.env._(
-                "Justification accepted by Operations. It now awaits the "
-                "Head of Service Finance, who signs the reclassification."))
+                "Justification accepted by the head of service. It now "
+                "awaits the Head of Service Finance, who signs the "
+                "reclassification."))
 
     def action_justify_finance(self):
         """The Head of Service Finance signs it; the advance is reclassified from
@@ -1776,8 +1835,9 @@ class LogisticsExpense(models.Model):
             exp.company_id._clearance_check_approver('justification_finance')
             if exp.state != 'justification_ops_approved':
                 raise UserError(self.env._(
-                    "%s has not been accepted by Operations yet.", exp.name))
-            # The decision is the Head of Service Operations's; the entry that
+                    "%s has not been accepted by the head of service yet.",
+                    exp.name))
+            # The decision is the head of service's; the entry that
             # follows is the system's consequence of it. They hold the
             # operational authority, not accounting rights, so the
             # reclassification is written under sudo - the same reason the

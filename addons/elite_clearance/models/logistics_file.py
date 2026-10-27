@@ -1074,13 +1074,16 @@ class LogisticsFile(models.Model):
         def waiting(state):
             return live.filtered(lambda e: e.state == state)
 
-        rows = waiting('submitted')
-        if rows:
+        def head_of(rows):
             teams = set(rows.mapped('originating_team')) - {False}
             labels = dict(rows._fields['originating_team'].selection)
-            who = (self.env._("Head of %s", labels[teams.pop()])
-                   if len(teams) == 1 else self.env._("Head of Service"))
-            return who, self.env._("%s disbursement(s) to approve.", len(rows))
+            return (self.env._("Head of %s", labels[teams.pop()])
+                    if len(teams) == 1 else self.env._("Head of Service"))
+
+        rows = waiting('submitted')
+        if rows:
+            return (head_of(rows),
+                    self.env._("%s disbursement(s) to approve.", len(rows)))
         rows = waiting('approved')
         if rows:
             return (self.env._("Finance"),
@@ -1106,7 +1109,8 @@ class LogisticsFile(models.Model):
                     self.env._("%s cancellation(s) to execute.", len(rows)))
         rows = waiting('justification_submitted')
         if rows:
-            return (self.env._("Head of Service Operations"),
+            # the head of the service that keyed it (owner 27/10/2026)
+            return (head_of(rows),
                     self.env._("%s advance justification(s) to accept.",
                                len(rows)))
         rows = waiting('justification_ops_approved')

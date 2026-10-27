@@ -8,6 +8,21 @@
             <form string="Add a Disbursement">
                 <field name="file_id" invisible="1"/>
                 <field name="currency_id" invisible="1"/>
+                <field name="team_is_fixed" invisible="1"/>
+                <!-- Who is asking, and for which service (owner 27/10/2026):
+                     the service decides which head approves. An agent of one
+                     service sees theirs; somebody of several, or an
+                     administrator, chooses. -->
+                <group string="Requester">
+                    <group>
+                        <field name="requester_id" options="{'no_open': True, 'no_create': True}"/>
+                        <field name="requester_role"/>
+                    </group>
+                    <group>
+                        <field name="originating_team" readonly="team_is_fixed"
+                               force_save="1" required="1"/>
+                    </group>
+                </group>
                 <group>
                     <group>
                         <field name="category_id" options="{'no_create': True}"/>

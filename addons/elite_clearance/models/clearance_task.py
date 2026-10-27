@@ -1,6 +1,6 @@
 from odoo import api, fields, models, tools
 
-from .logistics_expense import HEAD_OF_TEAM
+from .logistics_expense import HEAD_OF_TEAM, TEAMS
 
 # Every checkpoint in the module, as one queue. The rows are a database
 # view over the files and expenses that are actually waiting - nothing is
@@ -14,12 +14,19 @@ KIND_GROUPS = {
     'expense_approve': (
         'elite_clearance.group_clearance_ops_manager',
         'elite_clearance.group_clearance_customer_service_manager',
-        'elite_clearance.group_clearance_transit_manager'),
+        'elite_clearance.group_clearance_transit_manager',
+        'elite_clearance.group_clearance_logistics_manager'),
     'settlement_key': ('elite_clearance.group_clearance_finance',),
     'settlement_approve': ('elite_clearance.group_clearance_finance_manager',),
     'disburse_cash': ('elite_clearance.group_clearance_cashier',),
     'disburse_bank': ('elite_clearance.group_clearance_treasury',),
-    'justification_approve': ('elite_clearance.group_clearance_ops_manager',),
+    # the head of the service that keyed the advance (owner 27/10/2026),
+    # narrowed to that head in _search like the approval of the cost
+    'justification_approve': (
+        'elite_clearance.group_clearance_ops_manager',
+        'elite_clearance.group_clearance_customer_service_manager',
+        'elite_clearance.group_clearance_transit_manager',
+        'elite_clearance.group_clearance_logistics_manager'),
     # anyone may hold an advance; the row is then narrowed to the one
     # person it stands against, in _search
     'advance_justify': ('elite_clearance.group_clearance_user',),
@@ -101,11 +108,9 @@ class ClearanceTask(models.Model):
     res_id = fields.Integer(readonly=True)
     file_id = fields.Many2one('logistics.file', readonly=True)
     originating_team = fields.Selection(
-        [('operations', "Service Operations"),
-         ('customer_service', "Customer Service"),
-         ('transit', "Service Transit")],
-        readonly=True, string="Keyed By",
-        help="Set only on a disbursement awaiting approval: the row is "
+        TEAMS, readonly=True, string="Requesting Service",
+        help="Set only on a disbursement awaiting approval, or an advance "
+             "awaiting the acceptance of its justification: the row is "
              "shown to the head of that service alone.")
     holder_user_id = fields.Many2one(
         'res.users', readonly=True, string="Whose",
@@ -596,12 +601,14 @@ class ClearanceTask(models.Model):
                       ('holder_user_id', '=', self.env.user.id)] + domain
         # A cost awaiting approval is its own service's head's: the Head
         # of Service Operations sees Operations' costs and nobody else's
-        # (owner spec 02/10/2026). A cost that belongs to no team is
-        # shown to every head, as before.
+        # (owner spec 02/10/2026), and the justification of an advance
+        # goes back to the same head (27/10/2026). A cost that belongs to
+        # no team is shown to every head, as before.
         if not self.env.su:
             mine = [team for team, group in HEAD_OF_TEAM.items()
                     if self.env.user.has_group(group)]
-            domain = ['|', ('kind', '!=', 'expense_approve'),
+            domain = ['|', ('kind', 'not in',
+                            ('expense_approve', 'justification_approve')),
                       '|', ('originating_team', '=', False),
                       ('originating_team', 'in', mine)] + domain
         # ... and never a file this user cannot open: a _table_query model

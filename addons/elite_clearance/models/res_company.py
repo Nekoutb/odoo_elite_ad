@@ -17,7 +17,8 @@ APPROVAL_KINDS = {
     'expense': ("clearance_expense_approver_ids",
                 ('elite_clearance.group_clearance_ops_manager',
                  'elite_clearance.group_clearance_customer_service_manager',
-                 'elite_clearance.group_clearance_transit_manager'),
+                 'elite_clearance.group_clearance_transit_manager',
+                 'elite_clearance.group_clearance_logistics_manager'),
                 "approve expenses before disbursement"),
     # Finance proposes how an expense is paid; the Head of Service Finance signs it.
     'settlement': ("clearance_settlement_approver_ids",
@@ -52,8 +53,13 @@ APPROVAL_KINDS = {
     'justification_finance': ("clearance_justification_finance_approver_ids",
                               ('elite_clearance.group_clearance_finance_manager',),
                               "sign an advance justification"),
+    # ... by the head of the service that keyed the advance (owner
+    # 27/10/2026), the same head who approved it.
     'justification': ("clearance_justification_approver_ids",
-                      ('elite_clearance.group_clearance_ops_manager',),
+                      ('elite_clearance.group_clearance_ops_manager',
+                       'elite_clearance.group_clearance_customer_service_manager',
+                       'elite_clearance.group_clearance_transit_manager',
+                       'elite_clearance.group_clearance_logistics_manager'),
                       "approve the justification of a staff advance"),
     # Recharging the client at anything other than cost. Above cost needs
     # Operations; below cost needs Operations AND the Head of Service Finance,

@@ -15,10 +15,10 @@
                             class="oe_highlight" invisible="state != 'draft'"/>
                     <button name="action_approve" type="object" string="Approve"
                             class="oe_highlight" invisible="state != 'submitted'"
-                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager"/>
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager"/>
                     <button name="action_open_rejection" type="object" context="{'rejection_method': 'action_refuse'}" string="Refuse"
                             invisible="state != 'submitted'"
-                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager"/>
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager"/>
                     <button name="action_submit_settlement" type="object" string="Send to Head of Service Finance"
                             class="oe_highlight" invisible="state != 'approved'"
                             groups="elite_clearance.group_clearance_finance"/>
@@ -53,15 +53,17 @@
                     <button name="action_submit_justification" type="object" string="Submit Justification"
                             class="oe_highlight"
                             invisible="state != 'settled' or payment_mode != 'advance' or not justification_required"/>
-                    <button name="action_justify" type="object" string="Approve Justification (Operations)"
+                    <!-- The head of the service that keyed the advance (owner
+                         27/10/2026) - the model refuses another service's head. -->
+                    <button name="action_justify" type="object" string="Approve Justification (Head of Service)"
                             class="oe_highlight" invisible="state != 'justification_submitted'"
-                            groups="elite_clearance.group_clearance_ops_manager"/>
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager"/>
                     <button name="action_justify_finance" type="object" string="Sign Justification (Head of Service Finance)"
                             class="oe_highlight" invisible="state != 'justification_ops_approved'"
                             groups="elite_clearance.group_clearance_finance_manager"/>
                     <button name="action_open_rejection" type="object" context="{'rejection_method': 'action_refuse_justification'}" string="Refuse Justification"
                             invisible="state not in ('justification_submitted', 'justification_ops_approved')"
-                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_finance_manager"/>
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager,elite_clearance.group_clearance_finance_manager"/>
                     <!-- Cancelling (owner 25/10/2026): the requester withdraws an
                          unpaid one; the Cashier cancels a till payment with the
                          cash back; a bank payment is requested, then Finance
@@ -100,6 +102,10 @@
                     <group>
                         <group>
                             <field name="file_id" readonly="state != 'draft'"/>
+                            <!-- who asked, and for which service: the service
+                                 decides which head approves (owner 27/10/2026) -->
+                            <field name="create_uid" string="Requested By" readonly="1"/>
+                            <field name="originating_team"/>
                             <field name="category_id" readonly="state not in ('draft', 'submitted')"/>
                             <field name="description" readonly="state not in ('draft', 'submitted')"/>
                             <field name="amount" readonly="state not in ('draft', 'submitted')"/>
@@ -308,6 +314,8 @@
                 <field name="amount" sum="Total"/>
                 <field name="currency_id" column_invisible="1"/>
                 <field name="date_requested" optional="hide"/>
+                <field name="create_uid" string="Requested By" optional="hide"/>
+                <field name="originating_team" optional="hide"/>
                 <field name="date_settled" optional="show"/>
                 <field name="date_justified" optional="hide"/>
                 <field name="is_legacy" optional="hide"/>
