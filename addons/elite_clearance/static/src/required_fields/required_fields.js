@@ -10,9 +10,18 @@ import { Field } from "@web/views/fields/field";
 
 const CLEARANCE_MODELS = /^(logistics|clearance)\./;
 
-function isBlank(value) {
+// Odoo stores an unkeyed Integer, Float or Monetary as 0 and treats it as
+// filled in, so `required` never stopped anybody on Packages or Weight
+// (the file's own gate does, later). The red mark reads 0 as blank for
+// those types: a mandatory figure of nought is not a figure.
+const NUMBER_TYPES = new Set(["integer", "float", "monetary"]);
+
+function isBlank(value, type) {
     if (value === false || value === null || value === undefined || value === "") {
         return true;
+    }
+    if (NUMBER_TYPES.has(type)) {
+        return !value;
     }
     if (Array.isArray(value)) {
         return value.length === 0;
@@ -38,7 +47,7 @@ patch(Field.prototype, {
             record.isInEdition &&
             classNames.o_required_modifier &&
             !classNames.o_readonly_modifier &&
-            isBlank(record.data[this.props.name])
+            isBlank(record.data[this.props.name], record.fields[this.props.name]?.type)
         ) {
             classNames.o_clearance_missing = true;
         }
