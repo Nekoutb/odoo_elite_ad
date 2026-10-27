@@ -288,6 +288,25 @@ class AccountMove(models.Model):
             words = "{:,}".format(rounded).replace(",", " ")
         return "%s %s" % (words.upper(), currency.name or "")
 
+    def _clearance_quantity_text(self, quantity):
+        """A quantity as the document shows it: whole when it is."""
+        text = "{:,.2f}".format(quantity or 0.0).rstrip('0').rstrip('.')
+        return text.replace(',', ' ')
+
+    def _clearance_cargo_value_text(self):
+        """The Valeur Facture as the owner's model prints it: the figure
+        in the cargo currency's own precision, the ISO code right after
+        (33 066 996XAF)."""
+        self.ensure_one()
+        file = self.logistics_file_id
+        currency = file.cargo_value_currency_id or self.currency_id
+        places = currency.decimal_places or 0
+        text = "{:,.{p}f}".format(file.cargo_value or 0.0, p=places)
+        whole, _dot, fraction = text.partition(".")
+        whole = whole.replace(",", " ")
+        figure = "%s,%s" % (whole, fraction) if fraction else whole
+        return "%s%s" % (figure, currency.name or "")
+
     def _clearance_money(self, amount):
         """A figure the way the document shows it: space-grouped, and to
         the currency's own precision rather than a hardcoded zero."""

@@ -116,7 +116,7 @@ class TestClearanceInvoicePrint(TransactionCase):
         file = self._billed_file()
         text = self._html(file.invoice_id)
         for label in ("Facture doit N°", "N° BL/N° LTA", "Reference",
-                      "N° Dossier", "Fournisseur", "Produits", "Valeur RVC",
+                      "N° Dossier", "Fournisseur", "Produits", "Valeur Facture",
                       "NBRE TC", "Type de TC", "POIDS (KG)", "NBRE DE COLIS",
                       "Catégorie", "Désignation", "Unité", "Quantité",
                       "Prix unitaire", "Montant", "Sous total",

@@ -11,7 +11,11 @@
 
     Borders follow the paper document, owner 05/09/2026: the two identity
     boxes and the cargo box carry an OUTER FRAME ONLY, and the line table
-    has column rules but no rules between rows.
+    has column rules but no rules between rows. The owner's model of
+    26/10/2026 (Modèle de facture Sofohny) sets the rest: the totals in a
+    shaded block without inner rules, the bank details and the company
+    line at the FOOT of the page under a rule, whatever the length of the
+    bill, so nothing trails below the amount in words.
   -->
 
   <template id="report_clearance_invoice_document">
@@ -25,7 +29,12 @@
       <style>
         /* Sized to fill about 90% of an A4 page with a typical bill
            (owner 27/10/2026: at 11px it left a third of the page blank). */
-        .o_clearance_invoice { font-size: 14px; color: #000; line-height: 1.3; }
+        .o_clearance_invoice { font-size: 13px; color: #000; line-height: 1.3;
+                               position: relative; min-height: 262mm;
+                               padding-bottom: 62mm; box-sizing: border-box; }
+        /* the bank details and the company line sit at the foot of the
+           sheet; the padding above keeps the lines off them */
+        .o_clearance_invoice .foot_block { position: absolute; left: 0; right: 0; bottom: 0; }
         /* Several documents in one print - a split bill's pair from
            Preview - each start on their own page. The legacy property:
            wkhtmltopdf's WebKit does not know break-before. */
@@ -52,15 +61,15 @@
                                              white-space: nowrap; }
         .o_clearance_invoice .lines td.ctr { text-align: center; }
         .o_clearance_invoice .lines tr.sub td { font-weight: bold; }
-        .o_clearance_invoice .totals td { border: 1px solid #000;
-                                          padding: 5px 8px;
+        .o_clearance_invoice .totals { background: #d9d9d9; }
+        .o_clearance_invoice .totals td { border: 0; padding: 4px 8px;
                                           font-weight: bold; }
         .o_clearance_invoice .totals td.num { text-align: right;
                                               white-space: nowrap; }
         .o_clearance_invoice .bank td { border: 0; padding: 2px 5px;
                                         font-style: italic; font-size: 12px;
                                         vertical-align: top; }
-        .o_clearance_invoice .bankbox { border: 1px solid #000; padding: 7px 8px; }
+        .o_clearance_invoice .bankbox { border-top: 1px solid #000; padding: 8px 4px 6px; }
         .o_clearance_invoice h2 { font-size: 24px; margin: 0; font-weight: bold; }
         .o_clearance_invoice .foot { text-align: center; font-size: 11px;
                                      border-top: 1px solid #000;
@@ -111,15 +120,11 @@
                 </tr>
                 <tr>
                   <td class="lbl">Produits</td>
-                  <td class="lbl">Valeur RVC</td>
+                  <td class="lbl">Valeur Facture</td>
                 </tr>
                 <tr>
                   <td><span t-field="file.goods_description"/></td>
-                  <td>
-                    <span t-field="file.cargo_value"
-                          t-options="{'widget': 'monetary',
-                                      'display_currency': file.cargo_value_currency_id or cur}"/>
-                  </td>
+                  <td><span t-esc="o._clearance_cargo_value_text()"/></td>
                 </tr>
               </table>
               <table t-else="">
@@ -204,15 +209,15 @@
             <td>Debours</td>
             <td><span t-esc="o._clearance_designation(line)"/></td>
             <td><span t-field="line.clearance_unit"/></td>
-            <td class="ctr"><span t-esc="'{:,.2f}'.format(line.quantity).rstrip('0').rstrip('.').replace(',', ' ')"/></td>
+            <td class="ctr"><span t-esc="o._clearance_quantity_text(line.quantity)"/></td>
             <td class="num"><span t-esc="o._clearance_money(line.price_subtotal + line.clearance_adjustment)"/></td>
             <td class="num"><span t-esc="o._clearance_money(line.price_subtotal + line.clearance_adjustment)"/></td>
           </tr>
           <tr class="sub" t-if="debours">
+            <td></td>
             <td>Sous total</td>
             <td></td>
-            <td></td>
-            <td class="ctr"><span t-esc="len(debours)"/></td>
+            <td class="ctr"><span t-esc="o._clearance_quantity_text(sum(debours.mapped('quantity')))"/></td>
             <td></td>
             <td class="num"><span t-esc="o._clearance_money(sum(debours.mapped('price_subtotal')) + sum(debours.mapped('clearance_adjustment')))"/></td>
           </tr>
@@ -221,15 +226,15 @@
             <td>Prestations</td>
             <td><span t-esc="o._clearance_designation(line)"/></td>
             <td><span t-field="line.clearance_unit"/></td>
-            <td class="ctr"><span t-esc="'{:,.2f}'.format(line.quantity).rstrip('0').rstrip('.').replace(',', ' ')"/></td>
+            <td class="ctr"><span t-esc="o._clearance_quantity_text(line.quantity)"/></td>
             <td class="num"><span t-esc="o._clearance_money(line.price_unit)"/></td>
             <td class="num"><span t-esc="o._clearance_money(line.price_subtotal)"/></td>
           </tr>
           <tr class="sub" t-if="prestations">
+            <td></td>
             <td>Sous total</td>
             <td></td>
-            <td></td>
-            <td></td>
+            <td class="ctr"><span t-esc="o._clearance_quantity_text(sum(prestations.mapped('quantity')))"/></td>
             <td></td>
             <td class="num"><span t-esc="o._clearance_money(sum(prestations.mapped('price_subtotal')))"/></td>
           </tr>
@@ -238,7 +243,7 @@
             <td></td>
             <td><span t-esc="o._clearance_designation(line)"/></td>
             <td><span t-field="line.clearance_unit"/></td>
-            <td class="ctr"><span t-esc="'{:,.2f}'.format(line.quantity).rstrip('0').rstrip('.').replace(',', ' ')"/></td>
+            <td class="ctr"><span t-esc="o._clearance_quantity_text(line.quantity)"/></td>
             <td class="num"><span t-esc="o._clearance_money(line.price_unit)"/></td>
             <td class="num"><span t-esc="o._clearance_money(line.price_subtotal)"/></td>
           </tr>
@@ -253,7 +258,7 @@
       <t t-set="due" t-value="o.amount_total - advances"/>
       <table style="margin-bottom:10px;">
         <tr>
-          <td style="width:48%;"></td>
+          <td style="width:52%;"></td>
           <td>
             <table class="totals">
               <tr>
@@ -307,7 +312,8 @@
            configured: the payment conditions belong on the invoice either
            way, and a silently absent block is how the owner ended up with
            an invoice missing its bank details entirely. -->
-      <div class="bankbox" style="margin-top:18px;">
+      <div class="foot_block">
+      <div class="bankbox">
         <table class="bank">
           <tr t-if="banks">
             <td style="width:20%;">BANK :</td>
@@ -353,6 +359,7 @@
         <t t-if="company.website"> - Site : <span t-field="company.website"/></t>
         <t t-if="company.vat"> - NIU : <span t-field="company.vat"/></t>
         <t t-if="company.company_registry"> - RC : <span t-field="company.company_registry"/></t>
+      </div>
       </div>
 
     </div>
