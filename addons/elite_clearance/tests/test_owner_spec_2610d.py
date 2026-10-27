@@ -85,7 +85,7 @@ class TestReferenceSeries(TransactionCase):
 
     # ------------------------------------------------------------------
     def _series(self, kind, code):
-        row = self.Series.search([('kind', '=', kind),
+        row = self.Series.search([('kind', '=', kind), ('declarable', '=', True),
                                   ('service_type_id', '=', self.services[code].id),
                                   ('company_id', '=', self.env.company.id)])
         self.assertEqual(len(row), 1, "%s %s" % (kind, code))

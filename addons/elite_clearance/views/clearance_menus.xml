@@ -35,10 +35,6 @@
               parent="menu_clearance_billing"
               action="action_logistics_billing_service" sequence="10"/>
 
-    <menuitem id="menu_clearance_general_ledger_nd" name="General Ledger — Non Declarable"
-              parent="menu_clearance_reporting" action="action_clearance_general_ledger_nd"
-              sequence="80" groups="account.group_account_readonly"/>
-
     <menuitem id="menu_clearance_reporting" name="Reporting"
               parent="menu_clearance_root" sequence="70"
               groups="group_clearance_user"/>
@@ -58,6 +54,12 @@
     <menuitem id="menu_clearance_reopenings" name="Reopenings"
               parent="menu_clearance_reporting"
               action="action_logistics_file_reopening" sequence="40"/>
+
+    <!-- Non Declarable (owner 27/10/2026): the journal items of the
+         non-declarable customers and journals, read apart. -->
+    <menuitem id="menu_clearance_general_ledger_nd" name="General Ledger — Non Declarable"
+              parent="menu_clearance_reporting" action="action_clearance_general_ledger_nd"
+              sequence="80" groups="account.group_account_readonly"/>
 
     <!-- Handling due to customers (owner's brief, 20/10/2026): journal
          items, so Billing and Finance only - the operations heads have
