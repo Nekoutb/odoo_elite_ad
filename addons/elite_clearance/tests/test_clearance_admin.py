@@ -94,6 +94,11 @@ class TestClearanceAdmin(TransactionCase):
             'journal_id': self.cash.id, 'vendor_id': self.vendor.id})
         self.assertFalse(exp.originating_team)
         self.assertEqual(exp.payment_mode, 'cash')
+        # the administrator brings the document like anybody (27/10/2026)
+        self.env['ir.attachment'].with_user(boss).create({
+            'name': "devis.pdf", 'res_model': 'logistics.expense',
+            'res_id': exp.id, 'raw': b"quote"})
+        exp.invalidate_recordset()
         exp.action_submit()
         exp.action_approve()
         exp.action_submit_settlement()
