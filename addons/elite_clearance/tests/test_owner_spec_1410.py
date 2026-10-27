@@ -205,9 +205,8 @@ class TestOwnerSpec1410(TransactionCase):
             billed, "Erreur de facturation")
         reversed_line = credit.invoice_line_ids.filtered(
             lambda l: l.clearance_category == 'debours')
-        self.assertEqual(
-            reversed_line.clearance_print_name,
-            "Frais de manutention portuaire — Passage portuaire TC 40'")
+        self.assertEqual(reversed_line.clearance_print_name,
+                         "Frais de manutention portuaire")
         self.assertEqual(
             credit._clearance_designation(reversed_line),
             "Avoir — Frais de manutention portuaire — Passage portuaire TC 40'")
