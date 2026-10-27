@@ -1,0 +1,16 @@
+// Owner 27/10/2026: a mandatory field still empty on a clearance form
+// reads red - its box and its label - until it is filled.
+.o_form_view .o_field_widget.o_clearance_missing {
+    .o_input,
+    input,
+    select,
+    textarea {
+        border-bottom: 2px solid #dc3545 !important;
+        background-color: #fff5f5;
+    }
+}
+
+.o_form_view .o_cell.o_wrap_label:has(+ .o_cell.o_wrap_input .o_clearance_missing) > label.o_form_label {
+    color: #dc3545;
+    font-weight: bold;
+}

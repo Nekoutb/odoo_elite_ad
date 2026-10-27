@@ -111,6 +111,8 @@ where no explicit approver list is set, the security groups apply.
             'elite_clearance/static/src/task_alerts/**/*',
             # My Tasks: the row click goes to the work itself
             'elite_clearance/static/src/task_list/**/*',
+            # mandatory fields still empty read red while keying
+            'elite_clearance/static/src/required_fields/**/*',
         ],
         # browser tests, loaded only when the server runs with --test-enable
         'web.assets_tests': [

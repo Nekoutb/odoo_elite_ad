@@ -1406,13 +1406,10 @@ class LogisticsExpense(models.Model):
         document (owner 26/10/2026) - unless its category is Débours
         urgent, which is converted to its proper category, document in
         hand, before billing. su-exempt like the other evidence gates:
-        fixtures and the importer are not requesters."""
+        fixtures and the importer are not requesters. Administrators are
+        NOT exempt (owner 27/10/2026: a Frais de BL went through without
+        its document): whoever keys the request brings the document."""
         if self.env.su or self.env.context.get('clearance_migration'):
-            return
-        user = self.env.user
-        if user.has_group('base.group_system') or user.has_group(ADMIN_GROUP):
-            # administrators configure; the Clearance Administrator is
-            # every role at once
             return
         for exp in self:
             category = exp.category_id.sudo()

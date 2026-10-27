@@ -176,7 +176,7 @@ class LogisticsBillingWizard(models.TransientModel):
     shipment_cargo_currency_id = fields.Many2one(
         'res.currency', string="RVC Currency", context={'active_test': False})
     cargo_currency_ids = fields.Many2many(
-        related='file_id.cargo_currency_ids')
+        related='file_id.cargo_currency_ids', context={'active_test': False})
     shipment_package_count = fields.Integer(string="Nombre de colis")
     shipment_weight_kg = fields.Float(string="Poids (kg)", digits=(16, 3))
     shipment_not_containerised = fields.Boolean(string="Not Containerised")

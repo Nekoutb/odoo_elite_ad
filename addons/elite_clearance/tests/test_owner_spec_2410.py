@@ -152,6 +152,7 @@ class TestOwnerSpec2410(TransactionCase):
         # Customer Service adds one, active in Accounting or not
         cny = Currency.search([('name', '=', 'CNY')])
         self.assertTrue(cny)
+        cny.active = False  # as on production, where only XAF is active
         self.assertNotIn(cny, file.cargo_currency_ids)
         wizard = self.env['clearance.cargo.currency.wizard'].with_user(
             self.cs_agent).create({})

@@ -12,6 +12,7 @@
 """
 from datetime import date
 
+from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 from .holding import give_holding_account
 
@@ -207,3 +208,22 @@ class TestNonDeclarable(TransactionCase):
         self.assertEqual(set(rows.mapped('kind')), {'file', 'billing', 'credit'})
         self.assertIn("non-declarable", rows[0].display_name)
         self.assertEqual(self._file(self.hidden).name, "%dN%s0002" % (self.year, code))
+
+    def test_05_an_administrator_brings_the_document_like_anybody(self):
+        """Owner 27/10/2026: a Frais de BL was submitted without its
+        document - by the administrator, whom the gate exempted."""
+        justifiable = self.env['logistics.expense.category'].create({
+            'name': "Frais de BL nd", 'code': "Y-BL", 'justification': 'justifiable'})
+        file = self._file(self.plain)
+        admin = self.env.ref('base.user_admin')
+        exp = self.env['logistics.expense'].with_user(admin).create({
+            'file_id': file.id, 'category_id': justifiable.id,
+            'description': "BL", 'amount': 25000, 'vendor_id': self.vendor.id})
+        with self.assertRaises(UserError):
+            exp.action_submit()
+        self.env['ir.attachment'].with_user(admin).create({
+            'name': "devis.pdf", 'res_model': 'logistics.expense',
+            'res_id': exp.id, 'raw': b"quote"})
+        exp.invalidate_recordset()
+        exp.action_submit()
+        self.assertEqual(exp.state, 'submitted')

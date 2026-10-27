@@ -196,7 +196,7 @@ class LogisticsFile(models.Model):
              "in the company currency.")
     cargo_currency_ids = fields.Many2many(
         'res.currency', compute='_compute_cargo_currencies',
-        string="Offered Cargo Currencies",
+        string="Offered Cargo Currencies", context={'active_test': False},
         help="The company's cargo currencies plus its own: what the Cargo "
              "Value Currency field offers.")
     cargo_display_currency_id = fields.Many2one(
