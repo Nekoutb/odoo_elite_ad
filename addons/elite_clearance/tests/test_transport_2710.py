@@ -300,12 +300,13 @@ class TestTransport2710(TransactionCase):
         self.assertFalse(self._tasks(self.logistics_agent, 'transport_quote'))
 
     def test_06_an_advance_splits_the_cost_in_two(self):
-        file, req = self._approved_request(amount=200000, advance=30.0)
+        # 100 000 sits in tier 1: one quotation is enough
+        file, req = self._approved_request(amount=100000, advance=30.0)
         self.assertEqual(len(req.expense_ids), 2)
         amounts = sorted(req.expense_ids.mapped('amount'))
-        self.assertEqual(amounts, [60000, 140000])
+        self.assertEqual(amounts, [30000, 70000])
         self.assertTrue(all(e.state == 'approved' for e in req.expense_ids))
-        balance = req.expense_ids.filtered(lambda e: e.amount == 140000)
+        balance = req.expense_ids.filtered(lambda e: e.amount == 70000)
         self.assertIn("Solde à la livraison", balance.description)
 
     def test_07_a_refusal_goes_back_to_the_requester_with_the_reason(self):
