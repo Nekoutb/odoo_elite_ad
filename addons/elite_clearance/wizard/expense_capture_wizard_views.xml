@@ -40,7 +40,8 @@
                         <field name="manifesting_date"
                                invisible="not needs_manifesting_date"
                                required="needs_manifesting_date"/>
-                        <field name="amount"/>
+                        <!-- No currency symbol inside the box: it sat in front of the figure and hid what was being typed (owner 27/10/2026). -->
+                        <field name="amount" options="{'no_symbol': True}"/>
                         <field name="date_requested"/>
                     </group>
                 </group>

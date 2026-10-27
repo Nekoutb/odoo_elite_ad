@@ -108,7 +108,8 @@
                             <field name="originating_team"/>
                             <field name="category_id" readonly="state not in ('draft', 'submitted')"/>
                             <field name="description" readonly="state not in ('draft', 'submitted')"/>
-                            <field name="amount" readonly="state not in ('draft', 'submitted')"/>
+                            <!-- No currency symbol inside the box: it sat in front of the figure and hid what was being typed (owner 27/10/2026). -->
+                            <field name="amount" readonly="state not in ('draft', 'submitted')" options="{'no_symbol': True}"/>
                             <field name="currency_id" invisible="1"/>
                             <field name="company_id" invisible="1"/>
                             <field name="can_edit_payment" invisible="1"/>
@@ -251,7 +252,7 @@
               <field name="category_id" readonly="state not in ('draft', 'submitted')"/>
               <field name="description" placeholder="e.g. container MSCU1234567, 2 days"
                      readonly="state not in ('draft', 'submitted')"/>
-              <field name="amount" readonly="state not in ('draft', 'submitted')"/>
+              <field name="amount" readonly="state not in ('draft', 'submitted')" options="{'no_symbol': True}"/>
               <field name="currency_id" invisible="1"/>
               <field name="date_requested"/>
               <field name="file_id" invisible="1"/>
