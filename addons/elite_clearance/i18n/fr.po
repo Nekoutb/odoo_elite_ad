@@ -1267,6 +1267,7 @@ msgstr "Un nouveau dossier attend une approbation."
 msgid ""
 "A non-declarable client's entries are ticked Non Declarable in the general ledger and their documents count on their own series."
 msgstr ""
+"Les écritures d'un client non déclarable sont cochées Non déclarable dans le grand livre et ses documents comptent sur leur propre série."
 
 #. module: elite_clearance
 #: model:ir.model.constraint,message:elite_clearance.constraint_logistics_port_name_uniq
@@ -4519,6 +4520,7 @@ msgstr ""
 msgid ""
 "Every line of every entry posted in these journals is ticked Non Declarable in the general ledger, whoever the partner and whatever raised the entry - a secondary till, for instance. A customer is ticked Non Declarable on their own record."
 msgstr ""
+"Chaque ligne de chaque écriture passée dans ces journaux est cochée Non déclarable dans le grand livre, quel que soit le tiers et quelle que soit l'origine de l'écriture - une caisse secondaire, par exemple. Un client est coché Non déclarable sur sa propre fiche."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_non_declarable_journal_ids
