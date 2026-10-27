@@ -1332,6 +1332,7 @@ msgid ""
 "            the jobs always billed the same way. Pick it on the billing screen under\n"
 "            <b>Billing template</b>."
 msgstr ""
+"Un modèle est l'ensemble des lignes de prestations - frais d'ouverture, HAD contractuel par conteneur, règle de commission - que l'écran de facturation remplit en un clic pour les dossiers toujours facturés de la même façon. Choisissez-le sur l'écran de facturation sous <b>Modèle de facturation</b>."
 
 #. module: elite_clearance
 #. odoo-python
@@ -1710,12 +1711,12 @@ msgstr "Modifier la facture émise"
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "Amend — %s"
-msgstr ""
+msgstr "Modification — %s"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__amend
 msgid "Amending an issued invoice"
-msgstr ""
+msgstr "Modification d'une facture émise"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_sage_payment_wizard__amount
@@ -1775,6 +1776,7 @@ msgstr "Une catégorie de débours porte déjà ce code."
 msgid ""
 "An invoice of this file is issued under its number and not yet confirmed: the billing agent may still amend it."
 msgstr ""
+"Une facture de ce dossier est émise sous son numéro et pas encore confirmée : l'agent de facturation peut encore la modifier."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__category_is_urgent
@@ -2550,7 +2552,7 @@ msgstr "Peut modifier le paiement"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__can_sign_off_cash
 msgid "Can Sign Off Cash"
-msgstr ""
+msgstr "Peut acquitter les espèces"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__can_start
@@ -3332,12 +3334,12 @@ msgstr "Compte de produits de la commission (706x)"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__billing_commission_manual_amount
 msgid "Commission Keyed"
-msgstr ""
+msgstr "Commission saisie"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__billing_commission_manual
 msgid "Commission Keyed by Hand"
-msgstr ""
+msgstr "Commission saisie à la main"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__billing_commission_side
@@ -5822,6 +5824,7 @@ msgstr "Titre de la facture"
 msgid ""
 "Invoice%(s)s %(verb)s (%(names)s): disbursements %(oop)s recharged at %(charged)s, services %(fees)s."
 msgstr ""
+"Facture%(s)s %(verb)s (%(names)s) : débours %(oop)s refacturés à %(charged)s, prestations %(fees)s."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__date_billed
@@ -5902,12 +5905,12 @@ msgstr "Émise dans Odoo"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__invoice_issued_draft
 msgid "Issued invoice to confirm"
-msgstr ""
+msgstr "Facture émise à confirmer"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_wizard__amend_invoice_ids
 msgid "Issued invoices being amended"
-msgstr ""
+msgstr "Factures émises en cours de modification"
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_invoice_credit_wizard__reason
@@ -8009,7 +8012,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_template_line__quantity
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_template_line__quantity_mode
 msgid "Quantity"
-msgstr ""
+msgstr "Quantité"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
@@ -9476,7 +9479,7 @@ msgstr "Total Teese (TTC)"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_template_line__template_id
 msgid "Template"
-msgstr ""
+msgstr "Modèle"
 
 #. module: elite_clearance
 #: model:ir.model.constraint,message:elite_clearance.constraint_logistics_billing_service_name_company_uniq
@@ -9768,6 +9771,7 @@ msgid ""
 "                        the file. A quantity read off the file uses its equivalent\n"
 "                        containers or its packages."
 msgstr ""
+"Les débours ne sont jamais dans un modèle : ils sont ce qui a été payé sur le dossier. Une quantité lue sur le dossier utilise ses conteneurs équivalents ou ses colis."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file_document_date_wizard__line_ids
@@ -10404,6 +10408,7 @@ msgstr ""
 msgid ""
 "Ticked: the commission is the figure keyed below, not the rate on the disbursements. Kept with the file."
 msgstr ""
+"Coché : la commission est le montant saisi ci-dessous, et non le taux sur les débours. Conservé avec le dossier."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_template__skip_commission
@@ -10675,7 +10680,7 @@ msgstr "Unité"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_template_line__unit_price
 msgid "Unit Price"
-msgstr ""
+msgstr "Prix unitaire"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
@@ -10745,7 +10750,7 @@ msgstr "Hors taxes"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__category_is_urgent
 msgid "Urgent category"
-msgstr ""
+msgstr "Catégorie urgente"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
@@ -12028,12 +12033,12 @@ msgstr "ex. 2026IM0019"
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_reference_series_view_list
 msgid "e.g. EL26IM993"
-msgstr ""
+msgstr "par ex. EL26IM993"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_billing_template_view_form
 msgid "e.g. Export placage — client model"
-msgstr ""
+msgstr "par ex. Export placage — modèle client"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_category_view_form
@@ -12077,7 +12082,7 @@ msgstr "dossier"
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.billing_wizard_view_form
 msgid "fill the lines from a billing template"
-msgstr ""
+msgstr "remplir les lignes depuis un modèle de facturation"
 
 #. module: elite_clearance
 #. odoo-python
@@ -12261,7 +12266,7 @@ msgstr ""
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_billing_template_view_form
 msgid "when this template applies, who asked for it"
-msgstr ""
+msgstr "quand ce modèle s'applique, qui l'a demandé"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_capture_wizard_view_form
