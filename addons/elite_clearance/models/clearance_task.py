@@ -42,6 +42,12 @@ KIND_GROUPS = {
     'cancel_execute': ('elite_clearance.group_clearance_finance',),
     'billing': ('elite_clearance.group_clearance_billing',),
     'billing_service': ('elite_clearance.group_clearance_ops_manager',),
+    # a Débours urgent is its requester's to convert, document in hand,
+    # before the file can be billed (owner 27/10/2026); narrowed to them
+    'urgent_convert': ('elite_clearance.group_clearance_user',),
+    # an invoice issued from the billing screen and not yet confirmed
+    # (owner 27/10/2026)
+    'invoice_confirm': ('elite_clearance.group_clearance_billing',),
     # anybody who has keyed a cost on a file is working it; the row is
     # then narrowed to that person, in _search
     'ongoing_file': ('elite_clearance.group_clearance_user',),
@@ -49,7 +55,8 @@ KIND_GROUPS = {
 
 # The kinds that are one PERSON's rather than a department's: _search
 # shows the row to the user named in holder_user_id and nobody else.
-PERSONAL_KINDS = ('advance_justify', 'cash_signoff', 'ongoing_file')
+PERSONAL_KINDS = ('advance_justify', 'cash_signoff', 'ongoing_file',
+                  'urgent_convert')
 
 KINDS = [
     ('expense_approve', "Approve expense"),
@@ -72,6 +79,8 @@ KINDS = [
     ('cancel_execute', "Execute a cancellation"),
     ('billing', "Bill the file"),
     ('billing_service', "Approve a billable service"),
+    ('urgent_convert', "Convert a Débours urgent"),
+    ('invoice_confirm', "Confirm invoices"),
     ('ongoing_file', "Ongoing files"),
 ]
 
@@ -387,6 +396,61 @@ class ClearanceTask(models.Model):
               JOIN res_company c ON c.id = f.company_id
              WHERE f.state = 'in_progress'
             """ % self._text('f.name'),
+            # A Débours urgent stands on the file until its requester
+            # converts it to its proper category, document in hand, and
+            # the file cannot be billed until then (owner 27/10/2026):
+            # the requester's own task, like an advance to justify.
+            """
+            SELECT (21 * 10000000 + e.id) AS id,
+                   %s AS name,
+                   'urgent_convert' AS kind,
+                   'logistics.expense' AS res_model,
+                   e.id AS res_id,
+                   e.file_id AS file_id,
+                   f.partner_id AS partner_id,
+                   e.description AS detail,
+                   e.amount AS amount,
+                   e.date_requested AS date_deadline,
+                   e.company_id AS company_id,
+                   c.currency_id AS currency_id,
+                   e.create_uid AS holder_user_id,
+                   NULL::varchar AS originating_team,
+                   e.write_date AS date_landed
+              FROM logistics_expense e
+              JOIN logistics_file f ON f.id = e.file_id
+              JOIN res_company c ON c.id = e.company_id
+              JOIN logistics_expense_category cat ON cat.id = e.category_id
+             WHERE COALESCE(cat.is_urgent, FALSE)
+               AND e.state <> 'cancel'
+               AND NOT COALESCE(e.is_legacy, FALSE)
+               AND f.state IN ('draft', 'in_progress', 'ops_closed')
+            """ % self._text('e.name'),
+            # an invoice issued from the billing screen and not yet
+            # confirmed (owner 27/10/2026): the Billing Agent's to confirm,
+            # which posts it. The same test as account.move._clearance_issued.
+            """
+            SELECT (22 * 10000000 + m.id) AS id,
+                   m.name::text AS name,
+                   'invoice_confirm' AS kind,
+                   'account.move' AS res_model,
+                   m.id AS res_id,
+                   m.logistics_file_id AS file_id,
+                   m.partner_id AS partner_id,
+                   'Issued; confirm to post it' AS detail,
+                   m.amount_total AS amount,
+                   COALESCE(m.invoice_date, m.create_date::date) AS date_deadline,
+                   m.company_id AS company_id,
+                   m.currency_id AS currency_id,
+                   NULL::integer AS holder_user_id,
+                   NULL::varchar AS originating_team,
+                   m.write_date AS date_landed
+              FROM account_move m
+             WHERE m.logistics_file_id IS NOT NULL
+               AND m.move_type = 'out_invoice'
+               AND m.state = 'draft'
+               AND NOT COALESCE(m.is_legacy, FALSE)
+               AND m.name IS NOT NULL AND m.name <> '/'
+            """,
             # a proposed revenue line, waiting for Operations to allow it
             """
             SELECT (14 * 10000000 + s.id) AS id,
@@ -509,8 +573,13 @@ class ClearanceTask(models.Model):
         self.env['logistics.file'].flush_model(['opening_state'])
         self.env['account.journal'].flush_model()
         self.env['logistics.billing.service'].flush_model()
-        self.env['account.move'].flush_model(['state', 'clearance_voided'])
+        self.env['account.move'].flush_model([
+            'state', 'clearance_voided', 'name', 'move_type',
+            'logistics_file_id', 'is_legacy', 'amount_total', 'partner_id',
+            'invoice_date'])
         self.env['account.move.line'].flush_model(['clearance_credited'])
+        # the urgent category behind a Débours urgent to convert
+        self.env['logistics.expense.category'].flush_model(['is_urgent'])
         # the holder's queue joins hr_employee for the user behind it
         self.env['hr.employee'].flush_model(['user_id'])
         # the signed voucher that releases a cash sign-off row

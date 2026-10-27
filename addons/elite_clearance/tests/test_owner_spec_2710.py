@@ -227,3 +227,76 @@ class TestNonDeclarable(TransactionCase):
         exp.invalidate_recordset()
         exp.action_submit()
         self.assertEqual(exp.state, 'submitted')
+
+    # ------------------------------------------------------------------
+    def _user(self, name, group):
+        return self.env['res.users'].create({
+            'name': name, 'login': name.lower().replace(' ', '.') + "@nd.test",
+            'group_ids': [(6, 0, [self.env.ref(
+                'elite_clearance.group_clearance_' + group).id])]})
+
+    def test_06_a_debours_urgent_is_its_requesters_task_until_converted(self):
+        """Owner 27/10/2026: converting a Débours urgent to its proper
+        category is a blocking point for the billing, so it sits under
+        My Tasks - the requester's, who brings the document."""
+        urgent = self.env['logistics.expense.category'].create({
+            'name': "Débours urgent nd", 'code': "Y-URG",
+            'justification': 'justifiable', 'is_urgent': True})
+        proper = self.env['logistics.expense.category'].create({
+            'name': "Frais de BL nd2", 'code': "Y-BL2",
+            'justification': 'justifiable'})
+        requester = self._user("Ops Agent ND", 'operations')
+        colleague = self._user("Ops Colleague ND", 'operations')
+        file = self._file(self.plain)
+        exp = self.env['logistics.expense'].with_user(requester).create({
+            'file_id': file.id, 'category_id': urgent.id,
+            'description': "BL urgent", 'amount': 25000,
+            'vendor_id': self.vendor.id})
+        exp.with_user(requester).action_submit()   # no document asked yet
+        Task = self.env['clearance.task']
+        row = [('kind', '=', 'urgent_convert'), ('res_id', '=', exp.id)]
+        task = Task.with_user(requester).search(row)
+        self.assertTrue(task, "the requester's task")
+        self.assertEqual(task.kind_label, "Convert a Débours urgent")
+        self.assertEqual(task.file_id, file)
+        self.assertFalse(Task.with_user(colleague).search(row),
+                         "one person's, not the department's")
+        with self.assertRaises(UserError, msg="no document, no conversion"):
+            exp.with_user(requester).write({'category_id': proper.id})
+        self.env['ir.attachment'].with_user(requester).create({
+            'name': "devis.pdf", 'res_model': 'logistics.expense',
+            'res_id': exp.id, 'raw': b"quote"})
+        exp.invalidate_recordset()
+        exp.with_user(requester).write({'category_id': proper.id})
+        self.assertFalse(Task.with_user(requester).search(row),
+                         "converted: the task is done")
+
+    def test_07_an_issued_invoice_is_the_billing_agents_to_confirm(self):
+        """Owner 27/10/2026: the invoices pending confirmation sit under
+        the Billing Agent's My Tasks as "Confirm invoices"."""
+        biller = self._user("Billing Agent ND", 'billing')
+        ops = self._user("Ops Agent ND2", 'operations')
+        file = self._file(self.plain)
+        self._paid(file, 100000)
+        file.customs_fee_amount = 30000
+        file.action_close_operations()
+        self.env['logistics.billing.wizard'].with_context(
+            active_id=file.id).create({}).action_create_invoice()
+        invoice = file.invoice_id
+        self.assertEqual(invoice.state, 'draft', "issued, not confirmed")
+        Task = self.env['clearance.task']
+        row = [('kind', '=', 'invoice_confirm'), ('res_id', '=', invoice.id)]
+        task = Task.with_user(biller).search(row)
+        self.assertTrue(task, "in the Billing Agent's tasks")
+        self.assertEqual(task.kind_label, "Confirm invoices")
+        self.assertEqual(task.name, invoice.name)
+        self.assertEqual(task.file_id, file)
+        self.assertEqual(task.amount, invoice.amount_total)
+        action = task.action_open()
+        self.assertEqual((action['res_model'], action['res_id']),
+                         ('account.move', invoice.id))
+        self.assertFalse(Task.with_user(ops).search(row),
+                         "not Operations' task")
+        invoice.action_post()
+        self.assertFalse(Task.with_user(biller).search(row),
+                         "confirmed: the task is done")

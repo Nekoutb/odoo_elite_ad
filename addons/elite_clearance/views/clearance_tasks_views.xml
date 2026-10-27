@@ -16,7 +16,7 @@
       <list string="My Tasks" create="false" delete="false"
             js_class="clearance_task_list"
             default_order="date_deadline asc"
-            decoration-warning="kind in ['doc_waiver', 'advance_waiver']"
+            decoration-warning="kind in ['doc_waiver', 'advance_waiver', 'urgent_convert']"
             decoration-info="kind in ['recharge_ops', 'recharge_gm']">
         <field name="kind" string="Action needed"/>
         <field name="name" string="Reference"/>

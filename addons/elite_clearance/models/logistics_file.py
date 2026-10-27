@@ -2570,6 +2570,12 @@ class LogisticsFile(models.Model):
                 "advances was NOT invoiced and stays on 421101 against the "
                 "holder, to recover separately.",
                 amount=self.unjustified_advance_total))
+        # the issued invoice now waits for its confirmation: the other
+        # Billing Agents are told (owner 27/10/2026)
+        Task = self.env['clearance.task']
+        for invoice in invoices:
+            Task._notify_if_queued('invoice_confirm', invoice,
+                                   detail=invoice.name)
         return invoices
 
     def _standing_debours_charged(self):
