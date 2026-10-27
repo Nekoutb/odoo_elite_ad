@@ -45,14 +45,15 @@ class ResPartner(models.Model):
     # declare beside the rest of it (owner spec 15/09/2026, redone
     # 27/10/2026 as "Non Declarable"): every journal line of every entry
     # linked to the customer is ticked Non Declarable in the general
-    # ledger, and their files, invoices and credit notes keep the same
-    # structure of number on their own series, counted from 0001.
+    # ledger, and every posted entry carries a second, sequential number
+    # in addition to the ordinary one (the evening's revision: the
+    # ordinary numbering is the same for everybody).
     clearance_non_declarable = fields.Boolean(
         string="Non Declarable", tracking=True,
         help="Every journal line of every entry linked to this customer "
              "or vendor is ticked Non Declarable in the general ledger, and "
-             "their files, invoices and credit notes are numbered from the "
-             "non-declarable series (same structure, own count from 0001).")
+             "every posted entry carries a second, sequential number "
+             "(Undeclared N°) in addition to its ordinary number.")
     # the older reading of the same fact, kept for the file's ribbon
     clearance_disclosure = fields.Selection(
         [('disclosed', "Disclosed"), ('undisclosed', "Undisclosed")],

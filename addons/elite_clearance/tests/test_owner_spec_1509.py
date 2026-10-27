@@ -252,30 +252,37 @@ class TestOwnerSpec1509(TransactionCase):
         self.assertEqual(invoice._clearance_advances()[:2], (200000, 38500))
 
     # =================================================================
-    # 3. Non-declarable accounts take their own numbering (owner
-    #    27/10/2026, revising the undisclosed series of 15/09: the same
-    #    structure, an N after the year, their own count from 0001)
+    # 3. Non-declarable accounts: the same numbering as everybody, and a
+    #    second, sequential number on every posted entry (owner
+    #    27/10/2026, evening - revising the morning's own series, which
+    #    revised the undisclosed series of 15/09)
     # =================================================================
-    def test_06_a_non_declarable_client_is_numbered_on_its_own_count(self):
+    def test_06_a_non_declarable_client_is_numbered_like_everybody_plus_one(self):
         plain = self._file()
         self.assertIn("V-SPC", plain.name, plain.name)
 
         hidden = self._file(self.hidden_client)
-        self.assertIn("NV-SPC0001", hidden.name, hidden.name)
+        self.assertIn("V-SPC", hidden.name, hidden.name)
+        self.assertNotIn("NV-SPC", hidden.name, "one series for everybody")
         self.assertEqual(hidden.partner_disclosure, 'undisclosed')
         self.assertTrue(self.hidden_client.clearance_non_declarable)
 
         self._disburse(hidden)
         hidden.action_close_operations()
         self._wizard(hidden).action_create_invoice()
-        self.assertIn("NV-SPC001", hidden.invoice_id.name,
-                      hidden.invoice_id.name)
+        invoice = hidden.invoice_id
+        self.assertNotIn("NV-SPC", invoice.name, invoice.name)
+        self.assertFalse(invoice.non_declarable_name, "issued, not yet posted")
+        invoice.action_post()
+        self.assertIn("NV-SPC001", invoice.non_declarable_name,
+                      "the second number comes with the posting")
 
-    def test_07_the_ordinary_count_is_not_disturbed(self):
+    def test_07_the_ordinary_count_is_shared(self):
         first = self._file()
-        self._file(self.hidden_client)
+        hidden = self._file(self.hidden_client)
         second = self._file()
-        self.assertEqual(int(second.name[-4:]), int(first.name[-4:]) + 1)
+        self.assertEqual(int(hidden.name[-4:]), int(first.name[-4:]) + 1)
+        self.assertEqual(int(second.name[-4:]), int(hidden.name[-4:]) + 1)
 
     # =================================================================
     # 4. What can never be justified is not waited on

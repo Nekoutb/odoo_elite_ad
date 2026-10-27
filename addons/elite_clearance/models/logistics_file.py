@@ -511,8 +511,8 @@ class LogisticsFile(models.Model):
     partner_disclosure = fields.Selection(
         related='partner_id.clearance_disclosure', string="Client Account",
         help="A non-declarable client's entries are ticked Non Declarable "
-             "in the general ledger and their documents count on their "
-             "own series.")
+             "in the general ledger and carry a second, sequential number "
+             "in addition to the ordinary one.")
     reopen_count = fields.Integer(readonly=True, copy=False)
     # Every reopening is a row (owner 16/10/2026): the reason chosen from
     # the list, who approved it, where the file went. The LAST reason is
@@ -1158,13 +1158,6 @@ class LogisticsFile(models.Model):
     # CRUD
     # =====================================================================
     @api.model
-    def _reference_declarable(self, partner):
-        """Which series a document for `partner` counts on: the ordinary
-        one, or the non-declarable customers' own (owner 27/10/2026) -
-        the same structure, its own count from 0001."""
-        return not (partner and partner.commercial_partner_id.clearance_non_declarable)
-
-    @api.model
     def _next_reference(self, kind, service_type, company, partner=None):
         """Structured references per service type, yearly:
         files:   2026IM0009  = %(year)s + type code + 4-digit sequence
@@ -1172,14 +1165,14 @@ class LogisticsFile(models.Model):
         The sequence per (kind, type, company) is created on first use and
         resets each year; ir.sequence guarantees no duplicates.
 
-        A NON-DECLARABLE client's documents (owner 27/10/2026, replacing
-        the undisclosed series of 15/09/2026) read the same way with an
-        N after the year - 2026NIM0001, EL26NIM001, AV26NIM001 - and
-        count on their own series, from 0001.
+        ONE series for everybody (owner 27/10/2026, evening, revising the
+        morning): a non-declarable client's documents take the same
+        number as the others' - their posted entries carry a SECOND,
+        sequential number on top, see `non_declarable.py`. `partner` is
+        accepted for the callers and no longer chooses anything.
         """
         return self._get_reference_sequence(
-            kind, service_type, company,
-            declarable=self._reference_declarable(partner)).next_by_id()
+            kind, service_type, company).next_by_id()
 
     @api.model
     def _get_reference_sequence(self, kind, service_type, company, declarable=True):

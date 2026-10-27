@@ -7,8 +7,9 @@
   Non Declarable tick in the journal items.
 - A journal chosen in Settings: every line of every entry in it is
   ticked, whoever the partner, clearance or not.
-- Their files and invoices keep the same structure of number on their
-  own series from 0001, without disturbing the ordinary count.
+- Their documents take the same number as everybody's, and every posted
+  entry ticked Non Declarable carries a second, sequential number of its
+  own, across the whole ledger (the evening's revision).
 """
 from datetime import date
 
@@ -184,30 +185,103 @@ class TestNonDeclarable(TransactionCase):
         self.plain.clearance_non_declarable = False
         self.assertFalse(invoice.non_declarable)
 
-    def test_04_their_numbers_keep_the_structure_on_their_own_count(self):
+    def test_04_the_ordinary_number_for_everybody_and_a_second_for_the_undeclared(self):
+        """Owner 27/10/2026, evening (revising the morning): a
+        non-declarable customer's documents take the SAME number as
+        everybody's, and every posted entry ticked Non Declarable carries
+        a second, sequential number of its own - the whole ledger."""
         first = self._file(self.plain)
         hidden = self._file(self.hidden)
         second = self._file(self.plain)
         code = self.service.code
-        self.assertTrue(first.name.startswith("%d%s" % (self.year, code)), first.name)
-        self.assertEqual(hidden.name, "%dN%s0001" % (self.year, code),
-                         "same structure, the N after the year, its own count")
-        self.assertEqual(int(second.name[-4:]), int(first.name[-4:]) + 1,
-                         "the ordinary count is not disturbed")
+        prefix = "%d%s" % (self.year, code)
+        for file in (first, hidden, second):
+            self.assertTrue(file.name.startswith(prefix), file.name)
+        self.assertEqual(int(hidden.name[-4:]), int(first.name[-4:]) + 1,
+                         "one count for everybody")
+        self.assertEqual(int(second.name[-4:]), int(hidden.name[-4:]) + 1)
         self.assertEqual(hidden.partner_disclosure, 'undisclosed')
+        plain_invoice = self._billed(first)
+        self.assertFalse(plain_invoice.non_declarable_name,
+                         "a declarable customer: one number")
         invoice = self._billed(hidden)
-        self.assertEqual(invoice.name, "EL%sN%s001" % (self.yy, code))
+        self.assertTrue(invoice.name.startswith("EL%s%s" % (self.yy, code)),
+                        invoice.name)
+        self.assertEqual(invoice.non_declarable_name, "EL%sN%s001" % (self.yy, code),
+                         "the second number, on its own count")
+        self.assertTrue(all(l.non_declarable_name == invoice.non_declarable_name
+                            for l in invoice.line_ids),
+                        "read on every journal item of the entry")
         had = invoice.invoice_line_ids.filtered(
             lambda l: l.clearance_service_kind == 'customs_fee')
         credit = invoice._clearance_raise_credit_note(had, "test")
-        self.assertEqual(credit.name, "AV%sN%s001" % (self.yy, code))
-        # the series screen shows the non-declarable rows
+        self.assertTrue(credit.name.startswith("AV%s%s" % (self.yy, code)), credit.name)
+        self.assertEqual(credit.non_declarable_name, "AV%sN%s001" % (self.yy, code))
+        # an entry that is no invoice counts per journal
+        exp = self.env['logistics.expense'].search([('file_id', '=', hidden.id)], limit=1)
+        settlement = exp.settlement_move_id
+        self.assertTrue(settlement.non_declarable)
+        self.assertEqual(settlement.non_declarable_name,
+                         "N%s/%d/00001" % (self.cash.code, self.year))
+        self.assertEqual(exp.accrual_move_id.non_declarable_name,
+                         "N%s/%d/00001" % (self.misc.code, self.year))
+        # the next bill counts on
+        self.assertEqual(self._billed(self._file(self.hidden)).non_declarable_name,
+                         "EL%sN%s002" % (self.yy, code))
+        # the series screen: the second-number rows of the documents
         Series = self.env['clearance.reference.series']
         rows = Series.search([('service_type_id', '=', self.service.id),
                               ('declarable', '=', False)])
-        self.assertEqual(set(rows.mapped('kind')), {'file', 'billing', 'credit'})
+        self.assertEqual(set(rows.mapped('kind')), {'billing', 'credit'})
         self.assertIn("non-declarable", rows[0].display_name)
-        self.assertEqual(self._file(self.hidden).name, "%dN%s0002" % (self.year, code))
+        self.assertEqual(rows.filtered(lambda r: r.kind == 'billing').current_highest,
+                         "EL%sN%s002" % (self.yy, code))
+        Series.action_generate_missing()
+        rows = Series.search([('service_type_id', '=', self.service.id),
+                              ('declarable', '=', False)])
+        self.assertNotIn('file', rows.mapped('kind'), "a file has one number for everybody")
+
+    def test_08_ticking_later_numbers_what_is_posted_oldest_first_legacy_too(self):
+        """A customer ticked after their bills were posted, a journal
+        chosen after its entries were posted, a document loaded from the
+        old system: each takes its undeclared number, oldest first."""
+        code = self.service.code
+        late = self.env['res.partner'].create({
+            'name': "Client Late ND", 'is_company': True, 'street': "BP 1",
+            'vat': "M000000000099A", 'company_registry': "RC/DLA/2026/B/0099",
+            'clearance_invoice_name': "CLIENT LATE SA"})
+        older = self._billed(self._file(late))
+        newer = self._billed(self._file(late))
+        self.assertFalse(older.non_declarable_name)
+        late.clearance_non_declarable = True
+        self.assertEqual(older.non_declarable_name, "EL%sN%s001" % (self.yy, code))
+        self.assertEqual(newer.non_declarable_name, "EL%sN%s002" % (self.yy, code))
+        late.clearance_non_declarable = False
+        self.assertFalse(older.non_declarable)
+        self.assertEqual(older.non_declarable_name, "EL%sN%s001" % (self.yy, code),
+                         "a number issued is never taken back")
+        # a journal chosen in Settings numbers the entries posted in it
+        payment = self.env['account.payment'].create({
+            'payment_type': 'inbound', 'partner_type': 'customer',
+            'partner_id': self.plain.id, 'amount': 50000,
+            'journal_id': self.bank.id})
+        payment.action_post()
+        self.assertFalse(payment.move_id.non_declarable_name)
+        self.env.company.clearance_non_declarable_journal_ids = [(4, self.bank.id)]
+        self.assertTrue(payment.move_id.non_declarable)
+        self.assertEqual(payment.move_id.non_declarable_name,
+                         "N%s/%d/00001" % (self.bank.code, self.year))
+        # a document loaded from the old system is numbered when posted
+        legacy = self.env['account.move'].create({
+            'move_type': 'out_invoice', 'partner_id': self.hidden.id,
+            'is_legacy': True, 'invoice_date': date.today(),
+            'journal_id': self.sale.id,
+            'invoice_line_ids': [(0, 0, {'name': "Teese", 'quantity': 1,
+                                         'price_unit': 1000})]})
+        legacy.action_post()
+        self.assertEqual(legacy.non_declarable_name,
+                         "N%s/%d/00001" % (self.sale.code, self.year),
+                         "no file: it counts in its journal")
 
     def test_05_an_administrator_brings_the_document_like_anybody(self):
         """Owner 27/10/2026: a Frais de BL was submitted without its

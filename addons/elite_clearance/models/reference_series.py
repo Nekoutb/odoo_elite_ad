@@ -77,9 +77,10 @@ class ClearanceReferenceSeries(models.Model):
 
     declarable = fields.Boolean(
         default=True, readonly=True, string="Declarable",
-        help="Unticked: the series of the non-declarable customers - the "
-             "same structure with an N after the year, its own count "
-             "(owner 27/10/2026).")
+        help="Unticked: the series of the SECOND number carried by a "
+             "non-declarable customer's invoices and credit notes, in "
+             "addition to the ordinary one - the same structure with an N "
+             "after the year, its own count (owner 27/10/2026).")
 
     _series_uniq = models.Constraint(
         'UNIQUE(company_id, kind, service_type_id, declarable)',
@@ -126,10 +127,12 @@ class ClearanceReferenceSeries(models.Model):
                     ('name', '=ilike', prefix + '%')]).mapped('name')
         else:
             move_types = ['out_refund'] if self.kind == 'credit' else ['out_invoice']
+            # the second number lives in its own column
+            field = 'name' if self.declarable else 'non_declarable_name'
             names = self.env['account.move'].sudo().search([
                 ('company_id', '=', self.company_id.id),
                 ('move_type', 'in', move_types),
-                ('name', '=ilike', prefix + '%')]).mapped('name')
+                (field, '=ilike', prefix + '%')]).mapped(field)
         numbers = []
         for name in names:
             match = pattern.fullmatch(name or "")
@@ -233,8 +236,10 @@ class ClearanceReferenceSeries(models.Model):
     @api.model
     def _get_or_create(self, kind, service_type, company, declarable=True):
         """The series row, created on first use with its sequence. The
-        non-declarable customers' series (owner 27/10/2026) reads the
-        same with an N after the year and counts apart."""
+        non-declarable series (owner 27/10/2026) reads the same with an N
+        after the year and counts apart: it is the SECOND number of a
+        non-declarable customer's invoice or credit note, never a
+        replacement of the ordinary one (the evening's revision)."""
         series = self.sudo().search([
             ('company_id', '=', company.id), ('kind', '=', kind),
             ('service_type_id', '=', service_type.id),
@@ -262,15 +267,17 @@ class ClearanceReferenceSeries(models.Model):
             'declarable': declarable})
 
     def action_generate_missing(self):
-        """A row for every service and every kind of document, for the
-        declarable customers and for the non-declarable ones."""
+        """A row for every service and every kind of document, and the
+        second-number series of the invoices, debit notes and credit
+        notes (a file has one number for everybody)."""
         company = self.env.company
         services = self.env['logistics.service.type'].search(
             [('company_id', 'in', [company.id, False])])
         for service in services:
             for kind, _label in KINDS:
                 self._get_or_create(kind, service, company)
-                self._get_or_create(kind, service, company, declarable=False)
+                if kind != 'file':
+                    self._get_or_create(kind, service, company, declarable=False)
         return True
 
     @api.depends('kind', 'code', 'declarable')
@@ -295,8 +302,7 @@ class LogisticsFile(models.Model):
         ref = super()._next_reference(kind, service_type, company,
                                       partner=partner)
         series = self.env['clearance.reference.series']._get_or_create(
-            kind, service_type, company,
-            declarable=self._reference_declarable(partner))
+            kind, service_type, company)
         when = self.env.context.get('ir_sequence_date')
         when = fields.Date.to_date(when) if when else fields.Date.context_today(self)
         number = series._reference_number(ref, when=when)
