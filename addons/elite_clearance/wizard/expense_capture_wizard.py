@@ -77,6 +77,9 @@ class LogisticsExpenseCaptureWizard(models.TransientModel):
              "somebody else. Administrative only: the requester stays "
              "accountable.")
     company_id = fields.Many2one(related='file_id.company_id')
+    # a transport cost is quoted first (owner 27/10/2026): the dialog
+    # sends the agent to the Transport Quotations screen instead
+    is_transport = fields.Boolean(related='category_id.is_transport')
     # Owner 27/10/2026: the dialog names who is asking and for which
     # service, because the service decides which head approves the cost
     # and, later, the justification of the advance. The service is fixed
@@ -147,6 +150,13 @@ class LogisticsExpenseCaptureWizard(models.TransientModel):
                     "An advance stands against the requester, and you have "
                     "no employee record for it to stand against. Ask the "
                     "administrator to create one, then key the advance."))
+        if self.is_transport and not self.is_advance:
+            raise UserError(self.env._(
+                "A transport cost is quoted first: press Continue to "
+                "Transport Quotations, document the transporters' offers "
+                "and submit them. The disbursement is created once the "
+                "General Manager approves. (A staff advance for a transport "
+                "is still keyed here.)"))
         teams = self.env['logistics.expense']._teams_of_current_user()
         if teams and self.originating_team not in teams:
             raise UserError(self.env._(
@@ -184,3 +194,14 @@ class LogisticsExpenseCaptureWizard(models.TransientModel):
         file = self.file_id
         self._capture()
         return file.action_add_expense()
+
+    def action_open_transport(self):
+        """The transport category was chosen: on to the quotations, with
+        what was already typed (owner 27/10/2026)."""
+        self.ensure_one()
+        action = self.file_id.action_request_transport()
+        action['context'] = dict(
+            action['context'],
+            default_category_id=self.category_id.id,
+            default_object_description=self.description or False)
+        return action

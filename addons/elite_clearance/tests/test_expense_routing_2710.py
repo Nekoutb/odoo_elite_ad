@@ -84,7 +84,7 @@ class TestExpenseRouting2710(TransactionCase):
                     cls.logistics_agent, cls.two_hats):
             env['hr.employee'].create({'name': who.name, 'user_id': who.id})
         cls.file = env['logistics.file'].create({
-            'customs_regime': 'im4', 'partner_id': cls.client.id,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'partner_id': cls.client.id,
             'service_type_id': cls.service.id,
             'bl_awb_ref': "MEDUQ000077", 'client_reference': "REF-Q",
             'supplier_name': "FOURNISSEUR Q",

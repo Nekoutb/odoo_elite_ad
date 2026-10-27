@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+  <!--
+    The transport quotation and the purchase order, built on the invoice's
+    sheet (owner 27/10/2026: "the same overall logic and structure as the
+    invoice"). One shared body: `q` is the quotation printed, `req` its
+    request, `title` and `number` what the masthead says. The quotation
+    prints the offer as documented; the order prints the retained offer
+    with the order number and the transporter's acceptance block.
+  -->
+
+  <template id="report_transport_styles">
+    <style>
+      .o_clearance_transport { font-size: 14px; color: #000; line-height: 1.4;
+                               position: relative; min-height: 262mm;
+                               padding-bottom: 30mm; box-sizing: border-box; }
+      .o_clearance_transport .foot_block { position: absolute; left: 0; right: 0; bottom: 0; }
+      .o_clearance_transport + .o_clearance_transport { page-break-before: always; }
+      .o_clearance_transport table { width: 100%; border-collapse: collapse; }
+      .o_clearance_transport .mast { margin-bottom: 6mm; }
+      .o_clearance_transport .mast img { max-height: 105px; }
+      .o_clearance_transport .title { font-size: 17px; }
+      .o_clearance_transport .identity { margin-bottom: 6mm; }
+      .o_clearance_transport .cargo { margin-bottom: 6mm; }
+      .o_clearance_transport .frame { border: 1px solid #000; padding: 8px 10px; }
+      .o_clearance_transport .frame td { padding: 3px 4px; vertical-align: top; }
+      .o_clearance_transport .frame td.lbl { font-weight: bold; }
+      .o_clearance_transport .lines { border: 1px solid #000; margin-bottom: 6mm; }
+      .o_clearance_transport .lines th,
+      .o_clearance_transport .lines td { padding: 6px 8px; }
+      .o_clearance_transport .lines th { background: #d9d9d9; text-align: center;
+                                         font-weight: bold; border-bottom: 1px solid #000; }
+      .o_clearance_transport .lines th + th,
+      .o_clearance_transport .lines td + td { border-left: 1px solid #000; }
+      .o_clearance_transport .lines td.num { text-align: right; white-space: nowrap; }
+      .o_clearance_transport .totalsrow { margin-bottom: 6mm; }
+      .o_clearance_transport .totalsrow td.spacer { width: 46%; }
+      .o_clearance_transport .totals { background: #d9d9d9; }
+      .o_clearance_transport .totals td { border: 0; padding: 6px 10px;
+                                          font-weight: bold; white-space: nowrap; }
+      .o_clearance_transport .totals td.num { text-align: right; }
+      .o_clearance_transport .words { margin-bottom: 6mm; }
+      .o_clearance_transport .terms { margin-bottom: 6mm; }
+      .o_clearance_transport .terms td { padding: 3px 4px; vertical-align: top; }
+      .o_clearance_transport .terms td.lbl { font-weight: bold; width: 28%; }
+      .o_clearance_transport .sign td { width: 50%; padding: 4px; vertical-align: top;
+                                        height: 28mm; }
+      .o_clearance_transport .sign .who { font-weight: bold; margin-bottom: 18mm; }
+      .o_clearance_transport h2 { font-size: 28px; margin: 0; font-weight: bold; }
+      .o_clearance_transport .foot { text-align: center; font-size: 12px;
+                                     border-top: 1px solid #000;
+                                     padding-top: 6px; margin-top: 8mm; }
+    </style>
+  </template>
+
+  <template id="report_transport_body">
+    <t t-set="req" t-value="q.request_id"/>
+    <t t-set="file" t-value="req.file_id"/>
+    <t t-set="company" t-value="req.company_id"/>
+    <t t-set="vendor" t-value="q.vendor_id"/>
+    <t t-set="cur" t-value="q.currency_id"/>
+    <div class="page o_clearance_transport">
+      <t t-call="elite_clearance.report_transport_styles"/>
+
+      <!-- masthead -->
+      <table class="mast">
+        <tr>
+          <td style="width:45%; vertical-align:top;">
+            <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" alt="Logo"/>
+          </td>
+          <td style="text-align:right; vertical-align:top;">
+            <div class="title"><span t-esc="title"/></div>
+            <h2><span t-esc="number"/></h2>
+            <div><span t-esc="date" t-options="{'widget': 'date'}"/></div>
+            <div t-if="is_order" style="font-style:italic;">
+              Sur cotation <span t-field="q.name"/>
+              <t t-if="q.vendor_reference"> (réf. transporteur <span t-field="q.vendor_reference"/>)</t>
+            </div>
+            <div t-if="not is_order and q.is_selected" style="font-style:italic;">Offre retenue</div>
+          </td>
+        </tr>
+      </table>
+
+      <!-- identity: the file on the left, the transporter on the right -->
+      <table class="identity">
+        <tr>
+          <td style="width:50%; padding-right:3px; vertical-align:stretch;">
+            <div class="frame" style="height:100%;">
+              <table>
+                <tr>
+                  <td class="lbl" style="width:50%;">N° Dossier</td>
+                  <td class="lbl">N° BL/N° LTA</td>
+                </tr>
+                <tr>
+                  <td><span t-field="file.name"/></td>
+                  <td><span t-field="file.bl_awb_ref"/></td>
+                </tr>
+                <tr>
+                  <td class="lbl">Client</td>
+                  <td class="lbl">Référence client</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span t-if="file.partner_id.clearance_invoice_name" t-field="file.partner_id.clearance_invoice_name"/>
+                    <span t-else="" t-field="file.partner_id.name"/>
+                  </td>
+                  <td><span t-field="file.client_reference"/></td>
+                </tr>
+                <tr>
+                  <td class="lbl">Produits</td>
+                  <td class="lbl">Demande</td>
+                </tr>
+                <tr>
+                  <td><span t-field="file.goods_description"/></td>
+                  <td><span t-field="req.name"/></td>
+                </tr>
+              </table>
+            </div>
+          </td>
+          <td style="width:50%; padding-left:3px; vertical-align:stretch;">
+            <div class="frame" style="height:100%;">
+              <table>
+                <tr><td class="lbl">TRANSPORTEUR</td></tr>
+                <tr><td><span t-field="vendor.name"/></td></tr>
+                <tr><td>
+                  <span t-field="vendor.street"/>
+                  <t t-if="vendor.street2"> - <span t-field="vendor.street2"/></t>
+                  <t t-if="vendor.city"> - <span t-field="vendor.city"/></t>
+                </td></tr>
+                <tr><td>Tél. : <span t-field="vendor.phone"/></td></tr>
+                <tr><td><span t-field="vendor.email"/></td></tr>
+                <tr><td>
+                  <t t-if="vendor.vat">NIU : <span t-field="vendor.vat"/></t>
+                  <t t-if="vendor.company_registry"><span style="margin-left:18px;">RC : </span><span t-field="vendor.company_registry"/></t>
+                </td></tr>
+              </table>
+            </div>
+          </td>
+        </tr>
+      </table>
+
+      <!-- the transport itself: outer frame only -->
+      <div class="frame cargo">
+        <table>
+          <tr>
+            <td class="lbl" style="width:25%;">OBJET TRANSPORTÉ</td>
+            <td style="width:25%;"><span t-field="req.object_description"/></td>
+            <td class="lbl" style="width:25%;">LIEU DE LIVRAISON</td>
+            <td style="width:25%;"><span t-field="req.delivery_location"/></td>
+          </tr>
+          <tr>
+            <td class="lbl">NBRE TC</td>
+            <td t-if="file.not_containerised">-</td>
+            <td t-else=""><span t-field="file.container_count"/> <span t-field="file.container_type"/></td>
+            <td class="lbl">POIDS (KG)</td>
+            <td><span t-esc="q._clearance_money(file.weight_kg)"/></td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- what is quoted -->
+      <table class="lines">
+        <thead>
+          <tr>
+            <th style="width:12%;">Catégorie</th>
+            <th>Désignation</th>
+            <th style="width:20%;">Montant</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Transport</td>
+            <td><span t-field="req.category_id.name"/> - <span t-field="req.object_description"/> vers <span t-field="req.delivery_location"/></td>
+            <td class="num"><span t-esc="q._clearance_money(q.transport_amount)"/></td>
+          </tr>
+          <tr t-foreach="q.extra_line_ids" t-as="line">
+            <td>Coût additionnel</td>
+            <td><span t-field="line.name"/></td>
+            <td class="num"><span t-esc="q._clearance_money(line.amount)"/></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- totals, and how they are paid -->
+      <table class="totalsrow">
+        <tr>
+          <td class="spacer"></td>
+          <td>
+            <table class="totals">
+              <tr>
+                <td>TOTAL</td>
+                <td class="num"><span t-esc="q._clearance_money(q.amount_total)"/> <span t-field="cur.name"/></td>
+              </tr>
+              <tr t-if="q.payment_scheme == 'advance'">
+                <td>AVANCE <span t-esc="q._percent_text(q.advance_percent)"/> %</td>
+                <td class="num"><span t-esc="q._clearance_money(q.advance_amount)"/> <span t-field="cur.name"/></td>
+              </tr>
+              <tr t-if="q.payment_scheme == 'advance'">
+                <td>SOLDE <span t-esc="q._percent_text(q.balance_percent)"/> %</td>
+                <td class="num"><span t-esc="q._clearance_money(q.balance_amount)"/> <span t-field="cur.name"/></td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+
+      <p style="font-style:italic; margin-bottom:2px;">
+        <span t-if="is_order">Arrêté le présent bon de commande au montant de :</span>
+        <span t-else="">Arrêtée la présente cotation au montant de :</span>
+      </p>
+      <p class="words"><span t-esc="q._clearance_amount_in_words(q.amount_total)"/></p>
+
+      <table class="terms">
+        <tr>
+          <td class="lbl">Modalités de paiement</td>
+          <td>
+            <span t-if="q.payment_scheme == 'advance'">Avance de <span t-esc="q._percent_text(q.advance_percent)"/> %, solde de <span t-esc="q._percent_text(q.balance_percent)"/> %.</span>
+            <span t-else="">Paiement intégral à la fin de la prestation.</span>
+          </td>
+        </tr>
+        <tr t-if="q.payment_conditions">
+          <td class="lbl">Conditions</td>
+          <td><span t-field="q.payment_conditions"/></td>
+        </tr>
+        <tr t-if="q.additional_costs_clause">
+          <td class="lbl">Coûts additionnels</td>
+          <td><span t-field="q.additional_costs_clause"/></td>
+        </tr>
+      </table>
+
+      <table class="sign" t-if="is_order">
+        <tr>
+          <td>
+            <div class="who">Pour <span t-field="company.name"/></div>
+            <div><span t-field="req.gm_approved_by_id.name"/>, le <span t-field="req.order_date"/></div>
+          </td>
+          <td>
+            <div class="who">Bon pour accord - le transporteur</div>
+            <div>Nom, date, cachet et signature</div>
+          </td>
+        </tr>
+      </table>
+
+      <div class="foot_block">
+        <div class="foot">
+          <span t-field="company.name"/>
+          <t t-if="company.street"> - <span t-field="company.street"/></t>
+          <t t-if="company.street2"> - <span t-field="company.street2"/></t>
+          <t t-if="company.zip"> - <span t-field="company.zip"/></t>
+          <t t-if="company.city"> <span t-field="company.city"/></t>
+          <t t-if="company.phone"> - TEL : <span t-field="company.phone"/></t>
+          <t t-if="company.email"> - Email : <span t-field="company.email"/></t>
+          <t t-if="company.website"> - Site : <span t-field="company.website"/></t>
+          <t t-if="company.vat"> - NIU : <span t-field="company.vat"/></t>
+          <t t-if="company.company_registry"> - RC : <span t-field="company.company_registry"/></t>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="report_transport_quotation">
+    <t t-call="web.html_container">
+      <t t-foreach="docs" t-as="doc">
+        <t t-set="q" t-value="doc.with_context(lang=doc._clearance_report_lang())"/>
+        <t t-set="title" t-value="'Cotation transport N°'"/>
+        <t t-set="number" t-value="q.name"/>
+        <t t-set="date" t-value="q.date"/>
+        <t t-set="is_order" t-value="False"/>
+        <t t-call="elite_clearance.report_transport_body"/>
+      </t>
+    </t>
+  </template>
+
+  <template id="report_transport_order">
+    <t t-call="web.html_container">
+      <t t-foreach="docs" t-as="doc">
+        <t t-set="req0" t-value="doc.with_context(lang=doc._clearance_report_lang())"/>
+        <t t-set="q" t-value="req0.selected_quotation_id"/>
+        <t t-set="title" t-value="'Bon de commande transport N°'"/>
+        <t t-set="number" t-value="req0.order_name or req0.name"/>
+        <t t-set="date" t-value="req0.order_date or req0.date_requested"/>
+        <t t-set="is_order" t-value="True"/>
+        <t t-if="q" t-call="elite_clearance.report_transport_body"/>
+        <div t-else="" class="page">Aucune cotation retenue sur <span t-field="req0.name"/>.</div>
+      </t>
+    </t>
+  </template>
+
+</odoo>

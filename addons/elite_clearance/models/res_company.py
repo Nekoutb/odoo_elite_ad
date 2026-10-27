@@ -103,6 +103,19 @@ APPROVAL_KINDS = {
                        ('elite_clearance.group_clearance_ops_manager',),
                        "waive unjustified staff advances so a file can be "
                        "billed"),
+    # A transport quotation is signed three times, in this order (owner
+    # 27/10/2026): the Head of Service Operations, the Head of Customer
+    # Service, the General Manager - whose signature sends the order.
+    'transport_ops': ("clearance_transport_ops_approver_ids",
+                      ('elite_clearance.group_clearance_ops_manager',),
+                      "approve a transport quotation (Operations)"),
+    'transport_cs': ("clearance_transport_cs_approver_ids",
+                     ('elite_clearance.group_clearance_customer_service_manager',),
+                     "approve a transport quotation (Customer Service)"),
+    'transport_gm': ("clearance_transport_gm_approver_ids",
+                     ('elite_clearance.group_clearance_manager',),
+                     "approve a transport quotation and issue the order "
+                     "(General Manager)"),
 }
 
 
@@ -370,6 +383,70 @@ class ResCompany(models.Model):
         string="Unjustified Advance Waiver Approvers",
         help="Who may allow a file to be billed while a staff advance is "
              "still unjustified. Empty = any Clearance Head of Service Operations.")
+
+    # Transport quotations (owner 27/10/2026): how many offers an amount
+    # calls for, from whom, and who signs.
+    clearance_transport_tier1_max = fields.Float(
+        string="Transport Tier 1 - Up To", digits=(16, 0), default=150000.0,
+        help="Below this amount, the first tier applies: as many "
+             "quotations as set beside it. 150 000 by default.")
+    clearance_transport_tier2_max = fields.Float(
+        string="Transport Tier 2 - Up To", digits=(16, 0), default=500000.0,
+        help="From the first threshold up to this amount, the second tier "
+             "applies; above it, the third. 500 000 by default.")
+    clearance_transport_tier1_quotes = fields.Integer(
+        string="Quotations Required - Tier 1", default=1,
+        help="At least this many quotations from approved transporters "
+             "below the first threshold. One by default.")
+    clearance_transport_tier2_quotes = fields.Integer(
+        string="Quotations Required - Tier 2", default=2,
+        help="Between the two thresholds. Two by default.")
+    clearance_transport_tier3_quotes = fields.Integer(
+        string="Quotations Required - Tier 3", default=3,
+        help="Above the second threshold. Three by default.")
+    clearance_transport_vendor_ids = fields.Many2many(
+        'res.partner', 'res_company_clearance_transport_vendor_rel',
+        'company_id', 'partner_id', string="Approved Transporters",
+        help="The transporters the General Manager has approved. A "
+             "quotation is taken from these and no other; a transport "
+             "request naming anybody else is refused at submission.")
+    clearance_transport_extra_clause = fields.Text(
+        string="Additional Costs Clause",
+        default="Aucun coût additionnel ne sera engagé sans en avoir "
+                "préalablement informé la société et obtenu son accord "
+                "écrit.",
+        help="Proposed on every transport quotation and printed on the "
+             "quotation and the purchase order.")
+    clearance_transport_ops_approver_ids = fields.Many2many(
+        'res.users', 'clearance_transport_ops_approver_rel',
+        string="Transport Quotation Approvers (Operations)",
+        help="The first signature on a transport quotation. Empty = any "
+             "Head of Service Operations.")
+    clearance_transport_cs_approver_ids = fields.Many2many(
+        'res.users', 'clearance_transport_cs_approver_rel',
+        string="Transport Quotation Approvers (Customer Service)",
+        help="The second signature. Empty = any Head of Customer Service.")
+    clearance_transport_gm_approver_ids = fields.Many2many(
+        'res.users', 'clearance_transport_gm_approver_rel',
+        string="Transport Quotation Approvers (General Manager)",
+        help="The third signature, which sends the purchase order and "
+             "creates the disbursement. Empty = any General Manager.")
+
+    def _clearance_transport_tier(self, amount):
+        """(quotations required, the tier as words) for an amount."""
+        self.ensure_one()
+        tier1 = self.clearance_transport_tier1_max or 0.0
+        tier2 = self.clearance_transport_tier2_max or 0.0
+        money = lambda v: "{:,.0f}".format(v).replace(",", " ")  # noqa: E731
+        if amount < tier1:
+            return (max(self.clearance_transport_tier1_quotes, 1),
+                    self.env._("under %s", money(tier1)))
+        if amount < tier2:
+            return (max(self.clearance_transport_tier2_quotes, 1),
+                    self.env._("from %(low)s to %(high)s",
+                               low=money(tier1), high=money(tier2)))
+        return (max(self.clearance_transport_tier3_quotes, 1),
+                self.env._("%s and above", money(tier2)))
 
     def _clearance_letterhead_details(self):
         """Address, NIU, RCCM and telephone, as the invoice footer reads

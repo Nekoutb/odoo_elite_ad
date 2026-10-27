@@ -106,6 +106,7 @@
                                  decides which head approves (owner 27/10/2026) -->
                             <field name="create_uid" string="Requested By" readonly="1"/>
                             <field name="originating_team"/>
+                            <field name="transport_request_id" invisible="not transport_request_id"/>
                             <field name="category_id" readonly="state not in ('draft', 'submitted')"/>
                             <field name="description" readonly="state not in ('draft', 'submitted')"/>
                             <!-- No currency symbol inside the box: it sat in front of the figure and hid what was being typed (owner 27/10/2026). -->
@@ -406,6 +407,7 @@
                         <group>
                             <field name="justification"/>
                             <field name="is_handling"/>
+                            <field name="is_transport"/>
                             <field name="active"/>
                         </group>
                     </group>

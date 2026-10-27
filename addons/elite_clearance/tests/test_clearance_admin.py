@@ -75,7 +75,7 @@ class TestClearanceAdmin(TransactionCase):
         boss = self.boss
         File = self.env['logistics.file'].with_user(boss)
         file = File.create({
-            'customs_regime': 'im4', 'partner_id': self.client.id,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'partner_id': self.client.id,
             'service_type_id': self.service.id,
             'bl_awb_ref': "MEDUA000077", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
             'goods_description': "Marchandises diverses",

@@ -50,7 +50,7 @@ class TestBillingWizard(TransactionCase):
         cls.service = env['logistics.service.type'].create({
             'name': "Wizard test", 'code': "T-WIZ", 'commission_rate': 2.0})
         cls.file = env['logistics.file'].create({
-            'customs_regime': 'im4',
+            'customs_regime': 'im4', 'transport_by_company': 'no',
             'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
@@ -290,7 +290,7 @@ class TestBillingWizard(TransactionCase):
         them blank - and must be able to complete them there rather than
         being stuck behind a form that will not save."""
         old = self.env['logistics.file'].with_context(legacy_import=True).create({
-            'customs_regime': 'im4', 'customs_fee_amount': 30000,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'customs_fee_amount': 30000,
             'partner_id': self.client.id, 'service_type_id': self.service.id})
         old.with_context(legacy_import=True).write({'state': 'ops_closed'})
         self.assertFalse(old.bl_awb_ref)

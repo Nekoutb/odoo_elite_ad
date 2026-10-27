@@ -97,7 +97,7 @@ class TestReferenceSeries(TransactionCase):
         file = self.env['logistics.file'].create({
             'partner_id': self.client.id,
             'service_type_id': self.services[code].id,
-            'customs_regime': 'im4', 'bl_awb_ref': "BLSEQ%s" % code,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "BLSEQ%s" % code,
             'client_reference': "REF-SEQ", 'supplier_name': "FOURNISSEUR",
             'goods_description': "Marchandises", 'cargo_value': 1000000.0,
             'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True})

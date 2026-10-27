@@ -96,7 +96,7 @@ class TestOwnerSpec2410(TransactionCase):
     # ------------------------------------------------------------------
     def _file(self, **extra):
         vals = {
-            'customs_regime': 'im4', 'bl_awb_ref': "MEDUW2410",
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "MEDUW2410",
             'client_reference': "PO-2410", 'supplier_name': "SUNMART",
             'goods_description': "Packing film", 'cargo_value': 21894.54,
             'package_count': 204, 'weight_kg': 9292.0,

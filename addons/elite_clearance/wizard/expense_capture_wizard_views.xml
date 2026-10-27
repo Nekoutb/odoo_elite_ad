@@ -9,6 +9,14 @@
                 <field name="file_id" invisible="1"/>
                 <field name="currency_id" invisible="1"/>
                 <field name="team_is_fixed" invisible="1"/>
+                <field name="is_transport" invisible="1"/>
+                <!-- a transport cost is quoted first (owner 27/10/2026) -->
+                <div class="alert alert-info" role="alert" invisible="not is_transport or is_advance">
+                    <b>Transport is quoted first.</b> Press <b>Continue to Transport Quotations</b>
+                    to document the transporters' offers; the disbursement is created on the
+                    file once the General Manager approves. A staff advance for a transport
+                    is still keyed here.
+                </div>
                 <!-- Who is asking, and for which service (owner 27/10/2026):
                      the service decides which head approves. An agent of one
                      service sees theirs; somebody of several, or an
@@ -70,10 +78,15 @@
                     before sending it on for payment.
                 </div>
                 <footer>
+                    <button name="action_open_transport" type="object"
+                            string="Continue to Transport Quotations" class="btn-primary"
+                            invisible="not is_transport or is_advance"/>
                     <button name="action_submit_close" type="object"
-                            string="Submit" class="btn-primary"/>
+                            string="Submit" class="btn-primary"
+                            invisible="is_transport and not is_advance"/>
                     <button name="action_submit_new" type="object"
-                            string="Submit &amp; Add New" class="btn-secondary"/>
+                            string="Submit &amp; Add New" class="btn-secondary"
+                            invisible="is_transport and not is_advance"/>
                     <button string="Cancel" special="cancel"/>
                 </footer>
             </form>

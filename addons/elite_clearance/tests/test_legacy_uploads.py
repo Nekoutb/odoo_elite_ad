@@ -107,7 +107,7 @@ class TestLegacyUploads(TransactionCase):
                 'service_type_id': self.service.id, 'date_opened': opened,
                 'not_containerised': True}
         if complete:
-            vals.update({'customs_regime': 'im4', 'bl_awb_ref': "BL" + name, 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'not_containerised': True,
+            vals.update({'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "BL" + name, 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'not_containerised': True,
                          'goods_description': "Marchandises",
                          'cargo_value': 1000000.0, 'package_count': 10,
                          'weight_kg': 500.0, 'shipment_type': 'conventional',

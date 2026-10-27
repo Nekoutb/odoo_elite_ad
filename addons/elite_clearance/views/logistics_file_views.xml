@@ -287,6 +287,12 @@
                                    context="{'active_test': False}"
                                    options="{'no_create': True, 'no_open': True}"/>
                             <field name="importer_name" required="state == 'draft'"/>
+                            <!-- whether Elimelec transports (owner 27/10/2026):
+                                 asked at creation; yes hands the quotation to
+                                 the logistics agents when work starts -->
+                            <field name="transport_by_company" widget="radio"
+                                   options="{'horizontal': true}"
+                                   required="state in ('draft', 'in_progress') and not legacy_id"/>
                         </group>
                     </group>
                     <!-- the whole job measured (owner 16/10/2026) -->
@@ -345,6 +351,15 @@
                     <button name="action_add_expense" type="object"
                             string="Add a Disbursement" class="btn-primary mb-2"
                             invisible="state != 'in_progress'"/>
+                    <!-- a transport cost is quoted first (owner 27/10/2026) -->
+                    <button name="action_request_transport" type="object"
+                            string="Request Transport Quotations" class="btn-secondary mb-2"
+                            invisible="state != 'in_progress'"/>
+                    <button name="action_open_transport_requests" type="object"
+                            class="btn-link mb-2" icon="fa-truck"
+                            invisible="not transport_request_count">
+                        <field name="transport_request_count" widget="statinfo" string="Transport quotations"/>
+                    </button>
                     <!-- editable inline, and open_form_view for the arrow that
                          opens the record full-page. Deliberately NOT a dialog:
                          this form carries nine conditionally-visible header

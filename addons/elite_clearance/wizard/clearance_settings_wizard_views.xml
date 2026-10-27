@@ -86,6 +86,21 @@
                             <button name="action_open_turnaround_targets" type="object" string="Set Targets" class="btn-link" icon="fa-arrow-right"/>
                             </group>
                         </page>
+                        <page string="Transport">
+                            <p class="text-muted">A transport cost is quoted before it is keyed: the agent documents the transporters' offers on the file, retains one, and the Head of Service Operations, the Head of Customer Service and the General Manager sign in turn. How many offers an amount calls for, and from whom, is set here.</p>
+                            <group>
+                            <field name="clearance_transport_tier1_max" string="Tier 1 - up to" help="Below this amount the first tier applies. 150 000 by default."/>
+                            <field name="clearance_transport_tier1_quotes" string="Quotations required - tier 1"/>
+                            <field name="clearance_transport_tier2_max" string="Tier 2 - up to" help="From the first threshold up to this amount the second tier applies; above it the third. 500 000 by default."/>
+                            <field name="clearance_transport_tier2_quotes" string="Quotations required - tier 2"/>
+                            <field name="clearance_transport_tier3_quotes" string="Quotations required - tier 3 (above)"/>
+                            <field name="clearance_transport_vendor_ids" string="Approved transporters" widget="many2many_tags" domain="[('is_company', '=', True)]" help="Only these may be quoted. A request naming any other transporter is refused at submission."/>
+                            <field name="clearance_transport_extra_clause" string="Additional costs clause" help="Proposed on every quotation and printed on the quotation and the purchase order."/>
+                            </group>
+                            <group>
+                            <button name="action_open_transport_conditions" type="object" string="Word the Standard Payment Conditions" class="btn-link" icon="fa-arrow-right"/>
+                            </group>
+                        </page>
                         <page string="Approvals">
                             <group>
                             <field name="clearance_waiver_approver_ids" string="Waiver Approvers" help="Who may sign a document waiver - the signature starts the work. Empty = any Head of Customer Service." widget="many2many_tags"/>
@@ -106,6 +121,9 @@
                             <field name="clearance_treasury_approver_ids" string="Treasury" help="Who may pay from a bank or mobile-money journal once the Head of Service Finance has approved the settlement. Empty = any Clearance Treasury user." widget="many2many_tags"/>
                             <field name="clearance_reopen_imported_approver_ids" string="Imported-File Reopening Approvers" help="Who may approve reopening a file imported from the legacy system so it can be worked and billed again. Empty = any Clearance Head of Service Operations." widget="many2many_tags"/>
                             <field name="clearance_advance_waiver_approver_ids" string="Unjustified Advance Waiver Approvers" help="Who may allow a file to be billed while a staff advance is still unsupported on 421101. Empty = any Clearance Head of Service Operations." widget="many2many_tags"/>
+                            <field name="clearance_transport_ops_approver_ids" string="Transport Quotation Approvers (Operations)" help="The first signature on a transport quotation. Empty = any Head of Service Operations." widget="many2many_tags"/>
+                            <field name="clearance_transport_cs_approver_ids" string="Transport Quotation Approvers (Customer Service)" help="The second signature. Empty = any Head of Customer Service." widget="many2many_tags"/>
+                            <field name="clearance_transport_gm_approver_ids" string="Transport Quotation Approvers (General Manager)" help="The third signature, which sends the purchase order and creates the disbursement. Empty = any General Manager." widget="many2many_tags"/>
                             </group>
                         </page>
                     </notebook>

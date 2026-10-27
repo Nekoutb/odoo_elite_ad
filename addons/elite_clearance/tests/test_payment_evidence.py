@@ -39,7 +39,7 @@ class TestPaymentEvidence(TransactionCase):
         cls.service = env['logistics.service.type'].create({
             'name': "Evidence test", 'code': "P-EVD"})
         cls.file = env['logistics.file'].create({
-            'customs_regime': 'im4', 'bl_awb_ref': "MEDUP000077", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "MEDUP000077", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0, 'partner_id': cls.client.id,
             'service_type_id': cls.service.id})

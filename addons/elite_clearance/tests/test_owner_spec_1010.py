@@ -84,7 +84,7 @@ class TestOwnerSpec1010(TransactionCase):
     # ------------------------------------------------------------------
     def _file(self, service=None):
         file = self.env['logistics.file'].create({
-            'customs_regime': 'im4',
+            'customs_regime': 'im4', 'transport_by_company': 'no',
             'bl_awb_ref': "MEDUW001010", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
@@ -246,7 +246,7 @@ class TestOwnerSpec1010(TransactionCase):
 
     def test_09_the_opening_refusal_takes_the_dialogs_reason_as_its_note(self):
         file = self.env['logistics.file'].create({
-            'customs_regime': 'im4', 'bl_awb_ref': "MEDUW001011", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "MEDUW001011", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises", 'cargo_value': 10.0,
             'partner_id': self.client.id,
             'service_type_id': self.service.id})

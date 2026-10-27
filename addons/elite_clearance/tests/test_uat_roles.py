@@ -164,7 +164,7 @@ class TestUatRoles(TransactionCase):
         vals = {
             'partner_id': (partner or self.client).id,
             'service_type_id': self.service.id,
-            'customs_regime': 'im4', 'bl_awb_ref': self._ref(),
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': self._ref(),
             'client_reference': "CDE-UAT", 'supplier_name': "SHANDONG UAT",
             'customs_declaration_ref': "2026IM0540",
             'goods_description': "CARREAUX CERAMIQUE", 'cargo_value': 41250000.0,

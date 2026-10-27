@@ -66,7 +66,7 @@ class TestClearanceInvoicePrint(TransactionCase):
 
     def _billed_file(self, amount=566899, quantity=None, split=False):
         file = self.env['logistics.file'].create({
-            'customs_regime': 'im4',
+            'customs_regime': 'im4', 'transport_by_company': 'no',
             'partner_id': self.client.id,
             'service_type_id': self.service.id,
             'bl_awb_ref': "MEDUWA265794",
@@ -273,7 +273,7 @@ class TestClearanceInvoicePrint(TransactionCase):
     def test_15_previewing_an_unbilled_file_says_so(self):
         from odoo.exceptions import UserError
         file = self.env['logistics.file'].create({
-            'customs_regime': 'im4', 'partner_id': self.client.id,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'partner_id': self.client.id,
             'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
@@ -369,7 +369,7 @@ class TestClearanceInvoicePrint(TransactionCase):
         bare = self.env['res.partner'].create({
             'name': "Bare Client P", 'is_company': True})
         file = self.env['logistics.file'].create({
-            'customs_regime': 'im4', 'partner_id': bare.id,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'partner_id': bare.id,
             'service_type_id': self.service.id,
             'bl_awb_ref': "MEDUW000009", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises",
@@ -390,7 +390,7 @@ class TestClearanceInvoicePrint(TransactionCase):
         bare = self.env['res.partner'].create({
             'name': "Bare Client Q", 'is_company': True})
         file = self.env['logistics.file'].create({
-            'customs_regime': 'im4', 'partner_id': bare.id,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'partner_id': bare.id,
             'service_type_id': self.service.id,
             'bl_awb_ref': "MEDUW000010", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises",

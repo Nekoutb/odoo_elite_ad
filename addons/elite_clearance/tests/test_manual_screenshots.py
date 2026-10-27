@@ -186,7 +186,7 @@ class TestManualScreenshots(HttpCase):
             'user_id': cls.env.ref('base.user_admin').id,
             'partner_id': cls.client.id,
             'service_type_id': cls.service.id,
-            'customs_regime': 'im4',
+            'customs_regime': 'im4', 'transport_by_company': 'no',
             'bl_awb_ref': ref,
             'client_reference': "CDE-2026-0413",
             'supplier_name': "SHANDONG CHUNLONG IMP & EXP",
@@ -563,7 +563,7 @@ class TestManualScreenshots(HttpCase):
         def legacy_file(name, opened, **extra):
             vals = {'name': name, 'partner_id': cls.client.id,
                     'service_type_id': cls.service.id,
-                    'date_opened': opened, 'customs_regime': 'im4',
+                    'date_opened': opened, 'customs_regime': 'im4', 'transport_by_company': 'no',
                     'bl_awb_ref': "MSCU" + name[-4:] + "118", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
                     'goods_description': "PIECES DETACHEES AUTOMOBILES",
                     'cargo_value': 18500000.0, 'package_count': 120,

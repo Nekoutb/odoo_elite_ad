@@ -58,12 +58,21 @@ KIND_GROUPS = {
     # anybody who has keyed a cost on a file is working it; the row is
     # then narrowed to that person, in _search
     'ongoing_file': ('elite_clearance.group_clearance_user',),
+    # a transport quotation's three signatures, in order, and the
+    # requester's own row when it is refused (owner 27/10/2026)
+    'transport_ops': ('elite_clearance.group_clearance_ops_manager',),
+    'transport_cs': ('elite_clearance.group_clearance_customer_service_manager',),
+    'transport_gm': ('elite_clearance.group_clearance_manager',),
+    'transport_amend': ('elite_clearance.group_clearance_user',),
+    # a file Elimelec transports for, with no quotation started yet: the
+    # logistics agents' to begin (owner 27/10/2026)
+    'transport_quote': ('elite_clearance.group_clearance_logistics',),
 }
 
 # The kinds that are one PERSON's rather than a department's: _search
 # shows the row to the user named in holder_user_id and nobody else.
 PERSONAL_KINDS = ('advance_justify', 'cash_signoff', 'ongoing_file',
-                  'urgent_convert')
+                  'urgent_convert', 'transport_amend')
 
 KINDS = [
     ('expense_approve', "Approve expense"),
@@ -89,6 +98,11 @@ KINDS = [
     ('urgent_convert', "Convert a Débours urgent"),
     ('invoice_confirm', "Confirm invoices"),
     ('ongoing_file', "Ongoing files"),
+    ('transport_ops', "Approve a transport quotation (Operations)"),
+    ('transport_cs', "Approve a transport quotation (Customer Service)"),
+    ('transport_gm', "Approve a transport quotation (General Manager)"),
+    ('transport_amend', "Amend a refused transport quotation"),
+    ('transport_quote', "Start the transport quotation"),
 ]
 
 
@@ -196,6 +210,27 @@ class ClearanceTask(models.Model):
         """
         expense = expense.replace('%(name_expr)s', self._text('e.name'))
         file_task = file_task.replace('%(name_expr)s', self._text('f.name'))
+        transport = """
+            SELECT (%(offset)s * 10000000 + r.id) AS id,
+                   r.name::text AS name,
+                   '%(kind)s' AS kind,
+                   'logistics.transport.request' AS res_model,
+                   r.id AS res_id,
+                   r.file_id AS file_id,
+                   f.partner_id AS partner_id,
+                   r.object_description AS detail,
+                   r.amount_total AS amount,
+                   r.date_requested AS date_deadline,
+                   r.company_id AS company_id,
+                   c.currency_id AS currency_id,
+                   %(holder)s AS holder_user_id,
+                   NULL::varchar AS originating_team,
+                   r.write_date AS date_landed
+              FROM logistics_transport_request r
+              JOIN logistics_file f ON f.id = r.file_id
+              JOIN res_company c ON c.id = r.company_id
+             WHERE r.state = '%(state)s'
+        """
         selects = [
             expense % dict(offset=1, kind='expense_approve',
                            state='submitted', extra='TRUE'),
@@ -456,6 +491,27 @@ class ClearanceTask(models.Model):
                AND NOT COALESCE(m.is_legacy, FALSE)
                AND m.name IS NOT NULL AND m.name <> '/'
             """,
+            # A transport quotation request, on the desk of whichever of the
+            # three signatories it awaits - and, refused, back on its
+            # requester's (owner 27/10/2026).
+            transport % dict(offset=23, kind='transport_ops',
+                             state='submitted', holder='NULL::integer'),
+            transport % dict(offset=24, kind='transport_cs',
+                             state='ops_approved', holder='NULL::integer'),
+            transport % dict(offset=25, kind='transport_gm',
+                             state='cs_approved', holder='NULL::integer'),
+            transport % dict(offset=26, kind='transport_amend',
+                             state='rejected', holder='r.requester_id'),
+            # a file in progress that Elimelec transports for, with no
+            # live quotation request yet (owner 27/10/2026)
+            file_task % dict(
+                offset=27, kind='transport_quote',
+                detail="'Transport to quote: ' || COALESCE(f.goods_description, '')",
+                amount='0.0',
+                where="""f.state = 'in_progress'
+                   AND f.transport_by_company = 'yes'
+                   AND NOT EXISTS (SELECT 1 FROM logistics_transport_request r
+                                    WHERE r.file_id = f.id AND r.state <> 'cancel')"""),
             # a proposed revenue line, waiting for Operations to allow it
             """
             SELECT (14 * 10000000 + s.id) AS id,
@@ -575,6 +631,7 @@ class ClearanceTask(models.Model):
         # reads the table underneath it.
         self.env['logistics.file'].flush_model()
         self.env['logistics.expense'].flush_model()
+        self.env['logistics.transport.request'].flush_model()
         self.env['logistics.file'].flush_model(['opening_state'])
         self.env['account.journal'].flush_model()
         self.env['logistics.billing.service'].flush_model()
@@ -635,6 +692,10 @@ class ClearanceTask(models.Model):
         if self.kind in ('recharge_ops', 'recharge_gm'):
             return self.env['logistics.file'].browse(
                 self.res_id).action_open_billing_review()
+        if self.kind == 'transport_quote':
+            # straight to a new request on the file, pre-filled
+            return self.env['logistics.file'].browse(
+                self.res_id).action_request_transport()
         return {
             'type': 'ir.actions.act_window',
             'name': dict(self._fields['kind'].selection).get(

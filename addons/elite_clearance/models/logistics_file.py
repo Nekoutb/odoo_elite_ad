@@ -339,6 +339,29 @@ class LogisticsFile(models.Model):
     # --- out-of-pocket expenses & billing -------------------------------
     expense_ids = fields.One2many('logistics.expense', 'file_id', string="Expenses")
     expense_count = fields.Integer(compute='_compute_expense_count')
+    # Transport is quoted before it is keyed (owner 27/10/2026), and the
+    # file says at its creation whether Elimelec performs it at all: if
+    # so, the logistics agent is handed the quotation as a task the
+    # moment work starts.
+    transport_by_company = fields.Selection(
+        [('yes', "Yes - Elimelec transports"),
+         ('no', "No - the client arranges it")],
+        string="Transport by Elimelec", tracking=True, copy=False,
+        help="Whether the company performs the transport of the goods. "
+             "Yes puts the transport quotation on the logistics agents' "
+             "My Tasks as soon as work starts on the file.")
+    transport_request_ids = fields.One2many(
+        'logistics.transport.request', 'file_id',
+        string="Transport Quotations")
+    transport_request_count = fields.Integer(
+        compute='_compute_transport_request_count')
+
+    @api.depends('transport_request_ids')
+    def _compute_transport_request_count(self):
+        for file in self:
+            file.transport_request_count = len(
+                file.transport_request_ids.filtered(
+                    lambda r: r.state != 'cancel'))
     oop_total = fields.Monetary(
         compute='_compute_oop_total', store=True,
         string="Out-of-Pocket Total", currency_field='currency_id',
@@ -661,6 +684,19 @@ class LogisticsFile(models.Model):
         if vals.get('state') == 'in_progress' and self.reopen_count:
             Task._notify_assignment('ops_close', self,
                                     detail=self.env._("Reopened for work"))
+        # Elimelec transports (owner 27/10/2026): the logistics agents are
+        # handed the quotation the moment work starts, or the moment the
+        # answer becomes yes on a file already in progress
+        if (self.transport_by_company == 'yes'
+                and self.state == 'in_progress'
+                and (vals.get('state') == 'in_progress'
+                     or vals.get('transport_by_company') == 'yes')
+                and not self.transport_request_ids.filtered(
+                    lambda r: r.state != 'cancel')):
+            Task._notify_assignment('transport_quote', self,
+                                    detail=self.env._(
+                                        "Transport to quote: %s",
+                                        self.goods_description or ""))
         if vals.get('opening_state') == 'requested':
             Task._notify_assignment('file_open', self,
                                     detail=self.env._("New file to approve"))
@@ -1369,6 +1405,13 @@ class LogisticsFile(models.Model):
                 "Work cannot start on %s until its customs regime is "
                 "chosen.", self.name))
         self._check_cargo_described()
+        # whether Elimelec transports (owner 27/10/2026): asked of the
+        # agent who opens the file, not left for later
+        if not self.transport_by_company and not self.legacy_id:
+            raise UserError(self.env._(
+                "Say whether Elimelec performs the transport on %s "
+                "(Transport by Elimelec: yes or no) before requesting its "
+                "opening.", self.name))
         # The customer record is NOT asked for here any more (owner,
         # 21/10/2026): an incomplete record never stops a file from
         # opening, it stops the invoice - _check_client_billable().
@@ -2617,6 +2660,48 @@ class LogisticsFile(models.Model):
             ('analytic_distribution', 'in', [analytic.id]),
         ])
         return sum(lines.mapped('credit'))
+
+    def action_request_transport(self):
+        """A transport cost is quoted first (owner 27/10/2026): open a
+        new request on this file."""
+        self.ensure_one()
+        if self.state != 'in_progress':
+            raise UserError(self.env._(
+                "Transport is quoted on a file that is in progress. "
+                "%s is not.", self.name))
+        # what the file already knows about the cargo, as the object
+        cargo = self.goods_description or ""
+        if not self.not_containerised and self.container_count:
+            cargo = "%s x %s - %s" % (
+                self.container_count, self.container_type or "TC", cargo)
+        transport = self.env['logistics.expense.category'].search(
+            [('is_transport', '=', True),
+             '|', ('company_id', '=', False),
+             ('company_id', '=', self.company_id.id)],
+            order='sequence, id', limit=1)
+        context = dict(self.env.context, default_file_id=self.id)
+        context.setdefault('default_object_description', cargo or False)
+        if transport:
+            context.setdefault('default_category_id', transport.id)
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Transport Quotations — %s", self.name),
+            'res_model': 'logistics.transport.request',
+            'view_mode': 'form',
+            'target': 'current',
+            'context': context,
+        }
+
+    def action_open_transport_requests(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Transport Quotations — %s", self.name),
+            'res_model': 'logistics.transport.request',
+            'view_mode': 'list,form',
+            'domain': [('file_id', '=', self.id)],
+            'context': {'default_file_id': self.id},
+        }
 
     def action_add_expense(self):
         """Key a disbursement and submit it, in one press.

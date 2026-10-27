@@ -56,7 +56,7 @@ class TestBankHoldingAccounts(TransactionCase):
         cls.client = env['res.partner'].create({
             'name': "Client W", 'is_company': True})
         cls.file = env['logistics.file'].create({
-            'customs_regime': 'im4',
+            'customs_regime': 'im4', 'transport_by_company': 'no',
             'bl_awb_ref': "MEDUW009910", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,

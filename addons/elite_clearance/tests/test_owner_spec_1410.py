@@ -89,7 +89,7 @@ class TestOwnerSpec1410(TransactionCase):
         if user:
             File = File.with_user(user)
         vals = {
-            'customs_regime': 'im4', 'bl_awb_ref': "MEDUD000577", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "MEDUD000577", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
             'goods_description': "Grumes", 'cargo_value': 1000000.0,
             'package_count': 12, 'weight_kg': 800.0,
             'not_containerised': True,

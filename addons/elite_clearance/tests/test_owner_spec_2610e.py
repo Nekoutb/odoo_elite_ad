@@ -101,7 +101,7 @@ class TestBilling2610(TransactionCase):
     def _file(self, containers=2):
         file = self.env['logistics.file'].create({
             'partner_id': self.client.id, 'service_type_id': self.service.id,
-            'customs_regime': 'im4', 'bl_awb_ref': "BLBILL%d" % containers,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "BLBILL%d" % containers,
             'client_reference': "REF-BILL", 'supplier_name': "FOURNISSEUR",
             'goods_description': "Marchandises", 'cargo_value': 1000000.0,
             'package_count': 10, 'weight_kg': 500.0,

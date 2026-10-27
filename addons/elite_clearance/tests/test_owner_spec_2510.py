@@ -100,7 +100,7 @@ class TestOwnerSpec2510(TransactionCase):
     # ------------------------------------------------------------------
     def _file(self, start=True, **extra):
         vals = {
-            'customs_regime': 'im4', 'bl_awb_ref': "MEDU2510%d" % (
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "MEDU2510%d" % (
                 self.env['logistics.file'].search_count([]) + 1),
             'client_reference': "PO-2510", 'supplier_name': "SUNMART",
             'goods_description': "Packing film", 'cargo_value': 1000000.0,

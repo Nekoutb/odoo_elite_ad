@@ -48,7 +48,7 @@ class TestExpensesAndBilling(TransactionCase):
         cls.service = env['logistics.service.type'].create({
             'name': "Import test", 'code': "T-IMP2", 'commission_rate': 2.0})
         cls.file = env['logistics.file'].create({
-            'customs_regime': 'im4',
+            'customs_regime': 'im4', 'transport_by_company': 'no',
             'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
@@ -201,13 +201,13 @@ class TestExpensesAndBilling(TransactionCase):
             else self.env['logistics.service.type'].search(
                 [('code', '=', 'IM')], limit=1)
         f1 = self.env['logistics.file'].create({
-            'customs_regime': 'im4',
+            'customs_regime': 'im4', 'transport_by_company': 'no',
             'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': self.client.id, 'service_type_id': st_im.id})
         f2 = self.env['logistics.file'].create({
-            'customs_regime': 'im4',
+            'customs_regime': 'im4', 'transport_by_company': 'no',
             'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,

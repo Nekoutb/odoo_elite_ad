@@ -39,7 +39,7 @@ where no explicit approver list is set, the security groups apply.
     'author': "Elite Advisors",
     'website': "https://eliteadvisors.cm-ea.com",
     'category': 'Services/Clearance',
-    'version': '19.0.65.0.0',
+    'version': '19.0.66.0.0',
     'license': 'LGPL-3',
     'depends': ['base', 'mail', 'analytic', 'account', 'hr'],
     'data': [
@@ -72,6 +72,7 @@ where no explicit approver list is set, the security groups apply.
         'views/logistics_service_type_views.xml',
         'views/reference_series_views.xml',
         'views/logistics_expense_views.xml',
+        'views/logistics_transport_views.xml',
         'views/billing_template_views.xml',
         'views/logistics_file_views.xml',
         'views/account_move_views.xml',
@@ -83,6 +84,7 @@ where no explicit approver list is set, the security groups apply.
         'data/reopen_reasons.xml',
         'data/legacy_uploads_data.xml',
         'data/mail_template_data.xml',
+        'data/transport_data.xml',
         'views/logistics_billing_service_views.xml',
         # Reporting BEFORE settings: the settings page links to the
         # turnaround-target action, and %(...)d resolves at load time.
@@ -95,6 +97,8 @@ where no explicit approver list is set, the security groups apply.
         'report/clearance_invoice_templates.xml',
         'report/cash_voucher_report.xml',
         'report/cash_voucher_templates.xml',
+        'report/transport_report.xml',
+        'report/transport_templates.xml',
         'views/clearance_menus.xml',
         'views/clearance_tasks_views.xml',
     ],

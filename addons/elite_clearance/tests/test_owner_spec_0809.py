@@ -36,7 +36,7 @@ class TestOwnerSpec0809(TransactionCase):
 
     def _file(self, user=None, **extra):
         vals = {
-            'customs_regime': 'im4', 'partner_id': self.client.id,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'partner_id': self.client.id,
             'service_type_id': self.service.id,
             'bl_awb_ref': "MEDUW000100", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",

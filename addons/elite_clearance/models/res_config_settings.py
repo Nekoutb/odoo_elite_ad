@@ -112,3 +112,24 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.clearance_reopen_imported_approver_ids', readonly=False)
     clearance_advance_waiver_approver_ids = fields.Many2many(
         related='company_id.clearance_advance_waiver_approver_ids', readonly=False)
+    # transport quotations (owner 27/10/2026)
+    clearance_transport_tier1_max = fields.Float(
+        related='company_id.clearance_transport_tier1_max', readonly=False)
+    clearance_transport_tier2_max = fields.Float(
+        related='company_id.clearance_transport_tier2_max', readonly=False)
+    clearance_transport_tier1_quotes = fields.Integer(
+        related='company_id.clearance_transport_tier1_quotes', readonly=False)
+    clearance_transport_tier2_quotes = fields.Integer(
+        related='company_id.clearance_transport_tier2_quotes', readonly=False)
+    clearance_transport_tier3_quotes = fields.Integer(
+        related='company_id.clearance_transport_tier3_quotes', readonly=False)
+    clearance_transport_vendor_ids = fields.Many2many(
+        related='company_id.clearance_transport_vendor_ids', readonly=False)
+    clearance_transport_extra_clause = fields.Text(
+        related='company_id.clearance_transport_extra_clause', readonly=False)
+    clearance_transport_ops_approver_ids = fields.Many2many(
+        related='company_id.clearance_transport_ops_approver_ids', readonly=False)
+    clearance_transport_cs_approver_ids = fields.Many2many(
+        related='company_id.clearance_transport_cs_approver_ids', readonly=False)
+    clearance_transport_gm_approver_ids = fields.Many2many(
+        related='company_id.clearance_transport_gm_approver_ids', readonly=False)

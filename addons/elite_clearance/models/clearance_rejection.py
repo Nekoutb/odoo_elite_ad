@@ -16,6 +16,7 @@ REJECTIONS = {
     ('logistics.expense', 'action_cancel_approval'),
     ('logistics.expense', 'action_decline_cancellation'),
     ('logistics.billing.service', 'action_refuse'),
+    ('logistics.transport.request', 'action_refuse'),
 }
 
 

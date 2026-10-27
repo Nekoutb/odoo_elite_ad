@@ -16,6 +16,11 @@
               parent="menu_clearance_root" action="action_logistics_expense"
               sequence="20"/>
 
+    <!-- a transport cost is quoted first (owner 27/10/2026) -->
+    <menuitem id="menu_clearance_transport" name="Transport Quotations"
+              parent="menu_clearance_root" action="action_logistics_transport_request"
+              sequence="25"/>
+
     <menuitem id="menu_clearance_billing" name="Billing"
               parent="menu_clearance_root" sequence="30"
               groups="group_clearance_billing,group_clearance_ops_manager"/>
@@ -105,6 +110,9 @@
 
     <menuitem id="menu_clearance_expense_category" name="Expense Categories"
               parent="menu_clearance_config" action="action_logistics_expense_category" sequence="30"/>
+
+    <menuitem id="menu_clearance_transport_conditions" name="Transport Payment Conditions"
+              parent="menu_clearance_config" action="action_logistics_transport_condition" sequence="35"/>
 
     <menuitem id="menu_clearance_reference_series" name="Reference Series"
               parent="menu_clearance_config" action="action_clearance_reference_series_open" sequence="45"/>

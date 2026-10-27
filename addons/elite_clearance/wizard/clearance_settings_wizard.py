@@ -136,6 +136,27 @@ class ClearanceSettingsWizard(models.TransientModel):
         related='company_id.clearance_reopen_imported_approver_ids', readonly=False)
     clearance_advance_waiver_approver_ids = fields.Many2many(
         related='company_id.clearance_advance_waiver_approver_ids', readonly=False)
+    # transport quotations (owner 27/10/2026)
+    clearance_transport_tier1_max = fields.Float(
+        related='company_id.clearance_transport_tier1_max', readonly=False)
+    clearance_transport_tier2_max = fields.Float(
+        related='company_id.clearance_transport_tier2_max', readonly=False)
+    clearance_transport_tier1_quotes = fields.Integer(
+        related='company_id.clearance_transport_tier1_quotes', readonly=False)
+    clearance_transport_tier2_quotes = fields.Integer(
+        related='company_id.clearance_transport_tier2_quotes', readonly=False)
+    clearance_transport_tier3_quotes = fields.Integer(
+        related='company_id.clearance_transport_tier3_quotes', readonly=False)
+    clearance_transport_vendor_ids = fields.Many2many(
+        related='company_id.clearance_transport_vendor_ids', readonly=False)
+    clearance_transport_extra_clause = fields.Text(
+        related='company_id.clearance_transport_extra_clause', readonly=False)
+    clearance_transport_ops_approver_ids = fields.Many2many(
+        related='company_id.clearance_transport_ops_approver_ids', readonly=False)
+    clearance_transport_cs_approver_ids = fields.Many2many(
+        related='company_id.clearance_transport_cs_approver_ids', readonly=False)
+    clearance_transport_gm_approver_ids = fields.Many2many(
+        related='company_id.clearance_transport_gm_approver_ids', readonly=False)
     account_storno = fields.Boolean(
         related='company_id.account_storno', readonly=False)
 
@@ -198,6 +219,17 @@ class ClearanceSettingsWizard(models.TransientModel):
         'clearance_legacy_last_expense_ref',
         # cargo currencies (owner, 24/10/2026)
         'clearance_cargo_currency_ids',
+        # transport quotations (owner, 27/10/2026)
+        'clearance_transport_tier1_max',
+        'clearance_transport_tier2_max',
+        'clearance_transport_tier1_quotes',
+        'clearance_transport_tier2_quotes',
+        'clearance_transport_tier3_quotes',
+        'clearance_transport_vendor_ids',
+        'clearance_transport_extra_clause',
+        'clearance_transport_ops_approver_ids',
+        'clearance_transport_cs_approver_ids',
+        'clearance_transport_gm_approver_ids',
     )
 
     def _check_manager(self):
@@ -247,6 +279,12 @@ class ClearanceSettingsWizard(models.TransientModel):
         self.env['clearance.reference.series'].action_generate_missing()
         return self.env['ir.actions.act_window']._for_xml_id(
             'elite_clearance.action_clearance_reference_series')
+
+    def action_open_transport_conditions(self):
+        self._check_manager()
+        action = self.env.ref(
+            'elite_clearance.action_logistics_transport_condition').read()[0]
+        return action
 
     def action_open_turnaround_targets(self):
         return self.env['ir.actions.act_window']._for_xml_id(

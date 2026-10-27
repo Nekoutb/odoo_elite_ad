@@ -20,6 +20,8 @@ from . import logistics_file
 from . import reference_series
 from . import non_declarable
 from . import logistics_expense
+# after the expense: it reads its TEAMS and the expense points back at it
+from . import logistics_transport
 from . import expense_cancel
 from . import cash_signoff
 # after the file, the expense and account.move: it inherits all three

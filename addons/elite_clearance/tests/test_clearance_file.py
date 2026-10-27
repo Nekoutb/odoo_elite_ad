@@ -32,7 +32,7 @@ class TestClearanceFile(TransactionCase):
         if user:
             model = model.with_user(user)
         return model.create({
-            'customs_regime': 'im4',
+            'customs_regime': 'im4', 'transport_by_company': 'no',
             'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
@@ -192,7 +192,7 @@ class TestClearanceFile(TransactionCase):
             ])],
         })
         file = self.env['logistics.file'].with_user(user).create({
-            'customs_regime': 'im4',
+            'customs_regime': 'im4', 'transport_by_company': 'no',
             'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
@@ -260,7 +260,7 @@ class TestClearanceFile(TransactionCase):
             ])],
         })
         file = self.env['logistics.file'].with_user(user).create({
-            'customs_regime': 'im4',
+            'customs_regime': 'im4', 'transport_by_company': 'no',
             'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,

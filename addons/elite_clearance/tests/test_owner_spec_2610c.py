@@ -66,7 +66,7 @@ class TestCashSignoff(TransactionCase):
     def _file(self):
         file = self.env['logistics.file'].create({
             'partner_id': self.client.id, 'service_type_id': self.service.id,
-            'customs_regime': 'im4', 'bl_awb_ref': "BLSIGN",
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "BLSIGN",
             'client_reference': "REF-SIGN", 'supplier_name': "FOURNISSEUR",
             'goods_description': "Marchandises", 'cargo_value': 1000000.0,
             'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True})

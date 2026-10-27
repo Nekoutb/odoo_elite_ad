@@ -125,8 +125,25 @@ class LogisticsExpenseCategory(models.Model):
         help="An urgent disbursement is requested without its supporting "
              "document and converted to its proper category before "
              "billing (owner 26/10/2026).")
+    # A transport cost is quoted before it is keyed (owner 27/10/2026):
+    # the category decides, ticked by itself when its name starts with
+    # Transport and correctable by the General Manager.
+    is_transport = fields.Boolean(
+        string="Transport", compute='_compute_is_transport', store=True,
+        readonly=False,
+        help="A cost of this category is quoted first: the Add a "
+             "Disbursement dialog sends the agent to the Transport "
+             "Quotations screen, and the disbursement is created once the "
+             "General Manager has approved a quotation. Ticked by itself "
+             "when the name starts with Transport.")
     company_id = fields.Many2one(
         'res.company', default=lambda self: self.env.company, index=True)
+
+    @api.depends('name')
+    def _compute_is_transport(self):
+        for category in self:
+            category.is_transport = (category.name or "").strip() \
+                .lower().startswith('transport')
 
     _code_company_uniq = models.Constraint(
         'UNIQUE(code, company_id)',
@@ -233,8 +250,17 @@ class LogisticsExpense(models.Model):
              "starts the transit time of an Import Maritime file.")
     needs_delivery_date = fields.Boolean(
         compute='_compute_needs_delivery_date',
-        help="The category's name starts with Transport, so the "
-             "delivery date is asked for when the advance is justified.")
+        help="The category is a transport one, so the delivery date is "
+             "asked for when the advance is justified.")
+    # created by an approved transport quotation (owner 27/10/2026)
+    transport_request_id = fields.Many2one(
+        'logistics.transport.request', string="Transport Quotations",
+        readonly=True, copy=False, index=True, ondelete='restrict',
+        help="The quotation request this disbursement was created from, "
+             "once the General Manager approved it.")
+    transport_quotation_id = fields.Many2one(
+        'logistics.transport.quotation', string="Retained Quotation",
+        readonly=True, copy=False, ondelete='restrict')
     delivery_date = fields.Date(
         string="Delivery Date", tracking=True, copy=False,
         help="The day the goods were delivered. Required to justify a "
@@ -458,8 +484,7 @@ class LogisticsExpense(models.Model):
     @api.depends('category_id.name')
     def _compute_needs_delivery_date(self):
         for exp in self:
-            exp.needs_delivery_date = (exp.category_id.name or "").strip() \
-                .lower().startswith('transport')
+            exp.needs_delivery_date = bool(exp.category_id.is_transport)
 
     def _check_manifesting_date(self):
         for exp in self:
@@ -1457,7 +1482,28 @@ class LogisticsExpense(models.Model):
 
     def action_submit(self):
         self._check_manifesting_date()
+        self._check_transport_quoted()
         return self._action_submit()
+
+    def _check_transport_quoted(self):
+        """A transport cost paid to a transporter comes from an approved
+        quotation (owner 27/10/2026), never keyed by hand. A staff
+        advance for a transport keeps its own path: the member of staff
+        is accountable for it and justifies it with the delivery date.
+        su-exempt like the other gates: fixtures and the importer are not
+        requesters."""
+        if self.env.su or self.env.context.get('clearance_migration'):
+            return
+        for exp in self:
+            if (exp.category_id.sudo().is_transport
+                    and not exp.transport_request_id
+                    and exp.payment_mode != 'advance' and not exp.employee_id):
+                raise UserError(self.env._(
+                    "%s is a transport cost: it is quoted first. Open "
+                    "Transport Quotations on the file, document the "
+                    "transporters' offers and submit them; the "
+                    "disbursement is created once the General Manager "
+                    "approves.", exp.name))
 
     def _check_request_documents(self):
         """A justifiable disbursement is requested with its supporting

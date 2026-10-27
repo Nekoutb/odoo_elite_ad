@@ -50,7 +50,7 @@ class TestReportingAndBillingFix(TransactionCase):
 
     def _billable_file(self, amount=566899):
         file = self.env['logistics.file'].create({
-            'customs_regime': 'im4',
+            'customs_regime': 'im4', 'transport_by_company': 'no',
             'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
@@ -216,7 +216,7 @@ class TestReportingAndBillingFix(TransactionCase):
         other = self.env['res.partner'].create({
             'name': "Second Client", 'is_company': True, 'street': "BP 1234 Douala", 'email': "client@test.cm", 'vat': "M000000000001A", 'company_registry': "RC/DLA/2026/B/0001", 'clearance_invoice_name': "Full Legal Name SARL"})
         file_b = self.env['logistics.file'].create({
-            'customs_regime': 'im5', 'partner_id': other.id,
+            'customs_regime': 'im5', 'transport_by_company': 'no', 'partner_id': other.id,
             'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,

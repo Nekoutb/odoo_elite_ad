@@ -107,5 +107,17 @@
             <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
         </record>
 
+        <!-- transport quotations (owner 27/10/2026) -->
+        <record id="rule_logistics_transport_request_company" model="ir.rule">
+            <field name="name">Transport quotation request: own companies only</field>
+            <field name="model_id" ref="model_logistics_transport_request"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_logistics_transport_condition_company" model="ir.rule">
+            <field name="name">Transport payment condition: own companies only</field>
+            <field name="model_id" ref="model_logistics_transport_condition"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
     </data>
 </odoo>

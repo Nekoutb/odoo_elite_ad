@@ -83,7 +83,7 @@ class TestOwnerSpec1610(TransactionCase):
     # -----------------------------------------------------------------
     def _file(self, service=None, **extra):
         vals = {
-            'customs_regime': 'im4', 'bl_awb_ref': "MEDUE000577", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "MEDUE000577", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
             'goods_description': "Lingots", 'cargo_value': 1000000.0,
             'package_count': 12, 'weight_kg': 800.0, 'not_containerised': True,
             'partner_id': self.client.id,
@@ -306,7 +306,7 @@ class TestOwnerSpec1610(TransactionCase):
         self.assertEqual(file.last_reopen_reason_id, credit)
         # the imported file's request takes one too
         imported = self.env['logistics.file'].create({
-            'customs_regime': 'im4', 'partner_id': self.client.id,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'partner_id': self.client.id,
             'service_type_id': self.service.id, 'legacy_id': 990015,
             'state': 'imported', 'bl_awb_ref': "LEG", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True, 'goods_description': "x",
             'cargo_value': 1.0})
