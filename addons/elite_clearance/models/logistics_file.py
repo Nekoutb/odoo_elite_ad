@@ -1395,6 +1395,20 @@ class LogisticsFile(models.Model):
         self._build_checklist()
         return True
 
+    def _check_no_transport_in_flight(self, what):
+        """A transport quotation still on its way through the signatures
+        holds the file (owner 28/10/2026): the General Manager's signature
+        creates disbursements, and a closed file refuses them."""
+        self.ensure_one()
+        flying = self.sudo().transport_request_ids.filtered(
+            lambda r: r.state not in ('approved', 'cancel'))
+        if flying:
+            raise UserError(self.env._(
+                "%(file)s cannot be %(what)s while transport quotation "
+                "%(refs)s is in progress. Have it approved, or cancel it, "
+                "first.", file=self.name, what=what,
+                refs=", ".join(flying.mapped('name'))))
+
     def _check_ready_to_work(self):
         """What Start Work demands of the file itself: a regime and the
         cargo figures. Checked when the agent ASKS, so the head is never
@@ -1888,6 +1902,7 @@ class LogisticsFile(models.Model):
                     "justified: %(refs)s.",
                     name=file.name, count=len(pending),
                     refs=", ".join(pending.mapped('name'))))
+            file._check_no_transport_in_flight(self.env._("closed for operations"))
             # A settled-but-unjustified advance is handled separately: it is
             # waivable, where a half-processed expense is simply unfinished.
             file._check_advances_billable()
@@ -1971,7 +1986,12 @@ class LogisticsFile(models.Model):
 
     def action_refuse_recharge(self):
         for file in self:
-            file.company_id._clearance_check_approver('recharge_ops')
+            # whoever's signature it awaits refuses it: Operations on a
+            # request, the General Manager on an undercharge Operations
+            # has passed (owner 28/10/2026)
+            file.company_id._clearance_check_approver(
+                'recharge_gm' if file.recharge_state == 'ops_approved'
+                else 'recharge_ops')
             if file.recharge_state not in ('requested', 'ops_approved'):
                 raise UserError(self.env._(
                     "No recharge adjustment is awaiting approval on %s.",
@@ -2901,6 +2921,7 @@ class LogisticsFile(models.Model):
                     "invoice first - open it and press Cancel Invoice, "
                     "which reverses its entry - then cancel the file.",
                     file=file.name, inv=", ".join(posted.mapped('name'))))
+            file._check_no_transport_in_flight(self.env._("cancelled"))
             unfinished = file.expense_ids.filtered(
                 lambda e: e.state not in ('draft', 'cancel'))
             if unfinished:

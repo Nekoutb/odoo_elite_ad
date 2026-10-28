@@ -311,6 +311,10 @@ class LogisticsExpense(models.Model):
              "until it is paid out.")
     category_is_urgent = fields.Boolean(
         related='category_id.is_urgent', string="Urgent category")
+    can_convert_urgent = fields.Boolean(
+        compute='_compute_can_convert_urgent',
+        help="A Débours urgent past approval, not yet billed, open to its "
+             "requester to convert to its proper category.")
     can_edit_payment = fields.Boolean(
         compute='_compute_can_edit_payment',
         help="Whether the current user may key or change the payment "
@@ -669,6 +673,25 @@ class LogisticsExpense(models.Model):
                     "An advance stands against the requester, who must be "
                     "a registered staff member (%s). Create their employee "
                     "record first, then hand over the money.", exp.name))
+
+    @api.depends('state', 'category_id', 'billed_line_id')
+    @api.depends_context('uid')
+    def _compute_can_convert_urgent(self):
+        for exp in self:
+            exp.can_convert_urgent = bool(
+                exp.category_id.sudo().is_urgent
+                and exp.state not in ('draft', 'submitted', 'cancel',
+                                      'cancel_requested')
+                and not exp.is_billed
+                and exp._is_requester())
+
+    def _is_requester(self):
+        """The person who keyed it - or the administrator."""
+        self.ensure_one()
+        user = self.env.user
+        return (self.env.su or self.create_uid == user
+                or user.has_group(ADMIN_GROUP)
+                or user.has_group('base.group_system'))
 
     @api.depends('state')
     @api.depends_context('uid')
@@ -1546,6 +1569,10 @@ class LogisticsExpense(models.Model):
                 raise UserError(self.env._(
                     "The category of %s is fixed once it is approved; only "
                     "a Débours urgent is converted.", exp.name))
+            if exp.state not in ('draft', 'submitted') and not exp._is_requester():
+                raise UserError(self.env._(
+                    "%(exp)s is converted by the person who requested it, "
+                    "%(who)s.", exp=exp.name, who=exp.create_uid.name))
             if (new.justification == 'justifiable' and not new.is_urgent
                     and exp.state != 'draft' and not exp.request_document_ids):
                 raise UserError(self.env._(

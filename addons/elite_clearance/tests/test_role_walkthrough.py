@@ -456,11 +456,10 @@ class TestRoleWalkthrough(TransactionCase):
             self.check(advance.state == 'justified', "justified")
 
         # ---------------------------------------------------- D. closing ops
-        with self.step('D1', 'OPS', "keys the customs fee on the file",
-                       lambda: file.write({'customs_fee_amount': 256974})) as u:
-            f = Form(file.with_user(u))
-            f.customs_fee_amount = 256974
-            f.save()
+        # the customs fee is the billing screen's, not the file's: nothing
+        # for Operations to key before closing
+        with self.step('D1', 'OPSM', "sees the file to close in My Tasks") as u:
+            self.check(self.queued(u, 'ops_close', file), "ops_close row")
         with self.step('D2', 'OPSM', "closes for operations",
                        lambda: file.action_close_operations()) as u:
             file.with_user(u).action_close_operations()
