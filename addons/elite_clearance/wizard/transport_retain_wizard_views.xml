@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="transport_retain_wizard_view_form" model="ir.ui.view">
+        <field name="name">logistics.transport.retain.wizard.form</field>
+        <field name="model">logistics.transport.retain.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Retain a Quotation">
+                <field name="request_id" invisible="1"/>
+                <p class="text-muted">
+                    Choose the offer the purchase order goes to. Your signature retains it; the
+                    Head of Customer Service and the General Manager then confirm it, or refuse it
+                    back to Logistics.
+                </p>
+                <field name="quotation_ids" readonly="1" nolabel="1">
+                    <list>
+                        <field name="name"/>
+                        <field name="vendor_id"/>
+                        <field name="amount_total" options="{'no_symbol': True}"/>
+                        <field name="payment_scheme"/>
+                        <field name="advance_percent"/>
+                        <field name="currency_id" column_invisible="1"/>
+                    </list>
+                </field>
+                <group>
+                    <field name="quotation_id" options="{'no_create': True, 'no_open': True}"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Retain &amp; Approve"
+                            class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

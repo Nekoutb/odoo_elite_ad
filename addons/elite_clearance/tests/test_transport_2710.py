@@ -111,11 +111,11 @@ class TestTransport2710(TransactionCase):
             user or self.logistics_agent).create(values)
         return self.env['logistics.transport.request'].browse(req.id)
 
-    def _quote(self, req, vendor, amount, selected=False, offer=True,
+    def _quote(self, req, vendor, amount, offer=True,
                user=None, **vals):
         user = user or self.logistics_agent
         values = {'request_id': req.id, 'vendor_id': vendor.id,
-                  'transport_amount': amount, 'is_selected': selected}
+                  'transport_amount': amount}
         values.update(vals)
         quotation = self.env['logistics.transport.quotation'].with_user(
             user).create(values)
@@ -134,7 +134,7 @@ class TestTransport2710(TransactionCase):
         req = self._request(file)
         scheme = {'payment_scheme': 'advance', 'advance_percent': advance} \
             if advance else {}
-        self._quote(req, self.carrier_a, amount, selected=True,
+        self._quote(req, self.carrier_a, amount,
                     payment_conditions="Solde à la livraison", **scheme)
         req.with_user(self.logistics_agent).action_submit()
         req.with_user(self.ops_head).action_approve_ops()
@@ -190,8 +190,8 @@ class TestTransport2710(TransactionCase):
         file = self._file()
         req = self._request(file)
         self.assertEqual(req.required_quotation_count, 1)
-        q = self._quote(req, self.carrier_a, 120000, selected=True)
-        self.assertEqual(req.amount_total, 120000)
+        q = self._quote(req, self.carrier_a, 120000)
+        self.assertEqual(req.quoted_amount, 120000, "nothing retained yet: the highest offer")
         self.assertEqual(req.required_quotation_count, 1)
         q.transport_amount = 150000
         self.assertEqual(req.required_quotation_count, 2, "150 000 is tier 2")
@@ -218,15 +218,12 @@ class TestTransport2710(TransactionCase):
         with self.assertRaises(UserError, msg="no quotation at all"):
             req.with_user(self.logistics_agent).action_submit()
         self._quote(req, self.carrier_a, 50000)
-        with self.assertRaises(UserError) as caught:
-            req.with_user(self.logistics_agent).action_submit()
-        self.assertIn("Retained", str(caught.exception))
-        q = self._quote(req, self.stranger, 40000, selected=True)
+        q = self._quote(req, self.stranger, 40000)
         with self.assertRaises(UserError) as caught:
             req.with_user(self.logistics_agent).action_submit()
         self.assertIn("Camion Inconnu", str(caught.exception))
         q.unlink()
-        bare = self._quote(req, self.carrier_b, 45000, selected=True, offer=False)
+        bare = self._quote(req, self.carrier_b, 45000, offer=False)
         with self.assertRaises(UserError) as caught:
             req.with_user(self.logistics_agent).action_submit()
         self.assertIn("Attach", str(caught.exception))
@@ -234,7 +231,8 @@ class TestTransport2710(TransactionCase):
             'name': "mail.eml", 'res_model': bare._name, 'res_id': bare.id,
             'datas': OFFER})
         req.with_user(self.logistics_agent).action_submit()
-        self.assertEqual(req.vendor_id, self.carrier_b)
+        self.assertEqual(req.state, 'submitted')
+        self.assertFalse(req.vendor_id, "nothing retained until the first signature")
         # a keyed transport cost outside a quotation is refused
         exp = self.env['logistics.expense'].with_user(self.ops_agent).create({
             'file_id': file.id, 'category_id': self.transport.id,
@@ -267,7 +265,7 @@ class TestTransport2710(TransactionCase):
     def test_05_three_signatures_in_order_then_the_order_and_the_cost(self):
         file = self._file()
         req = self._request(file)
-        self._quote(req, self.carrier_a, 120000, selected=True)
+        self._quote(req, self.carrier_a, 120000)
         req.with_user(self.logistics_agent).action_submit()
         self.assertEqual(self._tasks(self.ops_head, 'transport_ops').mapped('res_id'), [req.id])
         with self.assertRaises(UserError, msg="the CS head waits for Operations"):
@@ -319,7 +317,7 @@ class TestTransport2710(TransactionCase):
     def test_07_a_refusal_goes_back_to_the_requester_with_the_reason(self):
         file = self._file()
         req = self._request(file)
-        self._quote(req, self.carrier_a, 90000, selected=True)
+        self._quote(req, self.carrier_a, 90000)
         req.with_user(self.logistics_agent).action_submit()
         with self.assertRaises(UserError, msg="not the CS head's turn"):
             req.with_user(self.cs_head).action_refuse()
@@ -336,17 +334,17 @@ class TestTransport2710(TransactionCase):
             req.with_user(self.logistics_agent).action_approve_ops()
         req.with_user(self.logistics_agent).action_amend()
         self.assertEqual(req.state, 'draft')
-        req.quotation_ids.filtered(lambda q: q.vendor_id == self.carrier_a).is_selected = False
-        self._quote(req, self.carrier_b, 80000, selected=True)
+        beta = self._quote(req, self.carrier_b, 80000)
         req.with_user(self.logistics_agent).action_submit()
         self.assertEqual(req.state, 'submitted')
         self.assertFalse(req.rejection_reason)
+        req.with_user(self.ops_head)._retain_and_approve(beta)
         self.assertEqual(req.vendor_id, self.carrier_b)
 
     def test_08_no_email_means_print_and_hand_over(self):
         file = self._file()
         req = self._request(file)
-        self._quote(req, self.carrier_c, 70000, selected=True)
+        self._quote(req, self.carrier_c, 70000)
         req.with_user(self.logistics_agent).action_submit()
         req.with_user(self.ops_head).action_approve_ops()
         req.with_user(self.cs_head).action_approve_cs()
@@ -391,3 +389,47 @@ class TestTransport2710(TransactionCase):
         self.assertIn('action_approve_cs', arch(self.cs_head))
         self.assertIn('action_approve_gm', arch(self.gm))
         self.assertIn('action_open_rejection', arch(self.gm))
+
+    def test_11_the_approvers_retain_the_quotation(self):
+        """Owner 28/10/2026: the agent quotes as many offers as they see
+        fit and retains none; the Head of Service Operations retains one
+        as they sign, the other two confirm it."""
+        file = self._file()
+        req = self._request(file)
+        with self.assertRaises(UserError):
+            self.env['logistics.transport.quotation'].with_user(
+                self.logistics_agent).create({
+                    'request_id': req.id, 'vendor_id': self.carrier_a.id,
+                    'transport_amount': 90000, 'is_selected': True})
+        alpha = self._quote(req, self.carrier_a, 90000)
+        beta = self._quote(req, self.carrier_b, 85000)
+        again = self._quote(req, self.carrier_a, 88000)
+        with self.assertRaises(UserError):
+            alpha.with_user(self.logistics_agent).write({'is_selected': True})
+        req.with_user(self.logistics_agent).action_submit()
+        self.assertFalse(req.selected_quotation_id)
+        # several offers: the signature opens the choice
+        action = req.with_user(self.ops_head).action_approve_ops()
+        self.assertEqual(action['res_model'], 'logistics.transport.retain.wizard')
+        self.assertEqual(req.state, 'submitted')
+        self.assertEqual(action['context']['default_quotation_id'], beta.id,
+                         "the cheapest is proposed")
+        with self.assertRaises(UserError):
+            req.with_user(self.logistics_agent).action_approve_ops()
+        wizard = self.env['logistics.transport.retain.wizard'].with_user(
+            self.ops_head).with_context(action['context']).create({'quotation_id': again.id})
+        wizard.action_confirm()
+        self.assertEqual(req.state, 'ops_approved')
+        self.assertEqual(req.selected_quotation_id, again)
+        self.assertEqual(req.amount_total, 88000)
+        # refused: back to Logistics, nothing retained any more
+        req.with_user(self.cs_head).with_context(
+            clearance_rejection_reason="Prendre Beta.").action_refuse()
+        self.assertFalse(req.selected_quotation_id)
+        req.with_user(self.logistics_agent).action_amend()
+        req.with_user(self.logistics_agent).action_submit()
+        req.with_user(self.ops_head)._retain_and_approve(beta)
+        req.with_user(self.cs_head).action_approve_cs()
+        req.with_user(self.gm).action_approve_gm()
+        self.assertEqual(req.vendor_id, self.carrier_b)
+        self.assertEqual(req.expense_ids.vendor_id, self.carrier_b)

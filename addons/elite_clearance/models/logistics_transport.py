@@ -18,6 +18,12 @@ split the payment, one disbursement when they do not.
 
 A refusal at any stage carries a reason, and the request goes back to
 its requester to amend the quotations and submit again.
+
+Owner 28/10/2026: the agent RETAINS nothing. They document as many
+offers as they see fit; the Head of Service Operations chooses the
+retained quotation as their signature is given, the Head of Customer
+Service and the General Manager confirm it, and the order goes to it.
+Until then the tier is read off the highest offer.
 """
 
 from odoo import api, fields, models
@@ -126,9 +132,17 @@ class LogisticsTransportRequest(models.Model):
     selected_quotation_id = fields.Many2one(
         'logistics.transport.quotation', string="Retained Quotation",
         compute='_compute_quotations', store=True,
-        help="The offer ticked Retained among the quotations. The "
-             "purchase order goes to its transporter and the "
-             "disbursement is for its amount.")
+        help="The offer the approvers retained: chosen by the Head of "
+             "Service Operations at their signature, confirmed by the Head "
+             "of Customer Service and the General Manager. The purchase "
+             "order goes to its transporter and the disbursement is for "
+             "its amount.")
+    quoted_amount = fields.Monetary(
+        string="Highest Offer", currency_field='currency_id',
+        compute='_compute_quoted_amount',
+        help="The highest quotation documented: the tier - how many "
+             "quotations are needed - is read off it until one is "
+             "retained.")
     vendor_id = fields.Many2one(
         related='selected_quotation_id.vendor_id', string="Transporter",
         store=True)
@@ -184,6 +198,11 @@ class LogisticsTransportRequest(models.Model):
     # One method per kind of field: a method feeding a stored and a
     # non-stored field together makes the registry warn at every load,
     # and a warning turns the Odoo.sh build yellow.
+    @api.depends('quotation_ids.amount_total')
+    def _compute_quoted_amount(self):
+        for req in self:
+            req.quoted_amount = max(req.quotation_ids.mapped('amount_total') or [0.0])
+
     @api.depends('quotation_ids')
     def _compute_quotation_count(self):
         for req in self:
@@ -196,7 +215,7 @@ class LogisticsTransportRequest(models.Model):
             req.selected_quotation_id = selected
             req.amount_total = selected.amount_total if selected else 0.0
 
-    @api.depends('amount_total', 'quotation_count',
+    @api.depends('amount_total', 'quoted_amount', 'quotation_count',
                  'company_id.clearance_transport_tier1_max',
                  'company_id.clearance_transport_tier2_max',
                  'company_id.clearance_transport_tier1_quotes',
@@ -205,7 +224,7 @@ class LogisticsTransportRequest(models.Model):
     def _compute_tier(self):
         for req in self:
             count, label = req.company_id._clearance_transport_tier(
-                req.amount_total)
+                req.amount_total or req.quoted_amount)
             req.required_quotation_count = count
             req.tier_label = label
             req.quotations_ok = req.quotation_count >= count
@@ -300,14 +319,6 @@ class LogisticsTransportRequest(models.Model):
                 raise UserError(self.env._(
                     "%s carries no quotation. Document at least one "
                     "transporter's offer first.", req.name))
-            if not req.selected_quotation_id:
-                raise UserError(self.env._(
-                    "Tick Retained on the quotation you propose to go "
-                    "with: that is the amount the approvers sign for."))
-            if company.currency_id.is_zero(req.amount_total) \
-                    or req.amount_total < 0:
-                raise UserError(self.env._(
-                    "The retained quotation carries no amount."))
             # a quotation of nothing is not an offer, and does not count
             # towards the tier (owner 28/10/2026, item 14)
             empty = req.quotation_ids.filtered(
@@ -332,16 +343,12 @@ class LogisticsTransportRequest(models.Model):
                     "Only quotations from approved transporters count; "
                     "ask the General Manager to add them first.",
                     who=", ".join(strangers.mapped('display_name'))))
-            if len(req.quotation_ids.mapped('vendor_id')) < len(req.quotation_ids):
-                raise UserError(self.env._(
-                    "Two quotations name the same transporter. One "
-                    "quotation per transporter."))
             if req.quotation_count < req.required_quotation_count:
                 raise UserError(self.env._(
                     "An amount of %(amount)s %(cur)s (%(tier)s) calls for "
                     "%(needed)s quotation(s) from approved transporters; "
                     "%(have)s documented.",
-                    amount=req._clearance_money(req.amount_total),
+                    amount=req._clearance_money(req.amount_total or req.quoted_amount),
                     cur=company.currency_id.name, tier=req.tier_label,
                     needed=req.required_quotation_count,
                     have=req.quotation_count))
@@ -398,13 +405,12 @@ class LogisticsTransportRequest(models.Model):
             req.write({'state': 'submitted', 'rejection_reason': False,
                        'rejected_by_id': False, 'rejected_stage': False})
             req.message_post(body=self.env._(
-                "Submitted for approval: %(n)s quotation(s), %(amount)s "
-                "%(cur)s retained from %(vendor)s. First signature: the "
-                "Head of Service Operations.",
+                "Submitted for approval: %(n)s quotation(s), the highest "
+                "%(amount)s %(cur)s. The Head of Service Operations retains "
+                "one as they sign.",
                 n=req.quotation_count,
-                amount=req._clearance_money(req.amount_total),
-                cur=req.currency_id.name,
-                vendor=req.vendor_id.display_name))
+                amount=req._clearance_money(req.quoted_amount),
+                cur=req.currency_id.name))
             self.env['clearance.task']._notify_assignment(
                 'transport_ops', req, detail=req.object_description)
         return True
@@ -418,6 +424,10 @@ class LogisticsTransportRequest(models.Model):
         }[stage]
         for req in self:
             req.company_id._clearance_check_approver(kind)
+            if not req.selected_quotation_id:
+                raise UserError(self.env._(
+                    "No quotation is retained on %s: the Head of Service "
+                    "Operations retains one as they sign.", req.name))
             # three signatures from three people, none of them the
             # requester (owner 28/10/2026, role audit item 18)
             if not self.env.su and self.env.user in (
@@ -444,7 +454,58 @@ class LogisticsTransportRequest(models.Model):
         return True
 
     def action_approve_ops(self):
+        """The first signature retains the quotation (owner 28/10/2026).
+        One offer is retained by the signature itself; among several the
+        Head of Service Operations chooses, in a dialog."""
+        self.ensure_one()
+        if self.selected_quotation_id or len(self.quotation_ids) == 1:
+            return self._retain_and_approve(
+                self.selected_quotation_id or self.quotation_ids)
+        self._check_signatory('submitted')
+        cheapest = self.quotation_ids.sorted('amount_total')[:1]
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Retain a Quotation"),
+            'res_model': 'logistics.transport.retain.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_request_id': self.id,
+                        'default_quotation_id': cheapest.id},
+        }
+
+    def _retain_and_approve(self, quotation):
+        """Retain `quotation` and give the first signature."""
+        self.ensure_one()
+        self._check_signatory('submitted')
+        if quotation.request_id != self:
+            raise UserError(self.env._(
+                "%(q)s is not a quotation of %(req)s.",
+                q=quotation.display_name, req=self.name))
+        # sudo: the quotations are frozen to everybody once submitted;
+        # retaining one is the signature's own act
+        self.quotation_ids.sudo().filtered('is_selected').write({'is_selected': False})
+        quotation.sudo().write({'is_selected': True})
+        self.message_post(body=self.env._(
+            "%(who)s retained %(q)s.", who=self.env.user.name,
+            q=quotation.display_name))
         return self._approve('submitted')
+
+    def _check_signatory(self, stage):
+        """The checks of a signature, asked before the dialog opens."""
+        kind = STAGES[stage][0]
+        for req in self:
+            req.company_id._clearance_check_approver(kind)
+            if not self.env.su and self.env.user in (
+                    req.requester_id | req.create_uid | req.ops_approved_by_id
+                    | req.cs_approved_by_id):
+                raise UserError(self.env._(
+                    "You requested %s, or have already signed it: each "
+                    "signature is given by somebody else.", req.name))
+            if req.state != stage:
+                raise UserError(self.env._(
+                    "%(req)s is not awaiting this signature (it reads "
+                    "%(state)s).", req=req.name,
+                    state=dict(req._fields['state'].selection)[req.state]))
 
     def action_approve_cs(self):
         return self._approve('ops_approved')
@@ -467,6 +528,9 @@ class LogisticsTransportRequest(models.Model):
                        'rejected_by_id': self.env.user.id,
                        'rejected_stage': stage,
                        'rejection_reason': reason or False})
+            # the approvers retain again when it comes back
+            req.quotation_ids.sudo().filtered('is_selected').write(
+                {'is_selected': False})
             req._clearance_post_rejection(
                 self.env._("Refused by %s. Amend the quotations and submit "
                            "again.", self.env.user.name),
@@ -694,8 +758,11 @@ class LogisticsTransportQuotation(models.Model):
         help="Printed on the quotation and the order: no additional cost "
              "is incurred without informing the company first.")
     is_selected = fields.Boolean(
-        string="Retained",
-        help="The offer the request goes with. One per request.")
+        string="Retained", readonly=True, copy=False,
+        help="Set by the approvers, never by the agent (owner 28/10/2026): "
+             "the Head of Service Operations retains the offer as they "
+             "sign, the Head of Customer Service and the General Manager "
+             "confirm it.")
     notes = fields.Text()
 
     @api.depends('transport_amount', 'extra_line_ids.amount')
@@ -738,8 +805,15 @@ class LogisticsTransportQuotation(models.Model):
         if self.condition_id:
             self.payment_conditions = self.condition_id.text
 
+    def _clearance_guard_retained(self, vals_list):
+        if not is_system(self.env) and any(v.get('is_selected') for v in vals_list):
+            raise UserError(self.env._(
+                "A quotation is retained by the approvers, as they sign - "
+                "not when it is entered."))
+
     @api.model_create_multi
     def create(self, vals_list):
+        self._clearance_guard_retained(vals_list)
         Request = self.env['logistics.transport.request']
         Request.browse([v['request_id'] for v in vals_list
                         if v.get('request_id')])._clearance_guard_signed()
@@ -750,6 +824,8 @@ class LogisticsTransportQuotation(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
+        if 'is_selected' in vals:
+            self._clearance_guard_retained([vals])
         if set(vals) - {'message_main_attachment_id'}:
             self.mapped('request_id')._clearance_guard_signed()
         return super().write(vals)

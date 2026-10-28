@@ -308,7 +308,7 @@ class TestRoleWalkthrough(TransactionCase):
                                         (self.carrier_b, 135000, False)):
                 q = self.env['logistics.transport.quotation'].create({
                     'request_id': req.id, 'vendor_id': vendor.id,
-                    'transport_amount': amount, 'is_selected': sel})
+                    'transport_amount': amount})
                 self.attach(q, self.env.user, "offre.pdf")
 
         with self.step('B1', 'LG', "opens the task and keys two quotations", su_request) as u:
@@ -323,7 +323,6 @@ class TestRoleWalkthrough(TransactionCase):
                 with f.quotation_ids.new() as q:
                     q.vendor_id = vendor
                     q.transport_amount = amount
-                    q.is_selected = sel
                     if vendor == self.carrier_a:
                         q.payment_scheme = 'advance'
                         q.advance_percent = 30.0
@@ -345,9 +344,21 @@ class TestRoleWalkthrough(TransactionCase):
             with self.step(sid + 'a', tag, "sees the quotation in My Tasks") as u:
                 self.check(self.queued(u, kind, req), "%s row" % kind)
             self.screen(sid + 'b', req, [tag])
-            with self.step(sid + 'c', tag, "signs (%s)" % method,
-                           lambda m=method: getattr(req, m)()) as u:
-                getattr(req.with_user(u), method)()
+            # the Head of Service Operations retains the offer as they sign
+            # (owner 28/10/2026), the two others confirm it
+            alpha = req.quotation_ids.filtered(lambda q: q.vendor_id == self.carrier_a)
+
+            def sign(m=method):
+                if m == 'action_approve_ops':
+                    return req._retain_and_approve(alpha)
+                return getattr(req, m)()
+            with self.step(sid + 'c', tag, "signs (%s)" % method, sign) as u:
+                outcome = getattr(req.with_user(u), method)()
+                if isinstance(outcome, dict) and outcome.get('res_model'):
+                    f = Form(self.env[outcome['res_model']].with_user(u)
+                             .with_context(**outcome['context']))
+                    f.quotation_id = alpha
+                    f.save().action_confirm()
         with self.step('B7', 'GM', "the order went out and the disbursements exist") as u:
             self.check(req.state == 'approved', "approved, reads %s" % req.state)
             self.check(req.order_name and req.order_sent, "order numbered and e-mailed")

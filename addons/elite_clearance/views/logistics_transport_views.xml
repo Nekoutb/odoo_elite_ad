@@ -4,8 +4,8 @@
     <!-- ============================================================
          The quotation, keyed in a dialog from the request (owner
          27/10/2026). No chatter, no header: a row keyed in a one2many
-         dialog has no database id until the request is saved, so the
-         offer is RETAINED with a tick, not a button.
+         dialog has no database id until the request is saved. Retained
+         is the approvers' (owner 28/10/2026): readonly here.
          ============================================================ -->
     <record id="logistics_transport_quotation_view_form" model="ir.ui.view">
         <field name="name">logistics.transport.quotation.form</field>
@@ -31,7 +31,7 @@
                                readonly="state not in ('draft', 'rejected')"/>
                         <field name="extra_total" options="{'no_symbol': True}"/>
                         <field name="amount_total" options="{'no_symbol': True}" class="fw-bold"/>
-                        <field name="is_selected" readonly="state not in ('draft', 'rejected')"/>
+                        <field name="is_selected" readonly="1"/>
                     </group>
                 </group>
                 <separator string="Additional costs quoted"/>
@@ -93,7 +93,7 @@
                             class="oe_highlight" invisible="state != 'rejected'"/>
                     <!-- the three signatures, in order; the model refuses
                          the wrong signatory -->
-                    <button name="action_approve_ops" type="object" string="Approve (Head of Service Operations)"
+                    <button name="action_approve_ops" type="object" string="Retain &amp; Approve (Head of Service Operations)"
                             class="oe_highlight" invisible="(state != 'submitted') or not (',transport_ops,' in clearance_approvals)"
                             groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_named_approver"/>
                     <button name="action_approve_cs" type="object" string="Approve (Head of Customer Service)"
@@ -164,9 +164,10 @@
                     <notebook>
                         <page string="Quotations" name="quotations">
                             <p class="text-muted">
-                                One quotation per transporter, from the approved list. Tick
-                                <b>Retained</b> on the offer you propose; attach each
-                                transporter's offer and e-mails on its own quotation.
+                                As many quotations as you see fit, from the approved
+                                transporters; attach each offer and its e-mails on its own
+                                quotation. You retain none: the Head of Service Operations
+                                retains one as they sign, and the two other signatures confirm it.
                             </p>
                             <field name="quotation_ids" readonly="state not in ('draft', 'rejected')"
                                    context="{'default_request_id': id, 'form_view_ref': 'elite_clearance.logistics_transport_quotation_view_form'}">

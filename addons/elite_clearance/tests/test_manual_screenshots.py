@@ -954,7 +954,7 @@ class TestManualScreenshots(HttpCase):
                 quotes = []
                 for vendor, amount, selected, advance in offers:
                     vals = {'request_id': req.id, 'vendor_id': vendor.id,
-                            'transport_amount': amount, 'is_selected': selected,
+                            'transport_amount': amount,
                             'vendor_reference': "DEV-2026-%d" % (amount // 1000)}
                     if advance:
                         vals.update({'payment_scheme': 'advance',
@@ -970,11 +970,11 @@ class TestManualScreenshots(HttpCase):
             cs_turn, _q = request([(carrier_a, 110000, True, 0.0),
                                    (carrier_b, 118000, False, 0.0)])
             cs_turn.with_user(lg).action_submit()
-            cs_turn.with_user(opsm).action_approve_ops()
+            cs_turn.with_user(opsm)._retain_and_approve(cs_turn.quotation_ids[:1])
             done, _q = request([(carrier_a, 125000, True, 30.0),
                                 (carrier_b, 140000, False, 0.0)])
             done.with_user(lg).action_submit()
-            done.with_user(opsm).action_approve_ops()
+            done.with_user(opsm)._retain_and_approve(done.quotation_ids[:1])
             done.with_user(people['cam.csm']).action_approve_cs()
             done.with_user(people['cam.gm']).action_approve_gm()
             return {'transport_draft': draft, 'transport_quote': quotes[0],

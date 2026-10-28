@@ -207,7 +207,7 @@ class TestRoleAudit2810(walk.TestRoleWalkthrough):
                           'delivery_location': "Bonaberi"})
         Quote = self.env['logistics.transport.quotation'].with_user(self.lg)
         good = Quote.create({'request_id': req.id, 'vendor_id': self.carrier_a.id,
-                             'transport_amount': 100000, 'is_selected': True})
+                             'transport_amount': 100000})
         empty = Quote.create({'request_id': req.id, 'vendor_id': self.carrier_b.id,
                               'transport_amount': 0})
         for q in good | empty:
@@ -293,7 +293,7 @@ class TestRoleAudit2810(walk.TestRoleWalkthrough):
             'object_description': "1 x 40", 'delivery_location': "Bonaberi"})
         q = self.env['logistics.transport.quotation'].with_user(self.lg).create({
             'request_id': req.id, 'vendor_id': self.carrier_a.id,
-            'transport_amount': 100000, 'is_selected': True})
+            'transport_amount': 100000})
         self.attach(q, self.lg, "offre.pdf")
         req.with_user(self.lg).action_submit()
         req.with_user(self.both_heads).action_approve_ops()
