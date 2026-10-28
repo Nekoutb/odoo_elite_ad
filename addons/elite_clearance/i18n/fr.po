@@ -76,6 +76,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid ""
+"%(doc)s is on record for %(exp)s and can no longer be removed or replaced. Add a further document instead."
+msgstr ""
+"%(doc)s est au dossier de %(exp)s et ne peut plus être retiré ni remplacé. Ajoutez plutôt un document supplémentaire."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid ""
 "%(exp)s cannot be moved to %(category)s without its supporting document: attach it first."
 msgstr ""
 "%(exp)s ne peut pas passer en %(category)s sans sa pièce justificative : joignez-la d'abord."
@@ -131,6 +139,12 @@ msgstr ""
 #. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid "%(exp)s is converted by the person who requested it, %(who)s."
+msgstr "%(exp)s est converti par la personne qui l'a demandé, %(who)s."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid ""
 "%(exp)s is keyed against %(vendor)s, a manifesting vendor: enter the manifesting date before the disbursement is submitted."
 msgstr ""
@@ -150,6 +164,20 @@ msgstr ""
 msgid "%(exp)s is signed for by the person who collected the cash, %(who)s."
 msgstr ""
 "%(exp)s est acquitté par la personne qui a retiré les espèces, %(who)s."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid "%(exp)s is taken back by the person who requested it, %(who)s."
+msgstr "%(exp)s est repris par la personne qui l'a demandé, %(who)s."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid ""
+"%(exp)s is with the Head of Service Finance or past them: who is paid and how can no longer change (%(fields)s). The Head of Service Finance returns it to Finance first."
+msgstr ""
+"%(exp)s est chez le Chef de Service Finance ou au-delà : le bénéficiaire et le mode de paiement ne peuvent plus changer (%(fields)s). Le Chef de Service Finance le renvoie d'abord à la Finance."
 
 #. module: elite_clearance
 #. odoo-python
@@ -181,10 +209,34 @@ msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid ""
+"%(exp)s was keyed by the head of the service themself, so the General Manager approves it."
+msgstr ""
+"%(exp)s a été saisi par le chef du service lui-même : le Directeur Général l'approuve."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid ""
+"%(exp)s was requested by you, or stands against you: somebody else approves it."
+msgstr ""
+"%(exp)s a été demandé par vous, ou est à votre charge : une autre personne l'approuve."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/wizard/payment_attribution_wizard.py:0
 msgid "%(file)s belongs to %(other)s, and this receipt came from %(client)s."
 msgstr ""
 "%(file)s appartient à %(other)s, et cet encaissement provient de %(client)s."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid ""
+"%(file)s cannot be %(what)s while transport quotation %(refs)s is in progress. Have it approved, or cancel it, first."
+msgstr ""
+"%(file)s ne peut pas être %(what)s tant que la cotation transport %(refs)s est en cours. Faites-la approuver, ou annulez-la, d'abord."
 
 #. module: elite_clearance
 #. odoo-python
@@ -212,11 +264,25 @@ msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid "%(file)s is no longer in progress: nothing on it goes back to draft."
+msgstr "%(file)s n'est plus en cours : rien n'y repasse en brouillon."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/legacy_uploads.py:0
 msgid ""
 "%(files)s is billed and locked: %(fields)s cannot be changed. Re-open it for additional billing first - the Head of Customer Service signs that, with a reason."
 msgstr ""
 "%(files)s est facturé et verrouillé : %(fields)s ne peut plus être modifié. Réouvrez-le d'abord pour facturation complémentaire - le Chef du Service Clientèle le signe, avec un motif."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid ""
+"%(files)s is opened: what it was opened on (%(fields)s) is amended by Customer Service or Billing only."
+msgstr ""
+"%(files)s est ouvert : les données d'ouverture (%(fields)s) ne sont modifiées que par le Service Client ou la Facturation."
 
 #. module: elite_clearance
 #. odoo-python
@@ -241,6 +307,14 @@ msgid ""
 "%(inv)s carries a Handling line but %(client)s has no receivable account and no Handling account is set under Clearance -> Configuration -> Settings."
 msgstr ""
 "%(inv)s porte une ligne Handling mais %(client)s n'a pas de compte client et aucun compte Handling n'est défini sous Dédouanement -> Configuration -> Paramètres."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/account_move.py:0
+msgid ""
+"%(inv)s is a clearance document: %(what)s is not done with Odoo's own button. Use Credit Note or Cancel Invoice at the top of the invoice - they take the reason and keep the file in step."
+msgstr ""
+"%(inv)s est un document de dédouanement : %(what)s ne se fait pas avec le bouton d'Odoo. Utilisez Avoir ou Annuler la facture en haut de la facture - ils demandent le motif et tiennent le dossier à jour."
 
 #. module: elite_clearance
 #. odoo-python
@@ -456,9 +530,9 @@ msgstr "%(req)s n'attend pas cette signature (elle est %(state)s)."
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_transport.py:0
 msgid ""
-"%(req)s was requested by %(who)s; only they may submit, amend or cancel it."
+"%(req)s was requested by %(who)s; only they, or the Head of Service Logistics, may submit, amend or cancel it."
 msgstr ""
-"%(req)s a été demandée par %(who)s ; eux seuls peuvent la soumettre, la corriger ou l'annuler."
+"%(req)s a été demandée par %(who)s ; seuls cette personne ou le Chef de Service Logistique peuvent la soumettre, la modifier ou l'annuler."
 
 #. module: elite_clearance
 #. odoo-python
@@ -467,6 +541,14 @@ msgid ""
 "%(vendor)s has no e-mail address. Add one on the contact and try again."
 msgstr ""
 "%(vendor)s n'a pas d'adresse e-mail. Ajoutez-en une sur le contact et réessayez."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/clearance_guard.py:0
+msgid ""
+"%(what)s: %(fields)s is set by the application as the work moves on - by its buttons, after their checks - and cannot be written directly."
+msgstr ""
+"%(what)s : %(fields)s est renseigné par l'application au fil du travail - par ses boutons, après leurs contrôles - et ne peut pas être écrit directement."
 
 #. module: elite_clearance
 #. odoo-python
@@ -873,6 +955,14 @@ msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"%s is submitted: its quotations are frozen while the signatures are given, and after. A refusal sends it back to be amended."
+msgstr ""
+"%s est soumise : ses cotations sont figées pendant les signatures, et après. Un refus la renvoie pour modification."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid ""
 "%s is with the Head of Service Finance or already approved for settlement. Have it returned first."
@@ -959,6 +1049,14 @@ msgid ""
 "%s was paid from the till: the Cashier cancels it when the cash is returned."
 msgstr ""
 "%s a été payé en caisse : le Caissier l'annule quand les espèces sont rendues."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid ""
+"%s was requested by you, or stands against you: somebody else signs its justification."
+msgstr ""
+"%s a été demandé par vous, ou est à votre charge : une autre personne signe sa justification."
 
 #. module: elite_clearance
 #: model:ir.actions.report,print_report_name:elite_clearance.action_report_cash_voucher
@@ -1180,12 +1278,13 @@ msgstr ""
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_capture_wizard_view_form
 msgid ""
-"<b>Transport is quoted first.</b> Press <b>Continue to Transport Quotations</b>\n"
-"                    to document the transporters' offers; the disbursement is created on the\n"
-"                    file once the General Manager approves. A staff advance for a transport\n"
-"                    is still keyed here."
+"<b>Transport is quoted first.</b> Press <b>Continue to Transport Quotations</b>:\n"
+"                    the request opens with the documents dropped here, to add the delivery location\n"
+"                    and the transporters' offers. No amount is needed now - it comes from the offer\n"
+"                    retained. The disbursement is created on the file once the General Manager\n"
+"                    approves. A staff advance for a transport is still keyed here."
 msgstr ""
-"<b>Le transport se cote d'abord.</b> Appuyez sur <b>Continuer vers les cotations transport</b> pour documenter les offres des transporteurs ; le débours est créé sur le dossier dès l'approbation du Directeur Général. Une avance au personnel pour un transport se saisit toujours ici."
+"<b>Le transport se cote d'abord.</b> Appuyez sur <b>Continuer vers les cotations transport</b> : la demande s'ouvre avec les documents déposés ici, pour y ajouter le lieu de livraison et les offres des transporteurs. Aucun montant n'est requis maintenant - il vient de l'offre retenue. Le débours est créé sur le dossier dès l'approbation du Directeur Général. Une avance au personnel pour un transport se saisit toujours ici."
 
 #. module: elite_clearance
 #: model:mail.template,body_html:elite_clearance.mail_template_payment_evidence
@@ -1277,6 +1376,21 @@ msgid ""
 "                        raise the invoice at"
 msgstr ""
 "<strong>L'ajustement de refacturation est approuvé.</strong> La facturation peut reprendre : cliquez sur <em>Reprendre la facturation</em> ci-dessus pour émettre la facture à"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+msgid ""
+"A <b>Débours urgent</b>: attach its document here, then choose its\n"
+"                            proper category above and save. It cannot be billed until it is converted."
+msgstr ""
+"Un <b>Débours urgent</b> : joignez ici son justificatif, puis choisissez sa catégorie définitive ci-dessus et enregistrez. Il ne peut pas être facturé tant qu'il n'est pas converti."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__can_convert_urgent
+msgid ""
+"A Débours urgent past approval, not yet billed, open to its requester to convert to its proper category."
+msgstr ""
+"Un Débours urgent approuvé, pas encore facturé, que son demandeur peut convertir dans sa catégorie définitive."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_service__is_handling
@@ -1389,6 +1503,14 @@ msgid "A document cannot be received in the future (%s)."
 msgstr "Un document ne peut être reçu dans le futur (%s)."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid ""
+"A document checklist line cannot be deleted. Mark it received, or request a waiver for what is missing."
+msgstr ""
+"Une ligne de la liste des documents ne peut pas être supprimée. Marquez-la reçue, ou demandez une dérogation pour ce qui manque."
+
+#. module: elite_clearance
 #: model:ir.model.constraint,message:elite_clearance.constraint_logistics_document_type_code_company_uniq
 msgid "A document type with this code already exists for this company."
 msgstr "Un type de document porte déjà ce code pour cette société."
@@ -1407,6 +1529,14 @@ msgid ""
 "A file cannot start work while a mandatory document is missing, unless a manager approves a waiver."
 msgstr ""
 "Le travail sur un dossier ne peut démarrer tant qu'un document obligatoire manque, sauf dérogation approuvée par un responsable."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid ""
+"A file in draft is Customer Service's: they complete it and request its opening."
+msgstr ""
+"Un dossier en brouillon appartient au Service Client : il le complète et demande son ouverture."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
@@ -1487,12 +1617,6 @@ msgstr "Une annulation demandée est exécutée par Finance."
 #: model:ir.model.constraint,message:elite_clearance.constraint_logistics_service_type_code_company_uniq
 msgid "A service type with this code already exists for this company."
 msgstr "Un type de service porte déjà ce code pour cette société."
-
-#. module: elite_clearance
-#. odoo-python
-#: code:addons/elite_clearance/models/logistics_expense.py:0
-msgid "A submitted expense cannot be deleted — cancel it instead."
-msgstr "Un débours soumis ne peut être supprimé — annulez-le plutôt."
 
 #. module: elite_clearance
 #. odoo-python
@@ -2680,9 +2804,9 @@ msgstr "Comptes bancaires sur la facture"
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid ""
-"Being opened. Nobody else can see it until the Head of Customer Service approves it, which starts the work."
+"Being opened by Customer Service. Nobody outside Customer Service sees it until the Head of Customer Service approves it, which starts the work."
 msgstr ""
-"En cours d'ouverture. Personne d'autre ne le voit tant que le Chef du Service Client ne l'a pas approuvé, ce qui démarre le travail."
+"En cours d'ouverture par le Service Client. Personne en dehors du Service Client ne le voit avant l'approbation du Chef du Service Client, qui démarre le travail."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
@@ -2763,6 +2887,8 @@ msgstr "Prestation facturable"
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_billing_service_approver_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_billing_service_approver_ids
 #: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_billing_service_approver_ids
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid "Billable Service Approvers"
 msgstr "Approbateurs des prestations facturables"
 
@@ -2960,9 +3086,9 @@ msgstr "Facturation — %s"
 #. module: elite_clearance
 #: model:res.groups,comment:elite_clearance.group_clearance_billing
 msgid ""
-"Bills a file that is OK for billing: opens the billing screen, sets the commission rate and the service fee, and raises the draft invoice. Deliberately NOT Finance - the department that bills the client is not the one that pays the suppliers. Implies Invoicing (the invoice is an account.move) and Contact Creation (the billing agent completes the customer record - address, e-mail, NIU, RC - and maintains it by import)."
+"Bills a file that is OK for billing: opens the billing screen, sets the commission rate and the service fee, issues the invoice and closes the file. Deliberately NOT Finance - the department that bills the client is not the one that pays the suppliers. Implies Invoicing, for customer invoices and credit notes only: no vendor bill, no payment registered by hand."
 msgstr ""
-"Facture un dossier bon à facturer : ouvre l'écran de facturation, fixe le taux de commission et les honoraires, et émet la facture en brouillon. Délibérément distinct de Finance : le service qui facture le client n'est pas celui qui paie les fournisseurs. Implique Facturation (la facture est une pièce comptable)."
+"Facture un dossier bon pour facturation : ouvre l'écran de facturation, fixe le taux de commission et les honoraires, émet la facture et clôture le dossier. Volontairement PAS la Finance - le service qui facture le client n'est pas celui qui paie les fournisseurs. Donne accès à la Facturation, pour les factures et avoirs clients uniquement : aucune facture fournisseur, aucun paiement saisi à la main."
 
 #. module: elite_clearance
 #: model:mail.template,subject:elite_clearance.mail_template_transport_order
@@ -3003,9 +3129,19 @@ msgid "CAISSE"
 msgstr ""
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__can_convert_urgent
+msgid "Can Convert Urgent"
+msgstr "Peut convertir le débours urgent"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__can_edit_collector
 msgid "Can Edit Collector"
 msgstr "Peut modifier le bénéficiaire des espèces"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__can_edit_opening
+msgid "Can Edit Opening"
+msgstr "Peut modifier l'ouverture"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__can_edit_payment
@@ -3021,13 +3157,6 @@ msgstr "Peut acquitter les espèces"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__can_start
 msgid "Can Start"
 msgstr "Peut démarrer"
-
-#. module: elite_clearance
-#: model:res.groups,comment:elite_clearance.group_clearance_user
-msgid ""
-"Can open clearance files, tick documents and request a waiver. Implies Analytic Accounting, because every file shows its own analytic account."
-msgstr ""
-"Peut ouvrir des dossiers de dédouanement, pointer les documents et demander une dérogation. Implique la comptabilité analytique, car chaque dossier affiche son propre compte analytique."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.billing_wizard_view_form
@@ -3310,12 +3439,6 @@ msgid "Cash Voucher (generated)"
 msgstr "Fiche d'avance de frais (générée)"
 
 #. module: elite_clearance
-#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
-msgid "Cash Voucher (signed copy - optional, if signed on paper)"
-msgstr ""
-"Fiche d'avance de frais (copie signée - facultative, si signée sur papier)"
-
-#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__signed_voucher_ids
 msgid "Cash Voucher (signed)"
 msgstr "Fiche d'avance de frais (signée)"
@@ -3326,6 +3449,14 @@ msgstr "Fiche d'avance de frais (signée)"
 #: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_cash_voucher_title
 msgid "Cash Voucher Title"
 msgstr "Titre de la fiche d'avance de frais"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/ir_attachment.py:0
+msgid ""
+"Cash is signed for in the system: the person who collected it presses Sign Off Cash Received on the disbursement. A signed paper voucher is no longer uploaded."
+msgstr ""
+"Les espèces s'émargent dans le système : la personne qui les a reçues appuie sur Émarger la réception des espèces sur le débours. Le bon papier signé n'est plus téléversé."
 
 #. module: elite_clearance
 #: model:ir.model.fields.selection,name:elite_clearance.selection__ir_attachment__clearance_kind__voucher
@@ -3495,6 +3626,29 @@ msgstr "Administrateur Dédouanement"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.hr_employee_view_form_clearance
 msgid "Clearance Advances"
 msgstr "Avances de dédouanement"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__clearance_approvals
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_file__clearance_approvals
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__clearance_approvals
+msgid "Clearance Approvals"
+msgstr "Approbations du dossier"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/account_move.py:0
+msgid ""
+"Clearance Billing and Finance do not enter vendor bills or receipts: the Accounting team does."
+msgstr ""
+"La Facturation et la Finance du dédouanement ne saisissent ni factures ni reçus fournisseurs : c'est la Comptabilité qui le fait."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/account_payment.py:0
+msgid ""
+"Clearance Billing and Finance do not register payments by hand: the Cashier and Treasury pay disbursements, and the Accounting team books receipts."
+msgstr ""
+"La Facturation et la Finance du dédouanement n'enregistrent pas de paiement à la main : le Caissier et la Trésorerie paient les débours, et la Comptabilité enregistre les encaissements."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_account_move_line__clearance_category
@@ -4035,6 +4189,13 @@ msgid "Confirm the Sage payment"
 msgstr "Confirmer le paiement Sage"
 
 #. module: elite_clearance
+#: model:res.groups,comment:elite_clearance.group_clearance_finance
+msgid ""
+"Confirms how an approved expense is paid — payment mode, vendor, advance holder, journal — and sends it to the Head of Service Finance. Never keys an expense: the person who pays is not the person who spends. Implies Invoicing, for customer documents and journal entries only: no vendor bill, no payment registered by hand."
+msgstr ""
+"Confirme comment un débours approuvé est payé — mode de paiement, fournisseur, détenteur de l'avance, journal — et l'envoie au Chef de Service Finance. Ne saisit jamais de débours : celui qui paie n'est pas celui qui dépense. Donne accès à la Facturation, pour les documents clients et les écritures uniquement : aucune facture fournisseur, aucun paiement saisi à la main."
+
+#. module: elite_clearance
 #: model:ir.model,name:elite_clearance.model_res_partner
 msgid "Contact"
 msgstr "Contact"
@@ -4340,9 +4501,9 @@ msgstr "Agent Service Client"
 #. module: elite_clearance
 #: model:res.groups,comment:elite_clearance.group_clearance_customer_service
 msgid ""
-"Customer service team. Opens files, maintains the customer records, and may key out-of-pocket expenses on a file."
+"Customer service team. Opens files - a draft is theirs alone - amends what a file was opened on, maintains the customer records and the cargo currencies, and may key out-of-pocket expenses on a file."
 msgstr ""
-"Équipe du service client. Ouvre les dossiers, tient les fiches clients, et peut saisir des débours sur un dossier."
+"Équipe du Service Client. Ouvre les dossiers - un brouillon lui appartient seul -, modifie les données d'ouverture d'un dossier, tient les fiches clients et les devises de la marchandise, et peut saisir des débours sur un dossier."
 
 #. module: elite_clearance
 #: model:ir.actions.act_window,name:elite_clearance.action_clearance_customers
@@ -4520,13 +4681,6 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_service_type_view_form
 msgid "Description"
 msgstr "Description"
-
-#. module: elite_clearance
-#: model:res.groups,comment:elite_clearance.group_clearance_finance
-msgid ""
-"Determines how an approved expense is paid — payment mode, vendor, advance holder, journal — then settles it, justifies advances and raises client invoices. Never keys an expense: the person who pays is not the person who spends. Implies Invoicing access."
-msgstr ""
-"Détermine comment un débours approuvé est payé — mode de paiement, fournisseur, détenteur de l'avance, journal — puis le règle et justifie les avances. Ne saisit jamais un débours : la personne qui paie n'est pas celle qui dépense. Implique l'accès Facturation."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__padding
@@ -4771,6 +4925,12 @@ msgstr "Type de document"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_document_type_view_search
 msgid "Document Types"
 msgstr "Types de documents"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid "Document checklist"
+msgstr "Liste des documents"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
@@ -5168,6 +5328,13 @@ msgstr ""
 "Chaque écriture au crédit du compte de ce client portant l'analytique de ce dossier - c'est ainsi que la Comptabilité enregistre une avance. Rien à saisir : enregistrez-la là-bas et elle apparaît ici."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"Every quotation carries the transporter's amount: %s quote(s) nothing."
+msgstr "Chaque cotation porte le montant du transporteur : %s ne cote rien."
+
+#. module: elite_clearance
 #: model_terms:ir.actions.act_window,help:elite_clearance.action_logistics_file_reopening
 msgid ""
 "Every reopening of a file lands here with its reason, so they can be\n"
@@ -5199,13 +5366,6 @@ msgid ""
 "Everything a Billing Agent does, and answers for the department. Implies Billing Agent."
 msgstr ""
 "Tout ce que fait un Agent de facturation, et répond du service. Implique Agent de facturation."
-
-#. module: elite_clearance
-#: model:res.groups,comment:elite_clearance.group_clearance_manager
-msgid ""
-"Everything a User can do, plus approving documentation waivers, cancelling live files and maintaining service and document types."
-msgstr ""
-"Tout ce qu'un Utilisateur peut faire, plus l'approbation des dérogations documentaires, l'annulation de dossiers actifs et la gestion des types de service et de document."
 
 #. module: elite_clearance
 #. odoo-python
@@ -5605,6 +5765,13 @@ msgstr ""
 "Remplit les lignes de prestations depuis un modèle ; les débours restent ce qui a été payé sur le dossier."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/legacy_uploads.py:0
+msgid "Finalising a migration is run by an administrator after the load."
+msgstr ""
+"La finalisation d'une migration est lancée par un administrateur après le chargement."
+
+#. module: elite_clearance
 #: model:ir.actions.server,name:elite_clearance.action_server_migration_finalize
 msgid "Finalize migration (billed, frozen, posted, result)"
 msgstr "Finaliser la migration (facturé, gelé, comptabilisé, écart)"
@@ -5820,6 +5987,7 @@ msgstr "Grand livre — Non déclarable"
 #. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
+#: model:ir.model.fields.selection,name:elite_clearance.selection__clearance_task__originating_team__general_manager
 #: model:res.groups,name:elite_clearance.group_clearance_manager
 msgid "General Manager"
 msgstr "Directeur Général"
@@ -6833,6 +7001,11 @@ msgstr ""
 "Saisissez %(what)s sur %(exp)s avant de l'envoyer au Chef de Service Finance."
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__head_keyed
+msgid "Keyed by a Head of Service"
+msgstr "Saisi par un Chef de Service"
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__customs_fee_amount
 msgid "Keyed by the billing agent from the customs declaration."
 msgstr "Saisi par l'agent de facturation d'après la déclaration en douane."
@@ -7166,8 +7339,10 @@ msgstr "Agent Logistique"
 
 #. module: elite_clearance
 #: model:res.groups,comment:elite_clearance.group_clearance_logistics
-msgid "Logistics team. May key out-of-pocket expenses on a file."
-msgstr "Équipe Logistique. Peut saisir des débours sur un dossier."
+msgid ""
+"Logistics team. Requests the transport quotations - nobody else does - and may key out-of-pocket expenses on a file."
+msgstr ""
+"Équipe Logistique. Demande les cotations transport - personne d'autre ne le fait - et peut saisir des débours sur un dossier."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_cash_voucher_document
@@ -7420,6 +7595,18 @@ msgstr "Nommez le dossier auquel le paiement est réaffecté."
 #: code:addons/elite_clearance/models/expense_cancel.py:0
 msgid "Name the file the payment of %s is reassigned to."
 msgstr "Nommez le dossier auquel le paiement de %s est réaffecté."
+
+#. module: elite_clearance
+#: model:res.groups,name:elite_clearance.group_clearance_named_approver
+msgid "Named Approver (set from Settings)"
+msgstr "Approbateur désigné (depuis les Paramètres)"
+
+#. module: elite_clearance
+#: model:res.groups,comment:elite_clearance.group_clearance_named_approver
+msgid ""
+"Named in at least one approver list under Clearance -> Configuration -> Settings. Set and cleared by the application from those lists; it grants nothing by itself."
+msgstr ""
+"Désigné dans au moins une liste d'approbateurs sous Dédouanement -> Configuration -> Paramètres. Attribué et retiré par l'application à partir de ces listes ; il n'accorde rien par lui-même."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__needs_delivery_date
@@ -8062,6 +8249,14 @@ msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid ""
+"Only a draft disbursement can be deleted. A submitted one is cancelled, and a cancelled one stays on the file."
+msgstr ""
+"Seul un débours en brouillon peut être supprimé. Un débours soumis s'annule, et un débours annulé reste au dossier."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "Only a file in progress can be closed for operations (%s)."
 msgstr ""
@@ -8071,6 +8266,14 @@ msgstr ""
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_template_line__service_id
 msgid "Only a service the Head of Service Operations has approved."
 msgstr "Seulement une prestation approuvée par le Chef de Service Opérations."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid ""
+"Only a submitted disbursement goes back to draft, to be corrected by its requester (%s). A cancelled one stays cancelled: key a new one."
+msgstr ""
+"Seul un débours soumis repasse en brouillon, pour être corrigé par son demandeur (%s). Un débours annulé reste annulé : saisissez-en un nouveau."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file_reopen_wizard__target_state
@@ -8990,9 +9193,13 @@ msgstr ""
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_template_line__quantity
-#: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_template_line__quantity_mode
 msgid "Quantity"
 msgstr "Quantité"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_billing_template_line__quantity_mode
+msgid "Quantity From"
+msgstr "Quantité selon"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_clearance_invoice_document
@@ -9436,6 +9643,11 @@ msgstr "Refuser la réouverture"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
+msgid "Refuse Undercharge"
+msgstr "Refuser la refacturation en dessous du coût"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 msgid "Refuse Waiver"
 msgstr "Refuser la dérogation"
 
@@ -9734,7 +9946,6 @@ msgid "Res Model"
 msgstr "Modèle"
 
 #. module: elite_clearance
-#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.view_logistics_billing_service_form
 msgid "Reset to Draft"
@@ -9950,6 +10161,18 @@ msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/wizard/expense_capture_wizard.py:0
+msgid "Say what the disbursement is for, in Additional Comments."
+msgstr "Indiquez l'objet du débours, dans Commentaires complémentaires."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "Say where %s is delivered (Delivery Location) before submitting it."
+msgstr "Indiquez où %s est livrée (Lieu de livraison) avant de la soumettre."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid ""
 "Say whether Elimelec performs the transport on %s (Transport by Elimelec: yes or no) before requesting its opening."
@@ -10012,6 +10235,13 @@ msgstr "Fiche du second client incomplète"
 #: code:addons/elite_clearance/static/src/task_alerts/task_systray.xml:0
 msgid "See all my tasks"
 msgstr "Voir toutes mes tâches"
+
+#. module: elite_clearance
+#: model:res.groups,comment:elite_clearance.group_clearance_user
+msgid ""
+"Sees every file once its work has started. Implies Analytic Accounting, because every file shows its own analytic account."
+msgstr ""
+"Voit chaque dossier dès que son travail a commencé. Donne accès à la Comptabilité analytique, car chaque dossier affiche son propre compte analytique."
 
 #. module: elite_clearance
 #. odoo-python
@@ -10637,6 +10867,11 @@ msgid "TRANSPORTEUR"
 msgstr ""
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
+msgid "Take Back to Draft"
+msgstr "Reprendre en brouillon"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.payment_attribution_wizard_view_form
 msgid ""
 "Taking this receipt against a file tags every line of its journal entry\n"
@@ -10718,6 +10953,13 @@ msgstr "Cette étape a déjà un objectif pour cette société."
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__cancel_path__cashier
 msgid "The Cashier cancels it, cash returned"
 msgstr "Le Caissier l'annule, espèces rendues"
+
+#. module: elite_clearance
+#: model:res.groups,comment:elite_clearance.group_clearance_manager
+msgid ""
+"The General Manager: maintains the Clearance settings, service and document types and the approved transporters; approves a cost a head of service keyed for their own service, an undercharge, and the purchase order of a transport quotation. Sees a file once its work has started."
+msgstr ""
+"Le Directeur Général : tient les paramètres du Dédouanement, les types de service et de document et les transporteurs agréés ; approuve un débours saisi par un chef de service pour son propre service, une refacturation en dessous du coût, et le bon de commande d'une cotation transport. Voit un dossier dès que son travail a commencé."
 
 #. module: elite_clearance
 #. odoo-python
@@ -11361,6 +11603,13 @@ msgstr "Le demandeur demande l'annulation"
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense__cancel_path__requester
 msgid "The requester cancels it"
 msgstr "Le demandeur l'annule"
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__head_keyed
+msgid ""
+"The requester heads the service the cost is keyed for, so the General Manager approves it, and the justification of the advance, in their place."
+msgstr ""
+"Le demandeur dirige le service pour lequel le débours est saisi : le Directeur Général l'approuve, ainsi que la justification de l'avance, à sa place."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense_capture_wizard__employee_id
@@ -12051,6 +12300,12 @@ msgstr "Le transport se cote sur un dossier en cours. %s ne l'est pas."
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 msgid "Transport quotations"
 msgstr "Cotations transport"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "Transport quotations are requested by the Logistics service."
+msgstr "Les cotations transport sont demandées par le Service Logistique."
 
 #. module: elite_clearance
 #. odoo-python
@@ -12914,6 +13169,13 @@ msgstr ""
 "Si l'utilisateur courant peut saisir ou modifier le canal de paiement et la contrepartie dans l'état actuel du débours."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_file__can_edit_opening
+msgid ""
+"Whether the current user may still amend what the file was opened on: anybody in draft, Customer Service and Billing afterwards."
+msgstr ""
+"Si l'utilisateur peut encore modifier les données d'ouverture du dossier : tout le monde en brouillon, le Service Client et la Facturation ensuite."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__can_edit_collector
 msgid ""
 "Whether the current user may still change who collects the cash: the requester while the expense is theirs, Finance until it is paid out."
@@ -13054,6 +13316,8 @@ msgstr ""
 #: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_billing_service_approver_ids
 #: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_billing_service_approver_ids
 #: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_billing_service_approver_ids
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid ""
 "Who may approve a new billable service proposed by Billing. Empty = any Head of Service Operations."
 msgstr ""
@@ -13503,11 +13767,26 @@ msgstr "Oui - Elimelec transporte"
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid ""
+"You approved, requested or hold one of the advances on %s: another Head of Service Operations waives them."
+msgstr ""
+"Vous avez approuvé, demandé ou détenez l'une des avances de %s : un autre Chef de Service Opérations y déroge."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/res_company.py:0
 msgid ""
 "You are not among the users configured to %(what)s (Settings → Clearance)."
 msgstr ""
 "Vous ne faites pas partie des utilisateurs configurés pour %(what)s (Paramètres → Dédouanement)."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid "You asked for %(what)s on %(file)s: somebody else approves it."
+msgstr ""
+"Vous avez demandé %(what)s sur %(file)s : une autre personne l'approuve."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_wizard__client_vat
@@ -13529,6 +13808,22 @@ msgstr ""
 "Vous saisissez des débours pour votre propre service. Choisissez l'un des vôtres."
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_expense.py:0
+msgid ""
+"You prepared the settlement of %s, or requested it: another Head of Service Finance signs it."
+msgstr ""
+"Vous avez préparé le règlement de %s, ou l'avez demandé : un autre Chef de Service Finance le signe."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"You requested %s, or have already signed it: each signature is given by somebody else."
+msgstr ""
+"Vous avez demandé %s, ou l'avez déjà signée : chaque signature est donnée par une personne différente."
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 msgid "Your note - required to refuse, optional to approve"
 msgstr "Votre note - obligatoire pour refuser, facultative pour approuver"
@@ -13543,6 +13838,12 @@ msgstr "Zéro : le montant saisi sur le dossier est conservé."
 #: model:ir.model.fields,help:elite_clearance.field_logistics_billing_template__commission_rate
 msgid "Zero: the file's own rate stays."
 msgstr "Zéro : le taux du dossier est conservé."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/account_move.py:0
+msgid "a credit note"
+msgstr "un avoir"
 
 #. module: elite_clearance
 #. odoo-python
@@ -13600,8 +13901,15 @@ msgstr "facturé"
 #. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/expense_cancel.py:0
+#: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "cancelled"
 msgstr "annulé"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/account_move.py:0
+msgid "cancelling"
+msgstr "l'annulation"
 
 #. module: elite_clearance
 #. odoo-python
@@ -13623,6 +13931,7 @@ msgstr "clôturé"
 #. module: elite_clearance
 #. odoo-python
 #: code:addons/elite_clearance/models/legacy_uploads.py:0
+#: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "closed for operations"
 msgstr "clôturé pour les opérations"
 
@@ -13837,6 +14146,12 @@ msgid ""
 msgstr "cotation(s) de transporteurs agréés sont requises pour ce montant ("
 
 #. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/account_move.py:0
+msgid "resetting to draft"
+msgstr "la remise en brouillon"
+
+#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.res_partner_view_form_clearance
 msgid "set when the first file is opened"
 msgstr "défini à l'ouverture du premier dossier"
@@ -13851,6 +14166,12 @@ msgstr "est maintenue et reste telle quelle. Seule"
 #: code:addons/elite_clearance/models/legacy_uploads.py:0
 msgid "started"
 msgstr "démarré"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid "the advance waiver"
+msgstr "la dérogation sur avance"
 
 #. module: elite_clearance
 #. odoo-python
@@ -13888,6 +14209,12 @@ msgstr "la raison sociale complète, telle qu'imprimée sur une facture"
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid "the opening"
+msgstr "l'ouverture"
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/legacy_uploads.py:0
 msgid "the payment is in the Sage ledger (%s)"
 msgstr "le paiement est dans le grand livre Sage (%s)"
@@ -13908,6 +14235,12 @@ msgstr "le demandeur, sauf si quelqu'un d'autre les perçoit"
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid "the third party was changed"
 msgstr "le tiers a été modifié"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_file.py:0
+msgid "the waiver"
+msgstr "la dérogation"
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_capture_wizard_view_form
