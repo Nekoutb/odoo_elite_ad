@@ -97,7 +97,7 @@ class LogisticsBillingTemplateLine(models.Model):
         help="The wording on the invoice. Empty: the service's name.")
     unit_label = fields.Char(string="Unit")
     quantity_mode = fields.Selection(
-        QUANTITY_MODES, default='fixed', required=True, string="Quantity",
+        QUANTITY_MODES, default='fixed', required=True, string="Quantity From",
         help="Fixed, or read off the file: its (equivalent) containers, "
              "or its packages.")
     quantity = fields.Float(default=1.0, digits=(16, 2))

@@ -122,7 +122,7 @@ class LogisticsTransportRequest(models.Model):
     quotation_ids = fields.One2many(
         'logistics.transport.quotation', 'request_id', string="Quotations",
         copy=True)
-    quotation_count = fields.Integer(compute='_compute_quotations')
+    quotation_count = fields.Integer(compute='_compute_quotation_count')
     selected_quotation_id = fields.Many2one(
         'logistics.transport.quotation', string="Retained Quotation",
         compute='_compute_quotations', store=True,
@@ -181,10 +181,17 @@ class LogisticsTransportRequest(models.Model):
         'CHECK(amount_total >= 0)', "A transport amount is positive.")
 
     # ------------------------------------------------------------------
+    # One method per kind of field: a method feeding a stored and a
+    # non-stored field together makes the registry warn at every load,
+    # and a warning turns the Odoo.sh build yellow.
+    @api.depends('quotation_ids')
+    def _compute_quotation_count(self):
+        for req in self:
+            req.quotation_count = len(req.quotation_ids)
+
     @api.depends('quotation_ids.is_selected', 'quotation_ids.amount_total')
     def _compute_quotations(self):
         for req in self:
-            req.quotation_count = len(req.quotation_ids)
             selected = req.quotation_ids.filtered('is_selected')[:1]
             req.selected_quotation_id = selected
             req.amount_total = selected.amount_total if selected else 0.0
@@ -668,11 +675,11 @@ class LogisticsTransportQuotation(models.Model):
         help="The share paid before the transport, set freely by the "
              "agent. The balance is the rest.")
     balance_percent = fields.Float(
-        string="Balance (%)", digits=(5, 2), compute='_compute_amounts')
+        string="Balance (%)", digits=(5, 2), compute='_compute_split')
     advance_amount = fields.Monetary(
-        currency_field='currency_id', compute='_compute_amounts')
+        currency_field='currency_id', compute='_compute_split')
     balance_amount = fields.Monetary(
-        currency_field='currency_id', compute='_compute_amounts')
+        currency_field='currency_id', compute='_compute_split')
     condition_id = fields.Many2one(
         'logistics.transport.condition', string="Standard Condition",
         help="A condition worded in Settings; choosing it fills the text "
@@ -691,14 +698,17 @@ class LogisticsTransportQuotation(models.Model):
         help="The offer the request goes with. One per request.")
     notes = fields.Text()
 
-    @api.depends('transport_amount', 'extra_line_ids.amount',
-                 'payment_scheme', 'advance_percent')
+    @api.depends('transport_amount', 'extra_line_ids.amount')
     def _compute_amounts(self):
         for quotation in self:
             extra = sum(quotation.extra_line_ids.mapped('amount'))
-            total = (quotation.transport_amount or 0.0) + extra
             quotation.extra_total = extra
-            quotation.amount_total = total
+            quotation.amount_total = (quotation.transport_amount or 0.0) + extra
+
+    @api.depends('amount_total', 'payment_scheme', 'advance_percent')
+    def _compute_split(self):
+        for quotation in self:
+            total = quotation.amount_total
             pct = (quotation.advance_percent
                    if quotation.payment_scheme == 'advance' else 0.0)
             quotation.balance_percent = 100.0 - pct
