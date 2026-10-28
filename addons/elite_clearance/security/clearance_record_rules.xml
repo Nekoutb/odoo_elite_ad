@@ -139,49 +139,5 @@
             <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
         </record>
 
-        <!-- Billing and Finance have the Invoicing rights their work
-             needs, and no more (owner 28/10/2026, role audit item 19):
-             Billing writes customer invoices and credit notes, Finance
-             those and journal entries - neither enters a vendor bill nor
-             registers a payment, which would take money out around the
-             Cashier and Treasury. Reading is untouched. The accountants'
-             rule frees anybody who is also an accountant, the
-             administrator among them: rules of a user's groups are OR-ed. -->
-        <record id="rule_account_move_billing" model="ir.rule">
-            <field name="name">Clearance Billing: customer invoices and credit notes only</field>
-            <field name="model_id" ref="account.model_account_move"/>
-            <field name="groups" eval="[(4, ref('group_clearance_billing'))]"/>
-            <field name="domain_force">[('move_type', 'in', ('out_invoice', 'out_refund'))]</field>
-            <field name="perm_read" eval="False"/>
-        </record>
-        <record id="rule_account_move_finance" model="ir.rule">
-            <field name="name">Clearance Finance: customer documents and journal entries only</field>
-            <field name="model_id" ref="account.model_account_move"/>
-            <field name="groups" eval="[(4, ref('group_clearance_finance'))]"/>
-            <field name="domain_force">[('move_type', 'in', ('out_invoice', 'out_refund', 'entry'))]</field>
-            <field name="perm_read" eval="False"/>
-        </record>
-        <record id="rule_account_move_accountant" model="ir.rule">
-            <field name="name">Clearance: an accountant keeps every journal entry</field>
-            <field name="model_id" ref="account.model_account_move"/>
-            <field name="groups" eval="[(4, ref('account.group_account_user'))]"/>
-            <field name="domain_force">[(1, '=', 1)]</field>
-            <field name="perm_read" eval="False"/>
-        </record>
-        <record id="rule_account_payment_billing_finance" model="ir.rule">
-            <field name="name">Clearance Billing and Finance: no payment registered by hand</field>
-            <field name="model_id" ref="account.model_account_payment"/>
-            <field name="groups" eval="[(4, ref('group_clearance_billing')), (4, ref('group_clearance_finance'))]"/>
-            <field name="domain_force">[(0, '=', 1)]</field>
-            <field name="perm_read" eval="False"/>
-        </record>
-        <record id="rule_account_payment_accountant" model="ir.rule">
-            <field name="name">Clearance: an accountant keeps every payment</field>
-            <field name="model_id" ref="account.model_account_payment"/>
-            <field name="groups" eval="[(4, ref('account.group_account_user'))]"/>
-            <field name="domain_force">[(1, '=', 1)]</field>
-            <field name="perm_read" eval="False"/>
-        </record>
-
     </data>
 </odoo>

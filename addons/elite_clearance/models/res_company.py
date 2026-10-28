@@ -1,4 +1,4 @@
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 # Every approval checkpoint in the module resolves through this table:
@@ -476,6 +476,40 @@ class ResCompany(models.Model):
         if partner and partner.commercial_partner_id.clearance_vat_exempt:
             return self.env['account.tax']
         return self.clearance_service_tax_ids or self.account_sale_tax_id
+
+    def _clearance_may(self, kind):
+        """Whether the current user passes this checkpoint - asked by the
+        screens, which show a button only to whoever it is for."""
+        try:
+            self._clearance_check_approver(kind)
+        except UserError:
+            return False
+        return True
+
+    @api.model
+    def _clearance_sync_named_approvers(self):
+        """Everybody named in an approver list carries the marker group,
+        and nobody else does (owner 28/10/2026, role audit item 22)."""
+        group = self.env.ref('elite_clearance.group_clearance_named_approver',
+                             raise_if_not_found=False)
+        if not group:
+            return
+        companies = self.sudo().with_context(active_test=False).search([])
+        named = self.env['res.users']
+        for field_name, _groups, _label in APPROVAL_KINDS.values():
+            named |= companies.mapped(field_name)
+        current = group.sudo().user_ids
+        commands = [(3, user.id) for user in current - named] \
+            + [(4, user.id) for user in named - current]
+        if commands:
+            group.sudo().write({'user_ids': commands})
+
+    def write(self, vals):
+        res = super().write(vals)
+        if any(name.startswith('clearance_') and name.endswith('_approver_ids')
+               for name in vals):
+            self._clearance_sync_named_approvers()
+        return res
 
     def _clearance_check_approver(self, kind):
         """Enforce the configured approver list for a checkpoint; fall back

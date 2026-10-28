@@ -685,6 +685,31 @@ class LogisticsExpense(models.Model):
                     "a registered staff member (%s). Create their employee "
                     "record first, then hand over the money.", exp.name))
 
+    # what the current user may sign on this disbursement, as
+    # ",kind,kind," for the buttons (owner 28/10/2026, item 22)
+    clearance_approvals = fields.Char(compute='_compute_clearance_approvals')
+
+    @api.depends('state', 'originating_team', 'head_keyed', 'journal_id',
+                 'company_id')
+    @api.depends_context('uid')
+    def _compute_clearance_approvals(self):
+        for exp in self:
+            kinds = []
+            if isinstance(exp.id, int):
+                for kind in ('expense', 'justification'):
+                    try:
+                        exp._check_manager(kind)
+                    except UserError:
+                        continue
+                    kinds.append(kind)
+            company = exp.company_id or self.env.company
+            kinds += [kind for kind in ('settlement', 'justification_finance')
+                      if company._clearance_may(kind)]
+            if company._clearance_may('cash_disburse' if exp.journal_id.type == 'cash'
+                                      else 'bank_disburse'):
+                kinds.append('disburse')
+            exp.clearance_approvals = ",%s," % ",".join(kinds)
+
     @api.depends('state', 'category_id', 'billed_line_id')
     @api.depends_context('uid')
     def _compute_can_convert_urgent(self):
@@ -909,8 +934,10 @@ class LogisticsExpense(models.Model):
                 # services; anybody else's cost is their own service's
                 vals['originating_team'] = teams[0]
             head = HEAD_OF_TEAM.get(vals.get('originating_team'))
-            if head and not trusted_flag(self.env, 'legacy_import'):
-                vals['head_keyed'] = self.env.user.has_group(head)
+            user = self.env.user
+            if (head and not trusted_flag(self.env, 'legacy_import')
+                    and not user._is_system() and not user.has_group(ADMIN_GROUP)):
+                vals['head_keyed'] = user.has_group(head)
         self._check_originating_team()
         for vals in vals_list:
             self._check_settlement_fields(vals)

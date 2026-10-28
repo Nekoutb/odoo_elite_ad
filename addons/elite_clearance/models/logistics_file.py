@@ -677,6 +677,24 @@ class LogisticsFile(models.Model):
     OPENING_GROUPS = ('elite_clearance.group_clearance_customer_service',
                       'elite_clearance.group_clearance_billing')
 
+    # The approvals the current user may give on the file, as
+    # ",kind,kind," - the buttons read it (owner 28/10/2026, item 22): a
+    # named approver sees the button, a group member a list leaves out
+    # does not.
+    FILE_APPROVALS = ('file_open', 'waiver', 'recharge_ops', 'recharge_gm',
+                      'reopen_imported', 'advance_waiver', 'ops_close',
+                      'reopen')
+    clearance_approvals = fields.Char(compute='_compute_clearance_approvals')
+
+    @api.depends('company_id')
+    @api.depends_context('uid')
+    def _compute_clearance_approvals(self):
+        for file in self:
+            company = file.company_id or self.env.company
+            file.clearance_approvals = ",%s," % ",".join(
+                kind for kind in self.FILE_APPROVALS
+                if company._clearance_may(kind))
+
     can_edit_opening = fields.Boolean(
         compute='_compute_can_edit_opening',
         help="Whether the current user may still amend what the file was "

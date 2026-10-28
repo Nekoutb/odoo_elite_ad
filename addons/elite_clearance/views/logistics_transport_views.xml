@@ -85,6 +85,7 @@
         <field name="model">logistics.transport.request</field>
         <field name="arch" type="xml">
             <form string="Transport Quotations">
+                <field name="clearance_approvals" invisible="1"/>
                 <header>
                     <button name="action_submit" type="object" string="Submit for Approval"
                             class="oe_highlight" invisible="state != 'draft'"/>
@@ -93,19 +94,19 @@
                     <!-- the three signatures, in order; the model refuses
                          the wrong signatory -->
                     <button name="action_approve_ops" type="object" string="Approve (Head of Service Operations)"
-                            class="oe_highlight" invisible="state != 'submitted'"
-                            groups="elite_clearance.group_clearance_ops_manager"/>
+                            class="oe_highlight" invisible="(state != 'submitted') or not (',transport_ops,' in clearance_approvals)"
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_named_approver"/>
                     <button name="action_approve_cs" type="object" string="Approve (Head of Customer Service)"
-                            class="oe_highlight" invisible="state != 'ops_approved'"
-                            groups="elite_clearance.group_clearance_customer_service_manager"/>
+                            class="oe_highlight" invisible="(state != 'ops_approved') or not (',transport_cs,' in clearance_approvals)"
+                            groups="elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_named_approver"/>
                     <button name="action_approve_gm" type="object" string="Approve and Send the Order (General Manager)"
-                            class="oe_highlight" invisible="state != 'cs_approved'"
-                            groups="elite_clearance.group_clearance_manager"
+                            class="oe_highlight" invisible="(state != 'cs_approved') or not (',transport_gm,' in clearance_approvals)"
+                            groups="elite_clearance.group_clearance_manager,elite_clearance.group_clearance_named_approver"
                             confirm="Approving issues the purchase order to the transporter and creates the disbursement(s) on the file, already approved, for Finance to pay. Continue?"/>
                     <button name="action_open_rejection" type="object"
                             context="{'rejection_method': 'action_refuse'}" string="Refuse"
-                            invisible="state not in ('submitted', 'ops_approved', 'cs_approved')"
-                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_manager"/>
+                            invisible="(state not in ('submitted', 'ops_approved', 'cs_approved')) or not ((state == 'submitted' and ',transport_ops,' in clearance_approvals) or (state == 'ops_approved' and ',transport_cs,' in clearance_approvals) or (state == 'cs_approved' and ',transport_gm,' in clearance_approvals))"
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_manager,elite_clearance.group_clearance_named_approver"/>
                     <button name="action_print_order" type="object" string="Print Purchase Order"
                             invisible="not order_name"/>
                     <button name="action_cancel" type="object" string="Cancel"

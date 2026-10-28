@@ -154,6 +154,9 @@ class AccountMove(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        self._clearance_guard_invoicing([
+            vals.get('move_type') or self.env.context.get('default_move_type')
+            or 'entry' for vals in vals_list])
         moves = super().create(vals_list)
         # Stamped at creation so a draft shows the file on every line, and
         # again at posting for the lines Odoo adds on its own.
@@ -197,6 +200,33 @@ class AccountMove(models.Model):
             "of the invoice - they take the reason and keep the file in "
             "step.", inv=", ".join(documents.mapped('display_name')), what=what))
 
+    # Billing and Finance have the Invoicing rights their work needs, and
+    # no more (owner 28/10/2026, role audit item 19): Billing writes
+    # customer invoices and credit notes, Finance those and journal
+    # entries; neither enters a vendor bill. Checked here rather than by a
+    # record rule, because Odoo's own "All Journal Entries" rule for
+    # Invoicing users is OR-ed with any rule of ours. An accountant, an
+    # administrator and the module's own code pass.
+    INVOICING_SCOPE = {
+        'elite_clearance.group_clearance_billing': ('out_invoice', 'out_refund'),
+        'elite_clearance.group_clearance_finance': ('out_invoice', 'out_refund', 'entry'),
+    }
+
+    def _clearance_guard_invoicing(self, move_types):
+        user = self.env.user
+        if is_system(self.env) or user.has_group('account.group_account_user') \
+                or called_by_workflow():
+            return
+        allowed, scoped = set(), False
+        for group, types in self.INVOICING_SCOPE.items():
+            if user.has_group(group):
+                scoped = True
+                allowed.update(types)
+        if scoped and set(move_types) - allowed:
+            raise UserError(self.env._(
+                "Clearance Billing and Finance do not enter vendor bills or "
+                "receipts: the Accounting team does."))
+
     def button_cancel(self):
         self._clearance_guard_native(self.env._("cancelling"))
         return super().button_cancel()
@@ -227,6 +257,7 @@ class AccountMove(models.Model):
 
     def write(self, vals):
         self._clearance_check_frozen(vals)
+        self._clearance_guard_invoicing(self.mapped('move_type'))
         return super().write(vals)
 
     def _sequence_matches_date(self):

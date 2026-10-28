@@ -9,7 +9,11 @@ Customer Service to answer before the opening.
 
 Item 20: a file whose work has not started is Customer Service's alone.
 The record rules are noupdate, so the two that showed every draft to
-every team - and the two of the checklist - are rewritten here."""
+every team - and the two of the checklist - are rewritten here.
+
+Item 22: whoever a company names in an approver list carries the
+Named Approver marker group, which shows them the approval buttons."""
+from odoo import SUPERUSER_ID, api
 
 RULES = {
     'rule_logistics_file_team_sees_every_file': "[('state', '!=', 'draft')]",
@@ -34,3 +38,4 @@ def migrate(cr, version):
              WHERE d.model = 'ir.rule' AND d.res_id = r.id
                AND d.module = 'elite_clearance' AND d.name = %s
         """, (domain, name))
+    api.Environment(cr, SUPERUSER_ID, {})['res.company']._clearance_sync_named_approvers()

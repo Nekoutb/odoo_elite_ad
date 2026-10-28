@@ -1070,9 +1070,11 @@ class TestManualScreenshots(HttpCase):
             scene_shot('exp_voucher', "53_voucher_document",
                        "/report/html/elite_clearance.report_cash_voucher/%d",
                        wait=".o_clearance_voucher")
+            # no signed paper copy since 28/10/2026: the generated voucher
+            # and the sign-off are the box the manual shows
             scene_shot('exp_signed', "54_signed_voucher", expense_form,
                        wait=".o_form_view",
-                       scroll=".o_field_widget[name='signed_voucher_ids']")
+                       scroll=".o_field_widget[name='cash_voucher_ids']")
             scene_shot('move_paid', "55_ledger_labels", "/odoo/account.move/%d",
                        wait=".o_form_view",
                        scroll=".o_field_widget[name='line_ids']")

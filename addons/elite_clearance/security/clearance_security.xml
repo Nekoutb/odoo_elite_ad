@@ -165,6 +165,18 @@
     </record>
 
 
+    <!-- Whoever is named in an approver list in Settings (owner
+         28/10/2026, role audit item 22). A marker, granting nothing: the
+         approval buttons are shown to their role's group OR to this one,
+         and each then shows only to whoever can pass that checkpoint on
+         that record (clearance_approvals). Kept in step with the lists by
+         res.company - nobody ticks it by hand. -->
+    <record id="group_clearance_named_approver" model="res.groups">
+        <field name="name">Named Approver (set from Settings)</field>
+        <field name="sequence">98</field>
+        <field name="comment">Named in at least one approver list under Clearance -> Configuration -> Settings. Set and cleared by the application from those lists; it grants nothing by itself.</field>
+    </record>
+
     <!-- One person who may do everything the application does (owner,
          07/10/2026): every Clearance role at once, plus the accounting,
          staff and contact rights those roles lean on. Meant for the

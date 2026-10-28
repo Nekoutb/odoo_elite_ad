@@ -1,6 +1,8 @@
 """The Clearance Administrator (owner, 07/10/2026): one role that may
 do everything the application does, without being an Odoo administrator.
-The proof is a file walked from opening to closing by that one user."""
+The proof is a file walked from opening to closing by that one user -
+except that, since 28/10/2026, nobody approves what they asked for: a
+deputy signs the boss's own requests (owner, role audit item 18)."""
 
 import base64
 
@@ -58,6 +60,10 @@ class TestClearanceAdmin(TransactionCase):
             'name': "Clearance Boss", 'login': "boss@adm.test",
             'group_ids': [(6, 0, [env.ref(
                 'elite_clearance.group_clearance_admin').id])]})
+        cls.deputy = env['res.users'].create({
+            'name': "Clearance Deputy", 'login': "deputy@adm.test",
+            'group_ids': [(6, 0, [env.ref(
+                'elite_clearance.group_clearance_admin').id])]})
 
     def test_01_the_role_is_every_role_and_not_an_odoo_administrator(self):
         boss = self.boss
@@ -82,7 +88,9 @@ class TestClearanceAdmin(TransactionCase):
             'cargo_value': 1000000.0, 'package_count': 12,
             'weight_kg': 800.0, 'not_containerised': True})
         file.action_request_opening()
-        file.action_approve_opening()
+        with self.assertRaises(UserError):
+            file.action_approve_opening()
+        file.with_user(self.deputy).action_approve_opening()
         self.assertEqual(file.state, 'in_progress')
 
         # keys a cost (the "Finance never keys" rule steps aside), and it
@@ -100,9 +108,13 @@ class TestClearanceAdmin(TransactionCase):
             'res_id': exp.id, 'raw': b"quote"})
         exp.invalidate_recordset()
         exp.action_submit()
-        exp.action_approve()
+        with self.assertRaises(UserError):
+            exp.action_approve()
+        exp.with_user(self.deputy).action_approve()
         exp.action_submit_settlement()
-        exp.action_approve_settlement()
+        with self.assertRaises(UserError):
+            exp.action_approve_settlement()
+        exp.with_user(self.deputy).action_approve_settlement()
         wizard = self.env['logistics.expense.settle.wizard'].with_user(
             boss).with_context(active_id=exp.id).create({})
         receipt = self.env['ir.attachment'].with_user(boss).create({
@@ -111,17 +123,13 @@ class TestClearanceAdmin(TransactionCase):
         wizard.write({'attachment_ids': [(4, receipt.id)]})
         wizard.action_pay()
         self.assertEqual(exp.state, 'settled')
-        # paid from a till: the voucher was printed, and the file waits for
-        # the signed copy (owner 10/10/2026)
+        # paid from a till: the voucher was printed, and the file waits
+        # until the cash is signed for - in the system (owner 28/10/2026)
         self.assertTrue(exp.cash_voucher_ids)
         file.customs_fee_amount = 30000
         with self.assertRaises(UserError):
             file.action_close_operations()
-        signed = self.env['ir.attachment'].with_user(boss).create({
-            'name': "avance-frais-signee.pdf", 'res_model': exp._name,
-            'res_id': 0, 'datas': base64.b64encode(b"%PDF-1.4 signed")})
-        exp.write({'signed_voucher_ids': [(4, signed.id)]})
-        self.assertEqual(signed.clearance_kind, 'signed')
+        exp.action_sign_off_cash()
         file.action_close_operations()
         self.assertEqual(file.state, 'ops_closed')
         self.env['logistics.billing.wizard'].with_user(boss).with_context(

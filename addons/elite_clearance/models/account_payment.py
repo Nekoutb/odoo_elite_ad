@@ -1,6 +1,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from .clearance_guard import called_by_workflow, is_system
+
 
 class AccountPayment(models.Model):
     """A client receipt, and which clearance file it belongs to.
@@ -18,6 +20,34 @@ class AccountPayment(models.Model):
     """
 
     _inherit = 'account.payment'
+
+    # No payment registered by hand by Billing or Finance (owner
+    # 28/10/2026, role audit item 19): money leaves through the Cashier
+    # and Treasury, and receipts are booked by the Accounting team.
+    def _clearance_guard_payment(self):
+        user = self.env.user
+        if is_system(self.env) or user.has_group('account.group_account_user') \
+                or called_by_workflow():
+            return
+        if user.has_group('elite_clearance.group_clearance_billing') \
+                or user.has_group('elite_clearance.group_clearance_finance'):
+            raise UserError(self.env._(
+                "Clearance Billing and Finance do not register payments by "
+                "hand: the Cashier and Treasury pay disbursements, and the "
+                "Accounting team books receipts."))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        self._clearance_guard_payment()
+        return super().create(vals_list)
+
+    def write(self, vals):
+        self._clearance_guard_payment()
+        return super().write(vals)
+
+    def unlink(self):
+        self._clearance_guard_payment()
+        return super().unlink()
 
     logistics_file_id = fields.Many2one(
         related='move_id.logistics_file_id', store=True, index=True,

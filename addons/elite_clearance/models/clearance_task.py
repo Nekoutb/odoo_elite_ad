@@ -1,5 +1,6 @@
 from odoo import api, fields, models, tools
 
+from .res_company import APPROVAL_KINDS
 from .logistics_expense import HEAD_OF_TEAM, TEAMS
 
 # Every checkpoint in the module, as one queue. The rows are a database
@@ -70,6 +71,31 @@ KIND_GROUPS = {
     # a file Elimelec transports for, with no quotation started yet: the
     # logistics agents' to begin (owner 27/10/2026)
     'transport_quote': ('elite_clearance.group_clearance_logistics',),
+}
+
+# The checkpoint behind each queue that has one: a company that names
+# its approvers in Settings sends the task to those people - and no
+# longer to the group the list replaces (owner 28/10/2026, item 22).
+TASK_APPROVAL = {
+    'expense_approve': 'expense',
+    'settlement_approve': 'settlement',
+    'disburse_cash': 'cash_disburse',
+    'disburse_bank': 'bank_disburse',
+    'justification_approve': 'justification',
+    'justification_finance': 'justification_finance',
+    'doc_waiver': 'waiver',
+    'advance_waiver': 'advance_waiver',
+    'recharge_ops': 'recharge_ops',
+    'recharge_gm': 'recharge_gm',
+    'reopen_imported': 'reopen_imported',
+    'file_open': 'file_open',
+    'file_close': 'file_close',
+    'ops_close': 'ops_close',
+    'billing': 'billing',
+    'billing_service': 'billing_service',
+    'transport_ops': 'transport_ops',
+    'transport_cs': 'transport_cs',
+    'transport_gm': 'transport_gm',
 }
 
 # The kinds that are one PERSON's rather than a department's: _search
@@ -556,8 +582,19 @@ class ClearanceTask(models.Model):
             task.kind_label = labels.get(task.kind, task.kind)
 
     @api.model
+    def _named_approvers(self, kind, company=None):
+        """The users a company's Settings name for this queue, if any."""
+        approval = TASK_APPROVAL.get(kind)
+        if not approval:
+            return self.env['res.users']
+        field_name = APPROVAL_KINDS[approval][0]
+        return (company or self.env.company).sudo().mapped(field_name)
+
     def _kind_users(self, kind, company=None):
         """Everybody who could act on this kind of task."""
+        named = self._named_approvers(kind, company)
+        if named:
+            return named.filtered(lambda user: user.active and not user.share)
         groups = self.env['res.groups']
         for xmlid in KIND_GROUPS.get(kind, ()):
             group = self.env.ref(xmlid, raise_if_not_found=False)
@@ -623,8 +660,17 @@ class ClearanceTask(models.Model):
         """The kinds this user can actually act on."""
         if self.env.su:
             return [kind for kind, _label in KINDS]
-        return [kind for kind, groups in KIND_GROUPS.items()
-                if any(self.env.user.has_group(g) for g in groups)]
+        user = self.env.user
+        admin = user.has_group('elite_clearance.group_clearance_admin')
+        allowed = []
+        for kind, groups in KIND_GROUPS.items():
+            named = self._named_approvers(kind)
+            if named:
+                if admin or user in named:
+                    allowed.append(kind)
+            elif any(user.has_group(g) for g in groups):
+                allowed.append(kind)
+        return allowed
 
     @api.model
     def _search(self, domain, offset=0, limit=None, order=None, **kwargs):
@@ -671,10 +717,19 @@ class ClearanceTask(models.Model):
                     if self.env.user.has_group(group)]
             if self.env.user.has_group('elite_clearance.group_clearance_manager'):
                 mine.append('general_manager')
-            domain = ['|', ('kind', 'not in',
-                            ('expense_approve', 'justification_approve')),
-                      '|', ('originating_team', '=', False),
-                      ('originating_team', 'in', mine)] + domain
+            # a named approver signs for every service the list covers -
+            # but a cost a head keyed stays the General Manager's
+            named = [kind for kind in ('expense_approve', 'justification_approve')
+                     if self.env.user in self._named_approvers(kind)]
+            narrowed = [kind for kind in ('expense_approve', 'justification_approve')
+                        if kind not in named]
+            if narrowed:
+                domain = ['|', ('kind', 'not in', narrowed),
+                          '|', ('originating_team', '=', False),
+                          ('originating_team', 'in', mine)] + domain
+            if named and 'general_manager' not in mine:
+                domain = ['|', ('kind', 'not in', named),
+                          ('originating_team', '!=', 'general_manager')] + domain
         # ... and never a file this user cannot open: a _table_query model
         # is raw SQL, so the file's own record rules do not reach it, and
         # a draft file would sit in a queue that raises AccessError when

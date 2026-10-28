@@ -140,10 +140,19 @@ class TestOwnerSpec1010b(TransactionCase):
         return Wizard.with_context(active_id=file.id).create({})
 
     # =================================================================
-    # 1. every clearance team sees a file from the moment it is opened
+    # 1. every clearance team sees a file from the moment its work starts;
+    # a draft is Customer Service's alone (owner 28/10/2026, reversing
+    # 10/10/2026 for the draft)
     def test_01_every_team_sees_a_file_customer_service_has_opened(self):
-        file = self._file(user=self.cs_agent)
-        self.assertEqual(file.state, 'draft')
+        draft = self._file(user=self.cs_agent)
+        self.assertEqual(draft.state, 'draft')
+        for who in (self.ops_agent, self.ops_head, self.transit, self.finance):
+            self.assertFalse(self.env['logistics.file'].with_user(who).search(
+                [('id', '=', draft.id)]), "%s does not see a draft" % who.name)
+        for who in (self.cs_agent, self.cs_head):
+            self.assertTrue(self.env['logistics.file'].with_user(who).search(
+                [('id', '=', draft.id)]), "%s sees the draft" % who.name)
+        file = self._working_file()
         for who in (self.cs_agent, self.cs_head, self.ops_agent, self.ops_head,
                     self.transit, self.finance):
             found = self.env['logistics.file'].with_user(who).search(
@@ -288,13 +297,10 @@ class TestOwnerSpec1010b(TransactionCase):
         with self.assertRaises(UserError) as caught:
             file.with_user(self.ops_head).action_close_operations()
         self.assertIn("signed", str(caught.exception))
-        signed = self._document("avance-frais-signee.pdf", exp._name, 0,
-                                user=self.cashier)
-        exp.with_user(self.cashier).write(
-            {'signed_voucher_ids': [(4, signed.id)]})
-        self.assertEqual(signed.clearance_kind, 'signed')
-        self.assertEqual(exp.signed_voucher_ids, signed)
-        self.assertNotIn(signed, exp.attachment_ids)
+        # ... signed for in the system by whoever collected it (owner
+        # 28/10/2026: the paper copy is no longer uploaded)
+        exp.with_user(exp._cash_signoff_user()).action_sign_off_cash()
+        self.assertTrue(exp.cash_signoff_date)
         file.with_user(self.ops_head).action_close_operations()
         self.assertEqual(file.state, 'ops_closed')
 

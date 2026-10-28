@@ -214,6 +214,18 @@ class LogisticsTransportRequest(models.Model):
     # what the requester may still change
     OPEN_STATES = ('draft', 'rejected')
 
+    # the signatures the current user may give, for the buttons (item 22)
+    clearance_approvals = fields.Char(compute='_compute_clearance_approvals')
+
+    @api.depends('company_id')
+    @api.depends_context('uid')
+    def _compute_clearance_approvals(self):
+        for req in self:
+            company = req.company_id or self.env.company
+            req.clearance_approvals = ",%s," % ",".join(
+                kind for kind in ('transport_ops', 'transport_cs', 'transport_gm')
+                if company._clearance_may(kind))
+
     @api.model_create_multi
     def create(self, vals_list):
         self._check_logistics()

@@ -243,11 +243,10 @@ class TestUatRoles(TransactionCase):
         return self._pay(self._signed(self._cost(file, description, amount, **kw)))
 
     def _sign_voucher(self, exp):
-        signed = self.env['ir.attachment'].with_user(self.cash_user).create({
-            'name': "avance_frais_signee.pdf", 'res_model': exp._name, 'res_id': 0,
-            'datas': RECEIPT})
-        exp.with_user(self.cash_user).write({'signed_voucher_ids': [(4, signed.id)]})
-        return signed
+        """Whoever collected the cash signs for it in the system - no
+        paper copy since 28/10/2026."""
+        exp.with_user(exp._cash_signoff_user()).action_sign_off_cash()
+        return exp
 
     def _ready(self, file=None, costs=((("Manutention", 100000), ("Surestaries", 250000)))):
         file = file or self._working()
@@ -393,18 +392,22 @@ class TestUatRoles(TransactionCase):
             for user in self.roles.values():
                 self.env['clearance.task'].with_user(user).search([], limit=1)
 
-        with self.case('UAT-02b', "The Clearance Administrator passes every gate", 'ADM'):
+        with self.case('UAT-02b', "The Clearance Administrator passes every gate - but never signs their own request", 'ADM'):
             adm = self.adm
             file = self._file(user=adm)
             self._receive(file)
             file.with_user(adm).action_request_opening()
-            file.with_user(adm).action_approve_opening()
+            self.refused(lambda: file.with_user(adm).action_approve_opening(),
+                         "nobody approves the opening they asked for (28/10/2026)")
+            file.with_user(self.csm).action_approve_opening()
             exp = self._cost(file, user=adm)
             exp = exp.with_user(adm)
             exp.action_submit()
-            exp.action_approve()
+            self.refused(lambda: exp.action_approve(), "nor a cost they keyed")
+            exp.with_user(self.opsm).action_approve()
             exp.action_submit_settlement()
-            exp.action_approve_settlement()
+            self.refused(lambda: exp.action_approve_settlement(), "nor a settlement they prepared")
+            exp.with_user(self.finm).action_approve_settlement()
             self.env['logistics.expense.settle.wizard'].with_user(adm).with_context(
                 active_id=exp.id).create({}).action_pay()
             self.check(exp.state == 'settled', "paid by the one login")
@@ -412,8 +415,8 @@ class TestUatRoles(TransactionCase):
                          "Settings → Users is not theirs")
             company.clearance_expense_approver_ids = [(6, 0, self.opsm.ids)]
             try:
-                other = self._cost(file, "Scanner", 20000, user=adm)
-                other.with_user(adm).action_submit()
+                other = self._cost(file, "Scanner", 20000, user=self.ops)
+                other.with_user(self.ops).action_submit()
                 other.with_user(adm).action_approve()
             finally:
                 company.clearance_expense_approver_ids = [(5, 0, 0)]
@@ -443,11 +446,18 @@ class TestUatRoles(TransactionCase):
             self.check(file.not_containerised and not file.container_count,
                        "Not Containerised clears the container figures")
 
-        with self.case('UAT-04', "Every team sees every file, draft included", 'CS, OPS, TR'):
+        with self.case('UAT-04', "A draft is Customer Service's; every team sees the file once work starts", 'CS, OPS, TR'):
             file = self._file()
             for user in (self.ops, self.tr):
+                self.check(not self.env['logistics.file'].with_user(user).search([('id', '=', file.id)]),
+                           "%s does not see the draft (28/10/2026)" % user.name)
+            self.check(self.env['logistics.file'].with_user(self.cs).search([('id', '=', file.id)]),
+                       "Customer Service does")
+            self._receive(file)
+            self._open(file)
+            for user in (self.ops, self.tr):
                 self.check(self.env['logistics.file'].with_user(user).search([('id', '=', file.id)]),
-                           "%s sees the draft" % user.name)
+                           "%s sees it once work has started" % user.name)
                 with Form(file.with_user(user)):
                     pass
 
@@ -473,15 +483,15 @@ class TestUatRoles(TransactionCase):
                            for m in second.message_ids), "the author is notified with the reason")
             second.with_user(self.cs).action_request_opening()
 
-        with self.case('UAT-05', "Receive the documents", 'OPS'):
+        with self.case('UAT-05', "Receive the documents", 'CS'):
             file = self._file()
-            lines = file.document_ids.with_user(self.ops)
+            lines = file.document_ids.with_user(self.cs)
             self.check(lines, "a checklist was generated from the service type")
             lines[:2].write({'received': True})
             self.check(all(lines[:2].mapped('date_received')), "Received On stamps itself")
-            self._attach(file, "connaissement.pdf", self.ops)
+            self._attach(file, "connaissement.pdf", self.cs)
             self.check(file.attachment_ids, "the dropped file is listed")
-        self.na('UAT-05', "Drag-and-drop anywhere on the checklist area", 'OPS',
+        self.na('UAT-05', "Drag-and-drop anywhere on the checklist area", 'CS',
                 "browser only - covered by the expense dialog tour")
 
         with self.case('UAT-06', "A missing document goes through a waiver", 'CS, CSM'):
@@ -617,9 +627,9 @@ class TestUatRoles(TransactionCase):
             file.sudo().customs_fee_amount = 100000
             self.refused(lambda: file.with_user(self.opsm).action_close_operations(),
                          "refused while the voucher is unsigned")
-            signed = self._sign_voucher(exp)
-            self.check(signed in exp.signed_voucher_ids and signed not in exp.request_document_ids
-                       and signed.clearance_kind == 'signed', "the signed copy sits in its own box")
+            self._sign_voucher(exp)
+            self.check(exp.cash_signoff_date and exp.cash_signoff_user_id,
+                       "signed for in the system, with who and when")
             file.with_user(self.opsm).action_close_operations()
             self.check(file.state == 'ops_closed', "closed once signed")
 

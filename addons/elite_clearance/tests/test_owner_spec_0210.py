@@ -129,10 +129,11 @@ class TestOwnerSpec0210(TransactionCase):
         # it sits in the head's queue, and in nobody else's
         self.assertTrue(self._tasks(self.cs_head, 'file_open'))
         self.assertFalse(self._tasks(self.ops_head, 'file_open'))
-        # and the head can open what the queue lists - as can every other
-        # team, since 10/10/2026 (every clearance team sees every file)
+        # and the head can open what the queue lists - and nobody outside
+        # Customer Service can, while it is a draft (owner 28/10/2026)
         self.assertTrue(file.with_user(self.cs_head).read(['name']))
-        self.assertTrue(file.with_user(self.ops_head).read(['name']))
+        self.assertFalse(self.env['logistics.file'].with_user(self.ops_head).search(
+            [('id', '=', file.id)]))
 
         # another head is not this head
         with self.assertRaises(UserError):

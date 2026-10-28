@@ -9,12 +9,13 @@ import importlib.util
 import os
 
 from odoo import fields
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import UserError
 from odoo.tests import Form, tagged
 
 from . import test_role_walkthrough as walk
 
-REFUSED = (UserError, AccessError, ValidationError)
+# AccessError and ValidationError are UserErrors: one class catches all
+REFUSED = UserError
 
 
 @tagged('post_install', '-at_install')
@@ -308,11 +309,11 @@ class TestRoleAudit2810(walk.TestRoleWalkthrough):
     # ------------------------------------------------------------ item 19
     def test_item19_no_vendor_bill_no_payment(self):
         for user in (self.bill, self.fin):
-            with self.assertRaises(AccessError):
+            with self.assertRaises(UserError):
                 self.env['account.move'].with_user(user).create({
                     'move_type': 'in_invoice', 'partner_id': self.terminal.id,
                     'invoice_date': fields.Date.today()})
-            with self.assertRaises(AccessError):
+            with self.assertRaises(UserError):
                 self.env['account.payment'].with_user(user).create({
                     'payment_type': 'outbound', 'partner_type': 'supplier',
                     'partner_id': self.terminal.id, 'amount': 1000,
@@ -373,3 +374,25 @@ class TestRoleAudit2810(walk.TestRoleWalkthrough):
         self.attach(exp, self.tr, "recu.pdf")
         exp.with_user(self.tr).action_submit_justification()
         self.assertEqual(exp.state, 'justification_submitted')
+
+    # ------------------------------------------------------------ item 22
+    def test_item22_named_approver_gets_task_and_button(self):
+        company = self.env.company
+        named_group = self.env.ref('elite_clearance.group_clearance_named_approver')
+        company.clearance_ops_close_approver_ids = [(6, 0, self.tr.ids)]
+        self.assertIn(self.tr, named_group.user_ids)
+        file = self._file()
+        # the task and the button go to the person named, not to the group
+        # the list replaces
+        self.assertTrue(self.queued(self.tr, 'ops_close', file))
+        self.assertFalse(self.queued(self.opsm, 'ops_close', file))
+        self.assertIn(',ops_close,', file.with_user(self.tr).clearance_approvals)
+        self.assertNotIn(',ops_close,', file.with_user(self.opsm).clearance_approvals)
+        self.assertIn('action_close_operations',
+                      file.with_user(self.tr).get_view(view_type='form')['arch'])
+        file.with_user(self.tr).action_close_operations()
+        self.assertEqual(file.state, 'ops_closed')
+        # off the list, off the marker
+        company.clearance_ops_close_approver_ids = [(5, 0, 0)]
+        self.assertNotIn(self.tr, named_group.user_ids)
+

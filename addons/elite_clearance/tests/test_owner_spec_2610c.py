@@ -142,17 +142,18 @@ class TestCashSignoff(TransactionCase):
         exp.with_user(self.requester).action_sign_off_cash()
         self.assertEqual(exp.cash_signoff_user_id, self.requester)
 
-    def test_03_the_signed_paper_copy_is_still_accepted(self):
+    def test_03_the_signed_paper_copy_is_no_longer_uploaded(self):
+        """Owner 28/10/2026 (role audit, item 15): everyone signs for the
+        cash in the system; the paper copy is refused."""
         file = self._file()
         exp = self._paid_cash(file, collector=self.runner_employee)
         signed = self.env['ir.attachment'].with_user(self.cashier).create({
             'name': "avance_frais_signee.pdf", 'res_model': exp._name,
             'res_id': 0, 'raw': b"%PDF-1.4 signed"})
-        exp.with_user(self.cashier).write({'signed_voucher_ids': [(4, signed.id)]})
-        self.assertNotIn(exp, file.expense_ids._unsigned_cash_vouchers())
-        self.assertFalse(self.env['clearance.task'].with_user(self.runner).search(
-            [('kind', '=', 'cash_signoff'), ('res_id', '=', exp.id)]))
-        file.customs_fee_amount = 10000
+        with self.assertRaises(UserError):
+            exp.with_user(self.cashier).write({'signed_voucher_ids': [(4, signed.id)]})
+        self.assertIn(exp, file.expense_ids._unsigned_cash_vouchers())
+        exp.with_user(self.runner).action_sign_off_cash()
         file.with_user(self.ops_head).action_close_operations()
         self.assertEqual(file.state, 'ops_closed')
 

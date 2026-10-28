@@ -245,7 +245,8 @@ class TestTransport2710(TransactionCase):
         with self.assertRaises(UserError) as caught:
             exp.with_user(self.ops_agent).action_submit()
         self.assertIn("quoted first", str(caught.exception))
-        # the dialog sends the agent on to the quotations
+        # the dialog sends the Logistics agent on to the quotations - and
+        # nobody else (owner 28/10/2026, role audit item 21)
         wizard = self.env['logistics.expense.capture.wizard'].with_user(
             self.ops_agent).with_context(active_id=file.id).create({
                 'category_id': self.transport.id, 'description': "Camion",
@@ -253,9 +254,15 @@ class TestTransport2710(TransactionCase):
         self.assertTrue(wizard.is_transport)
         with self.assertRaises(UserError):
             wizard.action_submit_close()
+        with self.assertRaises(UserError):
+            wizard.action_open_transport()
+        wizard = self.env['logistics.expense.capture.wizard'].with_user(
+            self.logistics_agent).with_context(active_id=file.id).create({
+                'category_id': self.transport.id, 'description': "Camion"})
         action = wizard.action_open_transport()
         self.assertEqual(action['res_model'], 'logistics.transport.request')
-        self.assertEqual(action['context']['default_object_description'], "Camion")
+        request = self.env['logistics.transport.request'].browse(action['res_id'])
+        self.assertEqual(request.object_description, "Camion")
 
     def test_05_three_signatures_in_order_then_the_order_and_the_cost(self):
         file = self._file()
