@@ -263,6 +263,10 @@
                                  help="Who may reopen a file that has been closed - for more billing, a credit note or any other adjustment. Empty = any Head of Customer Service.">
                             <field name="clearance_reopen_approver_ids" widget="many2many_tags"/>
                         </setting>
+                        <setting string="Billable Service Approvers"
+                                 help="Who may approve a new billable service proposed by Billing. Empty = any Head of Service Operations.">
+                            <field name="clearance_billing_service_approver_ids" widget="many2many_tags"/>
+                        </setting>
                         <setting string="Sage Payment Confirmation Approvers"
                                  help="Who may confirm that an approved disbursement nobody paid here was paid in Sage, or cancel its approval. Empty = any Head of Service Finance.">
                             <field name="clearance_sage_confirm_approver_ids" widget="many2many_tags"/>

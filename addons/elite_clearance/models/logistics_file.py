@@ -1,6 +1,9 @@
 from odoo import api, fields, models
 
+from .clearance_guard import called_by_workflow, guard_workflow, is_system, trusted_flag
 from .logistics_expense import BILL_SIDES, PARAM_SIDES, UNJUSTIFIED_ADVANCE_STATES
+
+CS_GROUP = 'elite_clearance.group_clearance_customer_service'
 from odoo.exceptions import RedirectWarning, UserError, ValidationError
 
 
@@ -650,7 +653,70 @@ class LogisticsFile(models.Model):
                 file.recharge_amount - file.oop_total
                 if file.recharge_amount else 0.0)
 
+    # Set by the application as the work moves on, never typed (owner
+    # 28/10/2026, role audit item 10): a write that carries one from
+    # outside the module's own code is refused - clearance_guard.py.
+    WORKFLOW_FIELDS = (
+        'state', 'opening_state', 'opening_requested_by_id',
+        'opening_approved_by_id', 'waiver_state', 'waiver_requested_by_id',
+        'waiver_approved_by_id', 'advance_waiver_state',
+        'advance_waiver_requested_by_id', 'advance_waiver_approved_by_id',
+        'recharge_state', 'recharge_ops_approved_by_id',
+        'recharge_gm_approved_by_id', 'reopen_request_state',
+        'invoice_id', 'debours_invoice_id', 'is_locked', 'billing_round',
+        'date_started', 'date_ops_closed')
+    # What the file was opened on (owner 28/10/2026, item 13): once it is
+    # opened, Customer Service and Billing amend these, nobody else.
+    OPENING_FIELDS = (
+        'partner_id', 'service_type_id', 'bl_awb_ref', 'client_reference',
+        'supplier_name', 'goods_description', 'port_id', 'shipment_type',
+        'incoterm_id', 'customs_regime', 'not_containerised',
+        'container_count', 'container_type', 'package_count', 'weight_kg',
+        'cargo_value', 'cargo_value_currency_id', 'importer_name',
+        'transport_by_company')
+    OPENING_GROUPS = ('elite_clearance.group_clearance_customer_service',
+                      'elite_clearance.group_clearance_billing')
+
+    can_edit_opening = fields.Boolean(
+        compute='_compute_can_edit_opening',
+        help="Whether the current user may still amend what the file was "
+             "opened on: anybody in draft, Customer Service and Billing "
+             "afterwards.")
+
+    @api.depends('state')
+    @api.depends_context('uid')
+    def _compute_can_edit_opening(self):
+        allowed = self._clearance_may_amend_opening()
+        for file in self:
+            file.can_edit_opening = file.state == 'draft' or allowed
+
+    def _clearance_may_amend_opening(self):
+        user = self.env.user
+        return (is_system(self.env)
+                or user.has_group('elite_clearance.group_clearance_admin')
+                or any(user.has_group(g) for g in self.OPENING_GROUPS))
+
+    def _clearance_guard_opening(self, vals):
+        touched = [f for f in self.OPENING_FIELDS if f in vals]
+        if not touched or self._clearance_may_amend_opening() \
+                or called_by_workflow():
+            return
+        opened = self.filtered(lambda f: f.state != 'draft')
+        changed = [
+            name for name in touched
+            if any((self._fields[name].convert_to_cache(vals[name], f) or False)
+                   != (self._fields[name].convert_to_cache(f[name], f) or False)
+                   for f in opened)]
+        if changed:
+            raise UserError(self.env._(
+                "%(files)s is opened: what it was opened on (%(fields)s) is "
+                "amended by Customer Service or Billing only.",
+                files=", ".join(opened.mapped('name')),
+                fields=", ".join(self._fields[f].string for f in changed)))
+
     def write(self, vals):
+        guard_workflow(self, vals, self.WORKFLOW_FIELDS)
+        self._clearance_guard_opening(vals)
         # Only a figure that actually MOVES is a new request. Re-writing the
         # same number - which the billing screen does every time it saves -
         # must not tear up an approval that was given for exactly it.
@@ -1067,9 +1133,10 @@ class LogisticsFile(models.Model):
                         self.env._("Opening refused: %s",
                                    self.opening_note or ""))
             return (self.create_uid.name or self.env._("Customer Service"),
-                    self.env._("Being opened. Nobody else can see it until "
-                               "the Head of Customer Service approves it, "
-                               "which starts the work."))
+                    self.env._("Being opened by Customer Service. Nobody "
+                               "outside Customer Service sees it until the "
+                               "Head of Customer Service approves it, which "
+                               "starts the work."))
         blocking = self._stage_blocked_by_expense()
         if blocking:
             return blocking
@@ -1244,6 +1311,15 @@ class LogisticsFile(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            # a file starts as a draft, whoever creates it from outside
+            # the module's own code (owner 28/10/2026, item 10)
+            keyed = {k: v for k, v in vals.items()
+                     if k in self.WORKFLOW_FIELDS and v
+                     and not (k == 'state' and v == 'draft')
+                     and not (k in ('opening_state', 'waiver_state',
+                                    'advance_waiver_state', 'recharge_state',
+                                    'reopen_request_state') and v == 'none')}
+            guard_workflow(self.browse(), keyed, self.WORKFLOW_FIELDS)
             if vals.get('name', "New") == "New" and vals.get('service_type_id'):
                 company = self.env['res.company'].browse(
                     vals.get('company_id') or self.env.company.id)
@@ -1324,8 +1400,10 @@ class LogisticsFile(models.Model):
                         'sequence': template.sequence,
                     })
             # Drop lines no longer in the template, unless already received.
+            # sudo: the template decides, not the person reloading - a
+            # checklist line is never deleted by hand (owner 28/10/2026)
             stale = file.document_ids - keep
-            stale.filtered(lambda d: not d.received).unlink()
+            stale.filtered(lambda d: not d.received).sudo().unlink()
             if new_vals:
                 DocLine.create(new_vals)
 
@@ -1448,7 +1526,7 @@ class LogisticsFile(models.Model):
         exempt, as everywhere.
         """
         self.ensure_one()
-        if self.legacy_id or self.env.context.get('legacy_import'):
+        if self.legacy_id or trusted_flag(self.env, 'legacy_import'):
             return
         missing = self._client_missing_details()
         if missing:
@@ -1470,6 +1548,7 @@ class LogisticsFile(models.Model):
         asks for a waiver instead, and the head's signature on THAT is
         what starts it.
         """
+        self._check_customer_service()
         for file in self:
             if file.state != 'draft':
                 raise UserError(self.env._(
@@ -1494,12 +1573,22 @@ class LogisticsFile(models.Model):
                 "Opening sent to the Head of Customer Service for approval."))
         return True
 
+    def _check_not_own_request(self, requester, what):
+        """Nobody approves what they asked for (owner 28/10/2026, role
+        audit item 18)."""
+        if not self.env.su and requester and requester == self.env.user:
+            raise UserError(self.env._(
+                "You asked for %(what)s on %(file)s: somebody else "
+                "approves it.", what=what, file=self.name))
+
     def action_approve_opening(self):
         """The head's signature starts the work, in the same breath: if
         the file cannot start, the approval is refused with the reason
         and nothing is written."""
         for file in self:
             file.company_id._clearance_check_approver('file_open')
+            file._check_not_own_request(file.opening_requested_by_id,
+                                        self.env._("the opening"))
             if file.opening_state != 'requested':
                 raise UserError(self.env._(
                     "No opening is awaiting approval on %s.", file.name))
@@ -1542,7 +1631,18 @@ class LogisticsFile(models.Model):
                 reason=file.opening_note)
         return True
 
+    def _check_customer_service(self):
+        """A draft is Customer Service's (owner 28/10/2026, role audit
+        item 20): only they edit it, cancel it and ask for its opening."""
+        user = self.env.user
+        if not (is_system(self.env) or user.has_group(CS_GROUP)
+                or user.has_group('elite_clearance.group_clearance_admin')):
+            raise UserError(self.env._(
+                "A file in draft is Customer Service's: they complete it "
+                "and request its opening."))
+
     def action_request_waiver(self):
+        self.filtered(lambda f: f.state == 'draft')._check_customer_service()
         for file in self:
             if file.documents_complete:
                 raise UserError(self.env._(
@@ -1577,6 +1677,8 @@ class LogisticsFile(models.Model):
                 raise UserError(self.env._(
                     "No waiver is awaiting approval on %s.", file.name,
                 ))
+            file._check_not_own_request(file.waiver_requested_by_id,
+                                        self.env._("the waiver"))
             file.write({
                 'waiver_state': 'approved',
                 'waiver_approved_by_id': self.env.user.id,
@@ -1639,6 +1741,17 @@ class LogisticsFile(models.Model):
                 raise UserError(self.env._(
                     "No unjustified-advance waiver is awaiting approval on "
                     "%s.", file.name))
+            file._check_not_own_request(file.advance_waiver_requested_by_id,
+                                        self.env._("the advance waiver"))
+            # nor waives an advance they approved, keyed or hold (item 18)
+            advances = file.sudo()._unjustified_advances()
+            if not self.env.su and self.env.user in (
+                    advances.mapped('approved_by_id') | advances.mapped('create_uid')
+                    | advances.mapped('employee_id.user_id')):
+                raise UserError(self.env._(
+                    "You approved, requested or hold one of the advances "
+                    "on %s: another Head of Service Operations waives "
+                    "them.", file.name))
             file.write({'advance_waiver_state': 'approved',
                         'advance_waiver_approved_by_id': self.env.user.id,
                         'advance_waiver_date': fields.Datetime.now()})
@@ -1769,7 +1882,7 @@ class LogisticsFile(models.Model):
         """
         for file in self:
             if (file.legacy_id or file.state == 'imported'
-                    or self.env.context.get('legacy_import')):
+                    or trusted_flag(self.env, 'legacy_import')):
                 continue                    # Teese history, exempt
             missing = [label for name, label in self.INVOICE_ESSENTIALS
                        if not file[name]]
@@ -1812,7 +1925,7 @@ class LogisticsFile(models.Model):
         """
         for file in self:
             if (file.legacy_id or file.state == 'imported'
-                    or self.env.context.get('legacy_import')):
+                    or trusted_flag(self.env, 'legacy_import')):
                 continue        # Teese history, in whatever state
             if not file.customs_regime:
                 raise ValidationError(self.env._(
@@ -1860,7 +1973,7 @@ class LogisticsFile(models.Model):
 
     def _check_cargo_described(self):
         self.ensure_one()
-        if self.legacy_id or self.env.context.get('legacy_import'):
+        if self.legacy_id or trusted_flag(self.env, 'legacy_import'):
             return                      # Teese history, exempt
         missing = [label for name, label in self.CARGO_FIGURES
                    if not self[name]]
@@ -2516,7 +2629,7 @@ class LogisticsFile(models.Model):
                     target = amend.filtered(
                         lambda m: m.clearance_invoice_kind in ('full', 'services'))[:1]
                 if target:
-                    target.with_context(clearance_unlock=True).write({
+                    target.sudo().with_context(clearance_unlock=True).write({
                         'partner_id': partner.id,
                         'clearance_invoice_kind': kind,
                         'invoice_line_ids': [fields.Command.clear()] + lines,
@@ -2579,13 +2692,13 @@ class LogisticsFile(models.Model):
                 invoices |= invoice
             # the module's own write: a billed file is locked to everybody
             # else (owner 20/10/2026), and amending is billing's own act
-            self.with_context(clearance_unlock=True).write(vals)
+            self.sudo().with_context(clearance_unlock=True).write(vals)
         else:
             invoice = new_invoice(
                 debours_commands(debours)
                 + service_commands(services, self.partner_id),
                 'full', self.partner_id)
-            self.with_context(clearance_unlock=True).write({
+            self.sudo().with_context(clearance_unlock=True).write({
                 'invoice_id': invoice.id,
                 'debours_invoice_id': False,
                 'billing_split': False,
@@ -2596,9 +2709,9 @@ class LogisticsFile(models.Model):
             # for instance) is cancelled; its number is spent
             leftover = amend - invoices
             if leftover:
-                leftover.with_context(clearance_unlock=True).button_cancel()
+                leftover.sudo().with_context(clearance_unlock=True).button_cancel()
         self._link_billed_expenses(invoices, debours)
-        self.with_context(clearance_unlock=True).write(
+        self.sudo().with_context(clearance_unlock=True).write(
             {'date_billed': fields.Datetime.now()})
         self.message_post(body=self.env._(
             "Invoice%(s)s %(verb)s (%(names)s): disbursements %(oop)s "
@@ -2685,6 +2798,7 @@ class LogisticsFile(models.Model):
         """A transport cost is quoted first (owner 27/10/2026): open a
         new request on this file."""
         self.ensure_one()
+        self.env['logistics.transport.request']._check_logistics()
         if self.state != 'in_progress':
             raise UserError(self.env._(
                 "Transport is quoted on a file that is in progress. "
@@ -2909,7 +3023,8 @@ class LogisticsFile(models.Model):
                     "system. It is history and cannot be cancelled.",
                     file.name))
             if file.state == 'draft':
-                # An empty draft is the author's own to throw away.
+                # An empty draft is Customer Service's to throw away.
+                file._check_customer_service()
                 file.state = 'cancel'
                 continue
             file.company_id._clearance_check_approver('waiver')
@@ -2986,6 +3101,16 @@ class LogisticsFileDocument(models.Model):
         "This document is already on the file's checklist.",
     )
 
+    def unlink(self):
+        # The checklist is the service type's, not the agent's (owner
+        # 28/10/2026, item 13): deleting a mandatory line skipped the
+        # waiver. Reload Checklist drops what the template no longer has.
+        if not is_system(self.env):
+            raise UserError(self.env._(
+                "A document checklist line cannot be deleted. Mark it "
+                "received, or request a waiver for what is missing."))
+        return super().unlink()
+
     @api.onchange('received')
     def _onchange_received(self):
         for line in self:
@@ -3019,6 +3144,8 @@ class LogisticsFileDocument(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
+        guard_workflow(self, vals, ('file_id', 'document_type_id', 'is_mandatory'),
+                       label=self.env._("Document checklist"))
         if vals.get('received') and 'date_received' not in vals:
             # Stamp only lines that have no timestamp yet; never overwrite a
             # date someone set deliberately (or via the wizard).

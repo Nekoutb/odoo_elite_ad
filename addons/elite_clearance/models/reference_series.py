@@ -20,6 +20,8 @@ import re
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .clearance_guard import trusted_flag
+
 KINDS = [
     ('file', "Clearance file"),
     ('billing', "Invoice"),
@@ -331,7 +333,7 @@ class AccountMove(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         # a debit note raised in Odoo on a file takes the ND series
-        if not self.env.context.get('clearance_migration'):
+        if not trusted_flag(self.env, 'clearance_migration'):
             for vals in vals_list:
                 if (vals.get('document_type') == 'debit_note'
                         and vals.get('move_type') == 'out_invoice'

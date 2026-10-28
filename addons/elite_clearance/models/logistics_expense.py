@@ -1,6 +1,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .clearance_guard import guard_workflow, is_system, trusted_flag
+
 # Who may key an expense: the teams that spend. Finance is excluded on
 # purpose - the person who pays is not the person who spends.
 ORIGINATING_GROUPS = (
@@ -10,6 +12,7 @@ ORIGINATING_GROUPS = (
     'elite_clearance.group_clearance_logistics',
 )
 FINANCE_GROUP = 'elite_clearance.group_clearance_finance'
+GM_GROUP = 'elite_clearance.group_clearance_manager'
 # every role at once; exempt wherever an administrator is
 ADMIN_GROUP = 'elite_clearance.group_clearance_admin'
 # Which head signs for which team (owner spec 02/10/2026): the Head of
@@ -334,6 +337,14 @@ class LogisticsExpense(models.Model):
          ('justified', "Justified"),
          ('cancel', "Cancelled")],
         default='draft', required=True, tracking=True, index=True)
+    # Keyed by the head of the requesting service themself: nobody
+    # approves what they asked for, so the General Manager does (owner
+    # 28/10/2026, role audit item 18) - the cost and its justification.
+    head_keyed = fields.Boolean(
+        string="Keyed by a Head of Service", readonly=True, copy=False,
+        help="The requester heads the service the cost is keyed for, so "
+             "the General Manager approves it, and the justification of "
+             "the advance, in their place.")
     originating_team = fields.Selection(
         TEAMS, string="Requesting Service", readonly=True, copy=False,
         index=True,
@@ -823,7 +834,24 @@ class LogisticsExpense(models.Model):
             return
         touched = [f for f in SETTLEMENT_FIELDS
                    if f in vals and self._settlement_value_changes(f, vals[f])]
-        if not touched or self.env.user.has_group(FINANCE_GROUP):
+        if not touched:
+            return
+        finance = self.env.user.has_group(FINANCE_GROUP)
+        if finance:
+            # Finance's while the expense is with Finance - and no
+            # longer once the Head of Finance has it or has signed it,
+            # paid or not (owner 28/10/2026, item 16): Return to Finance
+            # first.
+            signed = self.filtered(lambda exp: exp.state not in (
+                REQUESTER_STATES + ('approved',)))
+            if signed:
+                raise UserError(self.env._(
+                    "%(exp)s is with the Head of Service Finance or past "
+                    "them: who is paid and how can no longer change "
+                    "(%(fields)s). The Head of Service Finance returns it "
+                    "to Finance first.",
+                    exp=", ".join(signed.mapped('name')),
+                    fields=", ".join(self._fields[f].string for f in touched)))
             return
         locked = self.filtered(lambda exp: exp.state not in REQUESTER_STATES)
         if locked:
@@ -873,12 +901,16 @@ class LogisticsExpense(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        self._clearance_guard_create(vals_list)
         teams = self._teams_of_current_user()
         for vals in vals_list:
             if teams and vals.get('originating_team') not in teams:
                 # the dialog offers a choice only to somebody of several
                 # services; anybody else's cost is their own service's
                 vals['originating_team'] = teams[0]
+            head = HEAD_OF_TEAM.get(vals.get('originating_team'))
+            if head and not trusted_flag(self.env, 'legacy_import'):
+                vals['head_keyed'] = self.env.user.has_group(head)
         self._check_originating_team()
         for vals in vals_list:
             self._check_settlement_fields(vals)
@@ -892,7 +924,7 @@ class LogisticsExpense(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code(
                     'logistics.expense') or "New"
         records = super().create(vals_list)
-        if self.env.context.get('legacy_import'):
+        if trusted_flag(self.env, 'legacy_import'):
             return records   # history: the file's state is whatever it was
         for exp in records:
             if exp.file_id.state != 'in_progress':
@@ -913,7 +945,36 @@ class LogisticsExpense(models.Model):
         'justification_ops_approved': 'justification_finance',
     }
 
+    # Set by the application as the money moves, never typed (owner
+    # 28/10/2026, role audit item 10) - clearance_guard.py.
+    WORKFLOW_FIELDS = (
+        'state', 'approved_by_id', 'settlement_submitted_by_id',
+        'settlement_approved_by_id', 'settled_by_id', 'accrual_move_id',
+        'settlement_move_id', 'justification_move_id', 'cash_signoff_user_id',
+        'cash_signoff_date', 'billed_line_id', 'date_submitted',
+        'date_approved', 'date_settlement_submitted',
+        'date_settlement_approved', 'date_settled',
+        'date_justification_submitted', 'date_justified',
+        'transport_request_id', 'transport_quotation_id', 'originating_team',
+        'head_keyed')
+    # ... and what was approved: the amount and the file it is on
+    APPROVED_FIELDS = ('amount', 'file_id')
+
+    def _clearance_guard_create(self, vals_list):
+        """A disbursement starts as a draft, whoever creates it from
+        outside the module's own code."""
+        for vals in vals_list:
+            keyed = {k: v for k, v in vals.items()
+                     if k in self.WORKFLOW_FIELDS
+                     and k not in ('originating_team', 'head_keyed')
+                     and v and not (k == 'state' and v == 'draft')}
+            guard_workflow(self.browse(), keyed, self.WORKFLOW_FIELDS)
+
     def write(self, vals):
+        guard_workflow(self, vals, self.WORKFLOW_FIELDS)
+        approved = self.filtered(lambda e: e.state not in ('draft', 'submitted'))
+        if approved:
+            guard_workflow(approved, vals, self.APPROVED_FIELDS)
         self._check_settlement_fields(vals)
         self._check_collector_change(vals)
         self._check_category_change(vals)
@@ -952,9 +1013,12 @@ class LogisticsExpense(models.Model):
         kind = self.NOTIFY_KIND.get(self.state)
         if (kind in ('expense_approve', 'justification_approve')
                 and self.originating_team):
-            # the head of the service that keyed it, and nobody else
-            head = self.env.ref(HEAD_OF_TEAM[self.originating_team],
-                                raise_if_not_found=False)
+            # the head of the service that keyed it, and nobody else -
+            # the General Manager when the head keyed it themself
+            head = self.env.ref(
+                GM_GROUP if self.head_keyed
+                else HEAD_OF_TEAM[self.originating_team],
+                raise_if_not_found=False)
             users = self.env['res.users'].sudo().search([
                 ('all_group_ids', 'in', head.ids), ('share', '=', False),
                 ('company_ids', 'in', self.company_id.ids)]) \
@@ -982,9 +1046,12 @@ class LogisticsExpense(models.Model):
                     detail=self.description)
 
     def unlink(self):
-        if any(exp.state not in ('draft', 'cancel') for exp in self):
+        # a cancelled one stays on the file, greyed, as the record of what
+        # was asked and why it went (owner 28/10/2026, item 17)
+        if any(exp.state != 'draft' for exp in self):
             raise UserError(self.env._(
-                "A submitted expense cannot be deleted — cancel it instead."))
+                "Only a draft disbursement can be deleted. A submitted one "
+                "is cancelled, and a cancelled one stays on the file."))
         return super().unlink()
 
     # ------------------------------------------------------------------
@@ -1332,6 +1399,35 @@ class LogisticsExpense(models.Model):
             and e.state != 'cancel'
             and not e.is_legacy and not e.signed_voucher_ids)
 
+    # Which documents may still be taken off a disbursement (owner
+    # 28/10/2026, item 15): what supported the request while it is the
+    # requester's; the receipts of an advance while its holder prepares
+    # the justification; the payment evidence until the money has left.
+    # After that they are the record, and stay.
+    def _clearance_guard_documents(self, attachments):
+        if is_system(self.env):
+            return
+        for att in attachments:
+            exp = self.browse(att.res_id).exists()
+            if not exp:
+                continue
+            kind = att.clearance_kind
+            if exp.state in REQUESTER_STATES:
+                continue
+            if kind in (False, 'request') and exp.can_convert_urgent:
+                continue
+            if (kind in (False, 'request') and exp.state == 'settled'
+                    and exp.payment_mode == 'advance' and exp.date_settled
+                    and att.create_date
+                    and att.create_date.date() >= exp.date_settled.date()):
+                continue
+            if kind == 'payment' and exp.state == 'settlement_approved':
+                continue
+            raise UserError(self.env._(
+                "%(doc)s is on record for %(exp)s and can no longer be "
+                "removed or replaced. Add a further document instead.",
+                doc=att.name, exp=exp.name))
+
     def action_send_payment_evidence(self):
         """Customer Service sends the third party the proof it was paid.
 
@@ -1473,8 +1569,30 @@ class LogisticsExpense(models.Model):
         administrator or imported) may be signed by any of the four,
         which is what the rule was before 02/10/2026.
         """
+        user = self.env.user
         for exp in self:
             company = exp.company_id
+            # Nobody approves what they asked for (owner 28/10/2026, role
+            # audit item 18) - nor accepts the receipts of an advance that
+            # stands against them.
+            if not self.env.su:
+                askers = exp.create_uid
+                if kind == 'justification':
+                    askers |= exp.employee_id.user_id
+                if user in askers:
+                    raise UserError(self.env._(
+                        "%(exp)s was requested by you, or stands against "
+                        "you: somebody else approves it.", exp=exp.name))
+            # ... and a cost a head keyed for their own service goes to the
+            # General Manager, its justification with it
+            if exp.head_keyed:
+                if not (self.env.su or user.has_group(GM_GROUP)
+                        or user.has_group(ADMIN_GROUP)):
+                    raise UserError(self.env._(
+                        "%(exp)s was keyed by the head of the service "
+                        "themself, so the General Manager approves it.",
+                        exp=exp.name))
+                continue
             if company[HEAD_APPROVER_FIELD[kind]]:
                 company._clearance_check_approver(kind)
                 continue
@@ -1515,7 +1633,7 @@ class LogisticsExpense(models.Model):
         is accountable for it and justifies it with the delivery date.
         su-exempt like the other gates: fixtures and the importer are not
         requesters."""
-        if self.env.su or self.env.context.get('clearance_migration'):
+        if self.env.su or trusted_flag(self.env, 'clearance_migration'):
             return
         for exp in self:
             if (exp.category_id.sudo().is_transport
@@ -1536,7 +1654,7 @@ class LogisticsExpense(models.Model):
         fixtures and the importer are not requesters. Administrators are
         NOT exempt (owner 27/10/2026: a Frais de BL went through without
         its document): whoever keys the request brings the document."""
-        if self.env.su or self.env.context.get('clearance_migration'):
+        if self.env.su or trusted_flag(self.env, 'clearance_migration'):
             return
         for exp in self:
             category = exp.category_id.sudo()
@@ -1669,6 +1787,12 @@ class LogisticsExpense(models.Model):
         """The Head of Service Finance signs how Finance proposes to pay."""
         for exp in self:
             exp.company_id._clearance_check_approver('settlement')
+            # never one's own preparation (owner 28/10/2026, item 18)
+            if not self.env.su and self.env.user in (
+                    exp.settlement_submitted_by_id | exp.create_uid):
+                raise UserError(self.env._(
+                    "You prepared the settlement of %s, or requested it: "
+                    "another Head of Service Finance signs it.", exp.name))
             if exp.state != 'settlement_submitted':
                 raise UserError(self.env._(
                     "%s has not been sent to the Head of Service Finance by "
@@ -1827,10 +1951,19 @@ class LogisticsExpense(models.Model):
                     "on it before submitting the justification - it is "
                     "the date the file's overall turnaround ends on.",
                     exp=exp.name, cat=exp.category_id.name))
-            # the receipts - never the cash voucher, which is not one
-            attachments = self.env['ir.attachment'].search_count([
-                ('res_model', '=', self._name), ('res_id', '=', exp.id),
-                ('clearance_kind', 'not in', ('voucher', 'signed'))])
+            # the receipts - never the cash voucher, which is not one,
+            # nor the bank's proof that the money left, which is not what
+            # it was spent on (owner 28/10/2026, item 25): at least one
+            # document attached since the advance was paid
+            domain = [('res_model', '=', self._name), ('res_id', '=', exp.id),
+                      ('res_field', '=', False),
+                      ('clearance_kind', 'not in', ('voucher', 'signed', 'payment'))]
+            if exp.date_settled:
+                # from the day it was paid: the upload's own time stamp is
+                # its transaction's, which a same-day payment may follow
+                domain.append(('create_date', '>=', fields.Datetime.to_datetime(
+                    fields.Datetime.to_datetime(exp.date_settled).date())))
+            attachments = self.env['ir.attachment'].search_count(domain)
             if not attachments:
                 raise UserError(self.env._(
                     "Attach the supporting documents to %s before sending "
@@ -1908,6 +2041,11 @@ class LogisticsExpense(models.Model):
         421101 to the engaged account and becomes billable."""
         for exp in self:
             exp.company_id._clearance_check_approver('justification_finance')
+            if not self.env.su and self.env.user in (
+                    exp.create_uid | exp.employee_id.user_id):
+                raise UserError(self.env._(
+                    "%s was requested by you, or stands against you: "
+                    "somebody else signs its justification.", exp.name))
             if exp.state != 'justification_ops_approved':
                 raise UserError(self.env._(
                     "%s has not been accepted by the head of service yet.",
@@ -1965,7 +2103,23 @@ class LogisticsExpense(models.Model):
                 amount=exp.amount, who=exp.employee_id.name))
 
     def action_reset_to_draft(self):
+        """The requester takes back a submitted request to correct it -
+        nothing further along, and never a cancelled one (owner
+        28/10/2026, item 17)."""
         for exp in self:
+            if exp.state != 'submitted':
+                raise UserError(self.env._(
+                    "Only a submitted disbursement goes back to draft, to "
+                    "be corrected by its requester (%s). A cancelled one "
+                    "stays cancelled: key a new one.", exp.name))
+            if not exp._is_requester():
+                raise UserError(self.env._(
+                    "%(exp)s is taken back by the person who requested "
+                    "it, %(who)s.", exp=exp.name, who=exp.create_uid.name))
+            if exp.file_id.state != 'in_progress':
+                raise UserError(self.env._(
+                    "%(file)s is no longer in progress: nothing on it goes "
+                    "back to draft.", file=exp.file_id.name))
             if exp.state in ('settlement_submitted', 'settlement_approved'):
                 raise UserError(self.env._(
                     "%s is with the Head of Service Finance or already approved for "
@@ -1975,4 +2129,4 @@ class LogisticsExpense(models.Model):
                     "%s already has a journal entry against it. Refuse it "
                     "instead - that reverses what was recognised - or "
                     "reverse the entry from Accounting first.", exp.name))
-            exp.state = 'draft'
+            exp.write({'state': 'draft', 'date_submitted': False})

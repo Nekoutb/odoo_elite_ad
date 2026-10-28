@@ -22,12 +22,15 @@ import re
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .clearance_guard import trusted_flag
+
 HANDLING_LABEL = "Handling – dû au client"
 HANDLING_SERVICE_NAME = "HAND — Handling (dû au client)"
 
 
 def _migrating(env):
-    return bool(env.context.get('clearance_migration'))
+    # honoured for the system only (owner 28/10/2026, role audit item 11)
+    return trusted_flag(env, 'clearance_migration')
 
 
 # =====================================================================
@@ -274,7 +277,7 @@ class AccountMove(models.Model):
                 if line.name != label:
                     vals['name'] = label
                 if vals:
-                    line.with_context(clearance_unlock=True).write(vals)
+                    line.sudo().with_context(clearance_unlock=True).write(vals)
 
     def _clearance_handling_reconcile(self):
         """Match the Handling credit against the invoice's own receivable

@@ -40,6 +40,8 @@ from datetime import date, timedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .clearance_guard import is_system, trusted_flag
+
 CUTOFF_PARAM = 'clearance.legacy_cutoff_date'
 CUTOFF_DEFAULT = '2026-10-16'
 MIGRATION = 'clearance_migration'
@@ -73,7 +75,9 @@ STATE_RANK['draft'] = 0
 
 
 def _migrating(env):
-    return bool(env.context.get(MIGRATION))
+    # honoured for the system only (owner 28/10/2026, role audit item 11):
+    # sent by anybody else over RPC it would replay a cost to justified
+    return trusted_flag(env, MIGRATION)
 
 
 # =====================================================================
@@ -314,7 +318,7 @@ class LogisticsFile(models.Model):
     def _mandatory_relieved(self):
         """May this file go on with mandatory fields missing?"""
         self.ensure_one()
-        if _migrating(self.env) or self.env.context.get('legacy_import'):
+        if _migrating(self.env) or trusted_flag(self.env, 'legacy_import'):
             return True
         if self.legacy_id or self.state == 'imported':
             return True
@@ -457,7 +461,7 @@ class LogisticsFile(models.Model):
         help="The one field that stays writable on a locked file.")
 
     def _check_not_locked(self, vals):
-        if _migrating(self.env) or self.env.context.get('clearance_unlock'):
+        if _migrating(self.env) or trusted_flag(self.env, 'clearance_unlock'):
             return
         touched = set(vals) - self.LOCK_EXEMPT
         if not touched:
@@ -517,7 +521,7 @@ class LogisticsFile(models.Model):
         new_round = self.billing_round + 1
         billed = self.expense_ids.filtered(
             lambda e: e.billed_line_id and e.billed_line_id.move_id in invoices)
-        billed.with_context(clearance_unlock=True).write({
+        billed.sudo().with_context(clearance_unlock=True).write({
             'billing_round': new_round, 'is_frozen': True})
         invoices.write({'billing_round': new_round})
         # A legacy file's disbursements were debited to the single 471100
@@ -528,9 +532,9 @@ class LogisticsFile(models.Model):
             invoices.invoice_line_ids.filtered(
                 lambda l: l.clearance_category == 'debours'
                 and l.account_id != legacy_oop
-            ).with_context(clearance_unlock=True).write(
+            ).sudo().with_context(clearance_unlock=True).write(
                 {'account_id': legacy_oop.id})
-        self.with_context(clearance_unlock=True).write({
+        self.sudo().with_context(clearance_unlock=True).write({
             'billing_round': new_round,
             'billing_status': 'billed',
             'result_status': ('none' if self.skip_gain_loss
@@ -560,7 +564,7 @@ class LogisticsFile(models.Model):
         earlier items stay frozen, the file is strict from now on, and
         the next bill opens round + 1."""
         self.ensure_one()
-        self.with_context(clearance_unlock=True).write({
+        self.sudo().with_context(clearance_unlock=True).write({
             'billing_status': 'reopened',
             'completion_required': True,
         })
@@ -788,8 +792,14 @@ class LogisticsFile(models.Model):
         24/10/2026: posting it after each invoice swung a file with
         several invoices between a loss and a gain). `_post` does not
         evaluate it under the migration context; step 4 here does."""
+        # the system's, after the load - never a user's button (owner
+        # 28/10/2026, role audit item 11): it posts invoices
+        if not is_system(self.env):
+            raise UserError(self.env._(
+                "Finalising a migration is run by an administrator after "
+                "the load."))
         Move = self.env['account.move'].sudo()
-        for file in self.with_context(**{MIGRATION: True}):
+        for file in self.sudo().with_context(**{MIGRATION: True}):
             invoices = file.invoice_ids.sudo().filtered(
                 lambda m: m.move_type in ('out_invoice', 'out_refund')
                 and not m.is_legacy and m.state != 'cancel')
@@ -900,7 +910,7 @@ class LogisticsExpense(models.Model):
     })
 
     def _check_not_frozen(self, vals):
-        if _migrating(self.env) or self.env.context.get('clearance_unlock'):
+        if _migrating(self.env) or trusted_flag(self.env, 'clearance_unlock'):
             return
         touched = set(vals) & self.FROZEN_FIELDS
         if not touched:
@@ -1229,7 +1239,7 @@ class LogisticsExpense(models.Model):
             # recognition posted here would count the vendor twice
             exp._reverse_accrual(self.env._(
                 "the payment is in the Sage ledger (%s)", ref))
-            exp.with_context(clearance_unlock=True).write(vals)
+            exp.sudo().with_context(clearance_unlock=True).write(vals)
             exp.message_post(body=self.env._(
                 "Payment confirmed from the Sage ledger by %(user)s: piece "
                 "%(ref)s of %(date)s. Nothing posted here - the entry is "
@@ -1250,7 +1260,7 @@ class LogisticsExpense(models.Model):
                     "Give the reason for cancelling the approval of %s.",
                     exp.name))
             exp._reverse_accrual(self.env._("the approval was cancelled"))
-            exp.with_context(clearance_unlock=True).write({'state': 'cancel'})
+            exp.sudo().with_context(clearance_unlock=True).write({'state': 'cancel'})
             exp._clearance_post_rejection(
                 self.env._("Approval cancelled by %(user)s: %(why)s",
                            user=self.env.user.name,
@@ -1486,7 +1496,7 @@ class AccountMoveLine(models.Model):
                 line.tax_ids = [fields.Command.clear()]
 
     def write(self, vals):
-        if not _migrating(self.env) and not self.env.context.get('clearance_unlock'):
+        if not _migrating(self.env) and not trusted_flag(self.env, 'clearance_unlock'):
             business = {'price_unit', 'quantity', 'name', 'account_id',
                         'tax_ids', 'clearance_adjustment', 'discount'}
             if business & set(vals):

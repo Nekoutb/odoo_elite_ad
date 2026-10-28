@@ -12,9 +12,11 @@
                          of the opening when the documents are complete, of
                          the waiver when they are not. There is no Start Work
                          button (owner, 01/10/2026). -->
+                    <!-- a draft is Customer Service's (owner 28/10/2026) -->
                     <button name="action_request_opening" type="object" string="Request Opening Approval"
                             class="oe_highlight"
-                            invisible="state != 'draft' or not documents_complete or opening_state in ('requested', 'approved')"/>
+                            invisible="state != 'draft' or not documents_complete or opening_state in ('requested', 'approved')"
+                            groups="elite_clearance.group_clearance_customer_service"/>
                     <button name="action_approve_opening" type="object" string="Approve Opening &amp; Start Work"
                             class="oe_highlight" invisible="opening_state != 'requested'"
                             groups="elite_clearance.group_clearance_customer_service_manager"/>
@@ -23,7 +25,8 @@
                             groups="elite_clearance.group_clearance_customer_service_manager"/>
                     <button name="action_request_waiver" type="object" string="Request Waiver"
                             class="oe_highlight"
-                            invisible="state != 'draft' or documents_complete or waiver_state in ('requested', 'approved')"/>
+                            invisible="state != 'draft' or documents_complete or waiver_state in ('requested', 'approved')"
+                            groups="elite_clearance.group_clearance_customer_service"/>
                     <button name="action_approve_waiver" type="object" string="Approve Waiver &amp; Start Work"
                             class="oe_highlight" invisible="waiver_state != 'requested'"
                             groups="elite_clearance.group_clearance_customer_service_manager"/>
@@ -137,6 +140,7 @@
                             invisible="partner_disclosure != 'undisclosed'"/>
                     <field name="partner_disclosure" invisible="1"/>
                     <field name="can_start" invisible="1"/>
+                    <field name="can_edit_opening" invisible="1"/>
                     <field name="opening_state" invisible="1"/>
                     <div class="alert alert-info" role="alert"
                          invisible="state != 'draft' or opening_state != 'requested'">
@@ -227,20 +231,20 @@
                     </div>
                     <group>
                         <group name="client">
-                            <field name="partner_id" options="{'no_quick_create': True}"/>
+                            <field name="partner_id" options="{'no_quick_create': True}" readonly="not can_edit_opening"/>
                             <field name="partner_slug" invisible="not partner_slug"/>
-                            <field name="service_type_id" options="{'no_create': True}"/>
+                            <field name="service_type_id" options="{'no_create': True}" readonly="not can_edit_opening"/>
                             <field name="user_id" widget="many2one_avatar_user"/>
                             <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
                         </group>
                         <group name="refs">
                             <field name="transit_authorisation_ref"/>
                             <field name="customs_declaration_ref"/>
-                            <field name="bl_awb_ref" required="state in ('draft', 'in_progress')"/>
+                            <field name="bl_awb_ref" required="(state in ('draft', 'in_progress')) and can_edit_opening" readonly="not can_edit_opening"/>
                             <!-- free text, printed under Reference (owner 24/10/2026) -->
-                            <field name="client_reference" placeholder="the client's reference, printed on the invoice"/>
-                            <field name="supplier_name"/>
-                            <field name="goods_description" required="state in ('draft', 'in_progress')"/>
+                            <field name="client_reference" placeholder="the client's reference, printed on the invoice" readonly="not can_edit_opening"/>
+                            <field name="supplier_name" readonly="not can_edit_opening"/>
+                            <field name="goods_description" required="(state in ('draft', 'in_progress')) and can_edit_opening" readonly="not can_edit_opening"/>
                             <field name="date_opened"/>
                             <field name="date_target"/>
                             <field name="date_closed" invisible="not date_closed"/>
@@ -259,39 +263,39 @@
                     <group string="Cargo &amp; Routing" name="cargo">
                         <group>
                             <field name="port_id" options="{'no_create': True}"
-                                   required="state == 'draft'"/>
-                            <field name="shipment_type" required="state == 'draft'"/>
+                                   required="(state == 'draft') and can_edit_opening" readonly="not can_edit_opening"/>
+                            <field name="shipment_type" required="(state == 'draft') and can_edit_opening" readonly="not can_edit_opening"/>
                             <field name="incoterm_id" options="{'no_create': True}"
-                                   required="state == 'draft'"/>
-                            <field name="customs_regime" required="state in ('draft', 'in_progress')"/>
+                                   required="(state == 'draft') and can_edit_opening" readonly="not can_edit_opening"/>
+                            <field name="customs_regime" required="(state in ('draft', 'in_progress')) and can_edit_opening" readonly="not can_edit_opening"/>
                             <field name="legacy_customs_regime" readonly="1"
                                    invisible="not legacy_customs_regime"/>
                         </group>
                         <group>
-                            <field name="not_containerised"/>
+                            <field name="not_containerised" readonly="not can_edit_opening"/>
                             <field name="container_count" force_save="1"
-                                   readonly="not_containerised"
-                                   required="not not_containerised and state == 'draft'"/>
+                                   readonly="(not_containerised) or not can_edit_opening"
+                                   required="(not not_containerised and state == 'draft') and can_edit_opening"/>
                             <field name="container_type" force_save="1"
-                                   readonly="not_containerised"
+                                   readonly="(not_containerised) or not can_edit_opening"
                                    placeholder="e.g. 20, 40, 40HC"
-                                   required="not not_containerised and state == 'draft'"/>
-                            <field name="package_count" required="state == 'draft'"/>
-                            <field name="weight_kg" required="state == 'draft'"/>
+                                   required="(not not_containerised and state == 'draft') and can_edit_opening"/>
+                            <field name="package_count" required="(state == 'draft') and can_edit_opening" readonly="not can_edit_opening"/>
+                            <field name="weight_kg" required="(state == 'draft') and can_edit_opening" readonly="not can_edit_opening"/>
                             <field name="equivalent_container_count"
                                    invisible="not not_containerised"/>
                             <field name="cargo_currency_ids" invisible="1"/>
                             <field name="cargo_display_currency_id" invisible="1"/>
                             <!-- A plain number: the currency is the field below,
                                  not a symbol inside the box (owner 27/10/2026). -->
-                            <field name="cargo_value" required="state in ('draft', 'in_progress')"/>
+                            <field name="cargo_value" required="(state in ('draft', 'in_progress')) and can_edit_opening" readonly="not can_edit_opening"/>
                             <!-- offered from the company's cargo currencies, active
                                  in Accounting or not (owner 24/10/2026) -->
-                            <field name="cargo_value_currency_id" required="state == 'draft'"
+                            <field name="cargo_value_currency_id" required="(state == 'draft') and can_edit_opening"
                                    domain="[('id', 'in', cargo_currency_ids)]"
                                    context="{'active_test': False}"
-                                   options="{'no_create': True, 'no_open': True}"/>
-                            <field name="importer_name" required="state == 'draft'"/>
+                                   options="{'no_create': True, 'no_open': True}" readonly="not can_edit_opening"/>
+                            <field name="importer_name" required="(state == 'draft') and can_edit_opening" readonly="not can_edit_opening"/>
                             <!-- whether Elimelec transports (owner 27/10/2026):
                                  asked at creation; yes hands the quotation to
                                  the logistics agents when work starts.
@@ -300,7 +304,7 @@
                                  still save, or every button on it is dead. -->
                             <field name="transport_by_company" widget="radio"
                                    options="{'horizontal': true}"
-                                   required="state == 'draft' and not legacy_id"/>
+                                   required="(state == 'draft' and not legacy_id) and can_edit_opening" readonly="not can_edit_opening"/>
                         </group>
                     </group>
                     <!-- the whole job measured (owner 16/10/2026) -->
@@ -335,7 +339,8 @@
                          Upload button would. -->
                     <div class="o_clearance_documents_area">
                         <field name="document_ids">
-                            <list editable="bottom">
+                            <!-- no line is deleted by hand (owner 28/10/2026) -->
+                            <list editable="bottom" delete="0">
                                 <field name="sequence" widget="handle"/>
                                 <field name="document_type_id" readonly="1" force_save="1"/>
                                 <field name="is_mandatory" readonly="1" force_save="1"/>
@@ -360,9 +365,11 @@
                             string="Add a Disbursement" class="btn-primary mb-2"
                             invisible="state != 'in_progress'"/>
                     <!-- a transport cost is quoted first (owner 27/10/2026) -->
+                    <!-- the Logistics service's alone (owner 28/10/2026) -->
                     <button name="action_request_transport" type="object"
                             string="Request Transport Quotations" class="btn-secondary mb-2"
-                            invisible="state != 'in_progress'"/>
+                            invisible="state != 'in_progress'"
+                            groups="elite_clearance.group_clearance_logistics"/>
                     <button name="action_open_transport_requests" type="object"
                             class="btn-link mb-2" icon="fa-truck"
                             invisible="not transport_request_count">

@@ -13,12 +13,14 @@
                 <header>
                     <button name="action_submit" type="object" string="Submit"
                             class="oe_highlight" invisible="state != 'draft'"/>
+                    <!-- the General Manager approves what a head keyed for
+                         their own service (owner 28/10/2026) -->
                     <button name="action_approve" type="object" string="Approve"
                             class="oe_highlight" invisible="state != 'submitted'"
-                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager"/>
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager,elite_clearance.group_clearance_manager"/>
                     <button name="action_open_rejection" type="object" context="{'rejection_method': 'action_refuse'}" string="Refuse"
                             invisible="state != 'submitted'"
-                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager"/>
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager,elite_clearance.group_clearance_manager"/>
                     <button name="action_submit_settlement" type="object" string="Send to Head of Service Finance"
                             class="oe_highlight" invisible="state != 'approved'"
                             groups="elite_clearance.group_clearance_finance"/>
@@ -57,13 +59,13 @@
                          27/10/2026) - the model refuses another service's head. -->
                     <button name="action_justify" type="object" string="Approve Justification (Head of Service)"
                             class="oe_highlight" invisible="state != 'justification_submitted'"
-                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager"/>
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager,elite_clearance.group_clearance_manager"/>
                     <button name="action_justify_finance" type="object" string="Sign Justification (Head of Service Finance)"
                             class="oe_highlight" invisible="state != 'justification_ops_approved'"
                             groups="elite_clearance.group_clearance_finance_manager"/>
                     <button name="action_open_rejection" type="object" context="{'rejection_method': 'action_refuse_justification'}" string="Refuse Justification"
                             invisible="state not in ('justification_submitted', 'justification_ops_approved')"
-                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager,elite_clearance.group_clearance_finance_manager"/>
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager,elite_clearance.group_clearance_manager,elite_clearance.group_clearance_finance_manager"/>
                     <!-- Cancelling (owner 25/10/2026): the requester withdraws an
                          unpaid one; the Cashier cancels a till payment with the
                          cash back; a bank payment is requested, then Finance
@@ -79,8 +81,10 @@
                             class="oe_highlight" invisible="cancel_path != 'finance'"/>
                     <button name="action_open_rejection" type="object" context="{'rejection_method': 'action_decline_cancellation'}" string="Decline Cancellation"
                             invisible="cancel_path != 'finance'"/>
-                    <button name="action_reset_to_draft" type="object" string="Reset to Draft"
-                            invisible="state not in ('submitted', 'cancel')"/>
+                    <!-- the requester takes back a submitted request; a
+                         cancelled one stays cancelled (owner 28/10/2026) -->
+                    <button name="action_reset_to_draft" type="object" string="Take Back to Draft"
+                            invisible="state != 'submitted'"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,submitted,approved,settlement_submitted,settlement_approved,settled,justification_submitted,justification_ops_approved,justified"/>
                 </header>
@@ -148,7 +152,7 @@
                             <field name="needs_delivery_date" invisible="1"/>
                             <field name="delivery_date"
                                    invisible="not needs_delivery_date"
-                                   readonly="state == 'justified'"/>
+                                   readonly="state in ('justified', 'cancel')"/>
                             <field name="employee_id" force_save="1"
                                    required="payment_mode == 'advance'"
                                    readonly="not can_edit_payment or vendor_id"
@@ -177,7 +181,8 @@
                             A <b>Débours urgent</b>: attach its document here, then choose its
                             proper category above and save. It cannot be billed until it is converted.
                         </div>
-                        <field name="request_document_ids" widget="many2many_binary" nolabel="1" colspan="2"/>
+                        <field name="request_document_ids" widget="many2many_binary" nolabel="1" colspan="2"
+                               readonly="state not in ('draft', 'submitted', 'settled') and not can_convert_urgent"/>
                     </group>
                     <group string="Payment Evidence">
                         <field name="payment_evidence_ids" widget="many2many_binary" nolabel="1" colspan="2"
@@ -193,11 +198,8 @@
                         <field name="cash_voucher_ids" widget="many2many_binary" nolabel="1" colspan="2"
                                readonly="1"/>
                     </group>
-                    <group string="Cash Voucher (signed copy - optional, if signed on paper)"
-                           invisible="journal_type != 'cash'">
-                        <field name="signed_voucher_ids" widget="many2many_binary" nolabel="1" colspan="2"
-                               readonly="state not in ('settled', 'justification_submitted', 'justification_ops_approved', 'justified')"/>
-                    </group>
+                    <!-- No signed paper copy any more (owner 28/10/2026): whoever
+                         collected the cash signs for it with Sign Off Cash Received. -->
                     <group string="Cancellation" invisible="state not in ('cancel_requested', 'cancel') or not (cancel_reason or cancel_note or cancel_requested_by_id)">
                         <group>
                             <field name="cancel_requested_by_id" invisible="not cancel_requested_by_id"/>

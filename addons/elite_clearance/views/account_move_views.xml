@@ -82,6 +82,18 @@
                 <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger"
                         invisible="not clearance_voided"/>
             </xpath>
+            <!-- Odoo's own Credit Note, Cancel and Reset to Draft are
+                 hidden on a clearance document, and refused if called
+                 (owner 28/10/2026): the two buttons above replace them. -->
+            <xpath expr="//header/button[@name='action_reverse']" position="attributes">
+                <attribute name="invisible" add="logistics_file_id and move_type in ('out_invoice', 'out_refund')" separator=" or "/>
+            </xpath>
+            <xpath expr="//header/button[@name='button_cancel']" position="attributes">
+                <attribute name="invisible" add="logistics_file_id and move_type in ('out_invoice', 'out_refund')" separator=" or "/>
+            </xpath>
+            <xpath expr="//header/button[@name='button_draft']" position="attributes">
+                <attribute name="invisible" add="logistics_file_id and move_type in ('out_invoice', 'out_refund')" separator=" or "/>
+            </xpath>
             <xpath expr="//sheet" position="before">
                 <!-- Issued, then confirmed (owner 24/10/2026): the number is
                      the invoice's from the moment it is issued, and the

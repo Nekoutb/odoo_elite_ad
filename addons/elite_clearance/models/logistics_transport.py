@@ -23,6 +23,7 @@ its requester to amend the quotations and submit again.
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .clearance_guard import guard_workflow, is_system
 from .logistics_expense import TEAMS
 
 # which checkpoint signs at each stage, and which stage follows
@@ -100,8 +101,10 @@ class LogisticsTransportRequest(models.Model):
     object_description = fields.Char(
         string="Object Transported", required=True,
         help="What is carried: the containers, the goods, the equipment.")
+    # required by the screen and at submission, not by the table: the
+    # request is opened from the dialog before it is known (item 24)
     delivery_location = fields.Char(
-        string="Delivery Location", required=True,
+        string="Delivery Location",
         help="Where it is delivered, as the transporter must know it.")
     requester_id = fields.Many2one(
         'res.users', string="Requested By", readonly=True,
@@ -200,13 +203,52 @@ class LogisticsTransportRequest(models.Model):
             req.tier_label = label
             req.quotations_ok = req.quotation_count >= count
 
+    # Set by the signatures, never typed (owner 28/10/2026, role audit
+    # item 10) - clearance_guard.py.
+    WORKFLOW_FIELDS = (
+        'state', 'ops_approved_by_id', 'ops_approved_date',
+        'cs_approved_by_id', 'cs_approved_date', 'gm_approved_by_id',
+        'gm_approved_date', 'rejected_by_id', 'rejected_stage',
+        'rejection_reason', 'order_name', 'order_date', 'order_sent',
+        'requester_id', 'originating_team')
+    # what the requester may still change
+    OPEN_STATES = ('draft', 'rejected')
+
     @api.model_create_multi
     def create(self, vals_list):
+        self._check_logistics()
         for vals in vals_list:
+            keyed = {k: v for k, v in vals.items()
+                     if k in self.WORKFLOW_FIELDS and v
+                     and k not in ('requester_id', 'originating_team')
+                     and not (k == 'state' and v == 'draft')}
+            guard_workflow(self.browse(), keyed, self.WORKFLOW_FIELDS)
             if vals.get('name', "/") == "/":
                 vals['name'] = self.env['ir.sequence'].next_by_code(
                     'logistics.transport.request') or "/"
         return super().create(vals_list)
+
+    def write(self, vals):
+        guard_workflow(self, vals, self.WORKFLOW_FIELDS)
+        # what the approvers signed for does not change under them
+        # (owner 28/10/2026, item 14)
+        if set(vals) - set(self.WORKFLOW_FIELDS) - {
+                'message_main_attachment_id', 'activity_ids'}:
+            self._clearance_guard_signed()
+        return super().write(vals)
+
+    def _clearance_guard_signed(self):
+        if is_system(self.env):
+            return
+        signed = self.filtered(lambda r: r.state not in self.OPEN_STATES)
+        if signed:
+            raise UserError(self.env._(
+                "%s is submitted: its quotations are frozen while the "
+                "signatures are given, and after. A refusal sends it back "
+                "to be amended.", ", ".join(signed.mapped('name'))))
+
+    def _clearance_guard_documents(self, attachments):
+        self.browse(attachments.mapped('res_id')).exists()._clearance_guard_signed()
 
     # ------------------------------------------------------------------
     # report helpers
@@ -231,6 +273,10 @@ class LogisticsTransportRequest(models.Model):
         """Every rule the owner set on 27/10/2026, told at once."""
         for req in self:
             company = req.company_id
+            if not (req.delivery_location or "").strip():
+                raise UserError(self.env._(
+                    "Say where %s is delivered (Delivery Location) before "
+                    "submitting it.", req.name))
             if not req.quotation_ids:
                 raise UserError(self.env._(
                     "%s carries no quotation. Document at least one "
@@ -243,6 +289,16 @@ class LogisticsTransportRequest(models.Model):
                     or req.amount_total < 0:
                 raise UserError(self.env._(
                     "The retained quotation carries no amount."))
+            # a quotation of nothing is not an offer, and does not count
+            # towards the tier (owner 28/10/2026, item 14)
+            empty = req.quotation_ids.filtered(
+                lambda q: q.amount_total <= 0
+                or company.currency_id.is_zero(q.amount_total))
+            if empty:
+                raise UserError(self.env._(
+                    "Every quotation carries the transporter's amount: "
+                    "%s quote(s) nothing.",
+                    ", ".join(empty.mapped('vendor_id.display_name'))))
             approved = company.clearance_transport_vendor_ids
             if not approved:
                 raise UserError(self.env._(
@@ -279,21 +335,35 @@ class LogisticsTransportRequest(models.Model):
                         "the e-mail) on: %s.",
                         ", ".join(bare.mapped('vendor_id.display_name'))))
 
+    @api.model
+    def _check_logistics(self):
+        """Transport is quoted by the Logistics service - its agents and
+        its head - and nobody else (owner 28/10/2026, role audit item
+        21): not Finance, not Billing, not the General Manager."""
+        user = self.env.user
+        if is_system(self.env) or user.has_group(
+                'elite_clearance.group_clearance_logistics') or user.has_group(
+                'elite_clearance.group_clearance_admin'):
+            return
+        raise UserError(self.env._(
+            "Transport quotations are requested by the Logistics service."))
+
     def _check_requester(self):
         """Submitting, amending and cancelling are the requester's - or
-        any head's, or the administrator's."""
+        the Head of Service Logistics', or the administrator's."""
         if self.env.su:
             return
         user = self.env.user
         if user.has_group('elite_clearance.group_clearance_admin') \
                 or user.has_group('base.group_system') \
-                or user.has_group('elite_clearance.group_clearance_manager'):
+                or user.has_group('elite_clearance.group_clearance_logistics_manager'):
             return
         for req in self:
             if req.requester_id != user and req.create_uid != user:
                 raise UserError(self.env._(
-                    "%(req)s was requested by %(who)s; only they may "
-                    "submit, amend or cancel it.",
+                    "%(req)s was requested by %(who)s; only they, or the "
+                    "Head of Service Logistics, may submit, amend or "
+                    "cancel it.",
                     req=req.name, who=req.requester_id.name))
 
     # ------------------------------------------------------------------
@@ -329,6 +399,14 @@ class LogisticsTransportRequest(models.Model):
         }[stage]
         for req in self:
             req.company_id._clearance_check_approver(kind)
+            # three signatures from three people, none of them the
+            # requester (owner 28/10/2026, role audit item 18)
+            if not self.env.su and self.env.user in (
+                    req.requester_id | req.create_uid | req.ops_approved_by_id
+                    | req.cs_approved_by_id):
+                raise UserError(self.env._(
+                    "You requested %s, or have already signed it: each "
+                    "signature is given by somebody else.", req.name))
             if req.state != stage:
                 raise UserError(self.env._(
                     "%(req)s is not awaiting this signature (it reads "
@@ -640,11 +718,27 @@ class LogisticsTransportQuotation(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        Request = self.env['logistics.transport.request']
+        Request.browse([v['request_id'] for v in vals_list
+                        if v.get('request_id')])._clearance_guard_signed()
         for vals in vals_list:
             if vals.get('name', "/") == "/":
                 vals['name'] = self.env['ir.sequence'].next_by_code(
                     'logistics.transport.quotation') or "/"
         return super().create(vals_list)
+
+    def write(self, vals):
+        if set(vals) - {'message_main_attachment_id'}:
+            self.mapped('request_id')._clearance_guard_signed()
+        return super().write(vals)
+
+    def unlink(self):
+        self.mapped('request_id')._clearance_guard_signed()
+        return super().unlink()
+
+    def _clearance_guard_documents(self, attachments):
+        self.browse(attachments.mapped('res_id')).exists() \
+            .mapped('request_id')._clearance_guard_signed()
 
     @api.depends('vendor_id', 'amount_total')
     def _compute_display_name(self):
@@ -691,3 +785,18 @@ class LogisticsTransportQuotationLine(models.Model):
     currency_id = fields.Many2one(related='quotation_id.currency_id')
     name = fields.Char(string="Description", required=True)
     amount = fields.Monetary(currency_field='currency_id', required=True)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        self.env['logistics.transport.quotation'].browse(
+            [v['quotation_id'] for v in vals_list if v.get('quotation_id')]
+        ).mapped('request_id')._clearance_guard_signed()
+        return super().create(vals_list)
+
+    def write(self, vals):
+        self.mapped('quotation_id.request_id')._clearance_guard_signed()
+        return super().write(vals)
+
+    def unlink(self):
+        self.mapped('quotation_id.request_id')._clearance_guard_signed()
+        return super().unlink()

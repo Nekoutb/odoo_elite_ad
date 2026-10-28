@@ -1,6 +1,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from .clearance_guard import called_by_workflow, is_system, trusted_flag
+
 try:
     from odoo.addons.account.models.company import STORNO_MANDATORY_COUNTRIES
 except ImportError:  # pragma: no cover - Odoo moved it
@@ -178,9 +180,38 @@ class AccountMove(models.Model):
             and m.state == 'draft' and not m.is_legacy
             and m.name and m.name != '/')
 
+    # A clearance invoice is credited or cancelled through its own
+    # wizards - the reason first, the file kept in step - never by Odoo's
+    # Credit Note, Cancel or Reset to Draft (owner 28/10/2026, role audit
+    # item 12): those left the file reading billed.
+    def _clearance_guard_native(self, what):
+        documents = self.filtered(
+            lambda m: m.logistics_file_id
+            and m.move_type in ('out_invoice', 'out_refund'))
+        if not documents or is_system(self.env) or called_by_workflow() \
+                or trusted_flag(self.env, 'clearance_unlock'):
+            return
+        raise UserError(self.env._(
+            "%(inv)s is a clearance document: %(what)s is not done with "
+            "Odoo's own button. Use Credit Note or Cancel Invoice at the top "
+            "of the invoice - they take the reason and keep the file in "
+            "step.", inv=", ".join(documents.mapped('display_name')), what=what))
+
+    def button_cancel(self):
+        self._clearance_guard_native(self.env._("cancelling"))
+        return super().button_cancel()
+
+    def button_draft(self):
+        self._clearance_guard_native(self.env._("resetting to draft"))
+        return super().button_draft()
+
+    def action_reverse(self):
+        self._clearance_guard_native(self.env._("a credit note"))
+        return super().action_reverse()
+
     def _clearance_check_frozen(self, vals):
-        if self.env.context.get('clearance_unlock') or self.env.context.get(
-                'clearance_migration'):
+        if trusted_flag(self.env, 'clearance_unlock') or trusted_flag(
+                self.env, 'clearance_migration'):
             return
         touched = [f for f in self.FROZEN_MOVE_FIELDS if f in vals]
         if not touched:
@@ -647,8 +678,8 @@ class AccountMoveLine(models.Model):
                           'product_id', 'account_id')
 
     def write(self, vals):
-        if (not self.env.context.get('clearance_unlock')
-                and not self.env.context.get('clearance_migration')
+        if (not trusted_flag(self.env, 'clearance_unlock')
+                and not trusted_flag(self.env, 'clearance_migration')
                 and any(f in vals for f in self.FROZEN_LINE_FIELDS)):
             frozen = self.move_id._clearance_issued()
             if frozen:

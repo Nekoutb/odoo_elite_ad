@@ -23,17 +23,30 @@
              Rules with groups are OR-ed together; the company rule above
              is global and still applies on top. -->
 
+        <!-- Owner 28/10/2026 (role audit, item 20), reversing 10/10 for
+             the draft: a file whose work has not started is Customer
+             Service's alone. Every other team - the General Manager
+             included - sees it from the moment its opening is approved.
+             The 19.0.67.0.0 migration rewrites the two rules already in a
+             database, because this file is noupdate. -->
         <record id="rule_logistics_file_team_sees_every_file" model="ir.rule">
-            <field name="name">Clearance file: every clearance team sees every file</field>
+            <field name="name">Clearance file: every clearance team sees every file once work has started</field>
             <field name="model_id" ref="model_logistics_file"/>
             <field name="groups" eval="[(4, ref('group_clearance_user'))]"/>
-            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="domain_force">[('state', '!=', 'draft')]</field>
         </record>
 
         <record id="rule_logistics_file_manager_sees_all" model="ir.rule">
-            <field name="name">Clearance file: a manager sees every file</field>
+            <field name="name">Clearance file: a manager sees every file once work has started</field>
             <field name="model_id" ref="model_logistics_file"/>
             <field name="groups" eval="[(4, ref('group_clearance_manager'))]"/>
+            <field name="domain_force">[('state', '!=', 'draft')]</field>
+        </record>
+
+        <record id="rule_logistics_file_cs_sees_drafts" model="ir.rule">
+            <field name="name">Clearance file: Customer Service sees every file, drafts included</field>
+            <field name="model_id" ref="model_logistics_file"/>
+            <field name="groups" eval="[(4, ref('group_clearance_customer_service'))]"/>
             <field name="domain_force">[(1, '=', 1)]</field>
         </record>
 
@@ -53,16 +66,23 @@
              rule, in the same migration. -->
 
         <record id="rule_logistics_file_document_team" model="ir.rule">
-            <field name="name">Clearance checklist: every clearance team sees every one</field>
+            <field name="name">Clearance checklist: every clearance team sees it once work has started</field>
             <field name="model_id" ref="model_logistics_file_document"/>
             <field name="groups" eval="[(4, ref('group_clearance_user'))]"/>
-            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="domain_force">[('file_id.state', '!=', 'draft')]</field>
         </record>
 
         <record id="rule_logistics_file_document_manager" model="ir.rule">
-            <field name="name">Clearance checklist: a manager sees every one</field>
+            <field name="name">Clearance checklist: a manager sees it once work has started</field>
             <field name="model_id" ref="model_logistics_file_document"/>
             <field name="groups" eval="[(4, ref('group_clearance_manager'))]"/>
+            <field name="domain_force">[('file_id.state', '!=', 'draft')]</field>
+        </record>
+
+        <record id="rule_logistics_file_document_cs" model="ir.rule">
+            <field name="name">Clearance checklist: Customer Service sees every one</field>
+            <field name="model_id" ref="model_logistics_file_document"/>
+            <field name="groups" eval="[(4, ref('group_clearance_customer_service'))]"/>
             <field name="domain_force">[(1, '=', 1)]</field>
         </record>
 
@@ -117,6 +137,50 @@
             <field name="name">Transport payment condition: own companies only</field>
             <field name="model_id" ref="model_logistics_transport_condition"/>
             <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <!-- Billing and Finance have the Invoicing rights their work
+             needs, and no more (owner 28/10/2026, role audit item 19):
+             Billing writes customer invoices and credit notes, Finance
+             those and journal entries - neither enters a vendor bill nor
+             registers a payment, which would take money out around the
+             Cashier and Treasury. Reading is untouched. The accountants'
+             rule frees anybody who is also an accountant, the
+             administrator among them: rules of a user's groups are OR-ed. -->
+        <record id="rule_account_move_billing" model="ir.rule">
+            <field name="name">Clearance Billing: customer invoices and credit notes only</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="groups" eval="[(4, ref('group_clearance_billing'))]"/>
+            <field name="domain_force">[('move_type', 'in', ('out_invoice', 'out_refund'))]</field>
+            <field name="perm_read" eval="False"/>
+        </record>
+        <record id="rule_account_move_finance" model="ir.rule">
+            <field name="name">Clearance Finance: customer documents and journal entries only</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="groups" eval="[(4, ref('group_clearance_finance'))]"/>
+            <field name="domain_force">[('move_type', 'in', ('out_invoice', 'out_refund', 'entry'))]</field>
+            <field name="perm_read" eval="False"/>
+        </record>
+        <record id="rule_account_move_accountant" model="ir.rule">
+            <field name="name">Clearance: an accountant keeps every journal entry</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="groups" eval="[(4, ref('account.group_account_user'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="False"/>
+        </record>
+        <record id="rule_account_payment_billing_finance" model="ir.rule">
+            <field name="name">Clearance Billing and Finance: no payment registered by hand</field>
+            <field name="model_id" ref="account.model_account_payment"/>
+            <field name="groups" eval="[(4, ref('group_clearance_billing')), (4, ref('group_clearance_finance'))]"/>
+            <field name="domain_force">[(0, '=', 1)]</field>
+            <field name="perm_read" eval="False"/>
+        </record>
+        <record id="rule_account_payment_accountant" model="ir.rule">
+            <field name="name">Clearance: an accountant keeps every payment</field>
+            <field name="model_id" ref="account.model_account_payment"/>
+            <field name="groups" eval="[(4, ref('account.group_account_user'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="False"/>
         </record>
 
     </data>

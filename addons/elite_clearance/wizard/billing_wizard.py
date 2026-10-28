@@ -755,7 +755,7 @@ class LogisticsBillingWizard(models.TransientModel):
                 if cur.compare_amounts(before, line.amount_recharged):
                     lines_moved = True
                 # the module's own write
-                line.expense_id.with_context(clearance_unlock=True).write({
+                line.expense_id.sudo().with_context(clearance_unlock=True).write({
                     'recharge_amount': line.amount_recharged,
                     'recharge_comment': (line.comment or "").strip() or False,
                     'billing_name_id': line.alternative_name_id.id,
@@ -825,7 +825,7 @@ class LogisticsBillingWizard(models.TransientModel):
             file.recharge_amount, vals['recharge_amount'] or 0.0)
         # the module's own write: the billing figures may be persisted on
         # a billed file (a half re-issued, a cancelled bill re-raised)
-        file.with_context(clearance_unlock=True).write(vals)
+        file.sudo().with_context(clearance_unlock=True).write(vals)
         if lines_moved and not total_moves:
             # the write hook syncs only when the total moves; the lines did
             file._sync_recharge_state()

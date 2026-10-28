@@ -15,7 +15,9 @@ KIND_GROUPS = {
         'elite_clearance.group_clearance_ops_manager',
         'elite_clearance.group_clearance_customer_service_manager',
         'elite_clearance.group_clearance_transit_manager',
-        'elite_clearance.group_clearance_logistics_manager'),
+        'elite_clearance.group_clearance_logistics_manager',
+        # what a head keyed for their own service (owner 28/10/2026)
+        'elite_clearance.group_clearance_manager'),
     'settlement_key': ('elite_clearance.group_clearance_finance',),
     'settlement_approve': ('elite_clearance.group_clearance_finance_manager',),
     'disburse_cash': ('elite_clearance.group_clearance_cashier',),
@@ -26,7 +28,8 @@ KIND_GROUPS = {
         'elite_clearance.group_clearance_ops_manager',
         'elite_clearance.group_clearance_customer_service_manager',
         'elite_clearance.group_clearance_transit_manager',
-        'elite_clearance.group_clearance_logistics_manager'),
+        'elite_clearance.group_clearance_logistics_manager',
+        'elite_clearance.group_clearance_manager'),
     # anyone may hold an advance; the row is then narrowed to the one
     # person it stands against, in _search
     'advance_justify': ('elite_clearance.group_clearance_user',),
@@ -122,7 +125,8 @@ class ClearanceTask(models.Model):
     res_id = fields.Integer(readonly=True)
     file_id = fields.Many2one('logistics.file', readonly=True)
     originating_team = fields.Selection(
-        TEAMS, readonly=True, string="Requesting Service",
+        TEAMS + [('general_manager', "General Manager")],
+        readonly=True, string="Requesting Service",
         help="Set only on a disbursement awaiting approval, or an advance "
              "awaiting the acceptance of its justification: the row is "
              "shown to the head of that service alone.")
@@ -181,7 +185,8 @@ class ClearanceTask(models.Model):
                    e.company_id AS company_id,
                    c.currency_id AS currency_id,
                    NULL::integer AS holder_user_id,
-                   e.originating_team AS originating_team,
+                   CASE WHEN e.head_keyed THEN 'general_manager'
+                        ELSE e.originating_team END AS originating_team,
                    e.write_date AS date_landed
               FROM logistics_expense e
               JOIN logistics_file f ON f.id = e.file_id
@@ -664,6 +669,8 @@ class ClearanceTask(models.Model):
         if not self.env.su:
             mine = [team for team, group in HEAD_OF_TEAM.items()
                     if self.env.user.has_group(group)]
+            if self.env.user.has_group('elite_clearance.group_clearance_manager'):
+                mine.append('general_manager')
             domain = ['|', ('kind', 'not in',
                             ('expense_approve', 'justification_approve')),
                       '|', ('originating_team', '=', False),

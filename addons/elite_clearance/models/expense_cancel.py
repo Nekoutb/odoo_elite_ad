@@ -22,6 +22,7 @@ history.
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from .clearance_guard import trusted_flag
 from .logistics_expense import ADMIN_GROUP, FINANCE_GROUP, LogisticsExpense
 
 CASHIER_GROUP = 'elite_clearance.group_clearance_cashier'
@@ -138,7 +139,7 @@ class LogisticsExpenseCancel(models.Model):
     def _check_disburser(self):
         # a reassignment re-books a payment Treasury already made: the
         # Finance agent executing it is not asked to be the disburser
-        if self.env.context.get('clearance_reassign'):
+        if trusted_flag(self.env, 'clearance_reassign'):
             return
         return super()._check_disburser()
 
@@ -198,7 +199,7 @@ class LogisticsExpenseCancel(models.Model):
                     "%(exp)s was keyed by %(who)s; only they may withdraw "
                     "it.", exp=exp.name, who=exp.create_uid.name))
             exp._reverse_accrual(self.env._("the disbursement was withdrawn"))
-            exp.with_context(clearance_unlock=True).write({
+            exp.sudo().with_context(clearance_unlock=True).write({
                 'state': 'cancel',
                 'cancelled_by_id': self.env.user.id,
                 'date_cancelled': fields.Datetime.now()})
@@ -232,7 +233,7 @@ class LogisticsExpenseCancel(models.Model):
             if not (note or "").strip():
                 raise UserError(self.env._(
                     "Explain the cancellation of %s in a note.", exp.name))
-            exp.with_context(clearance_unlock=True).write({
+            exp.sudo().with_context(clearance_unlock=True).write({
                 'state': 'cancel_requested',
                 'cancel_prior_state': exp.state,
                 'cancel_reason': reason,
@@ -256,7 +257,7 @@ class LogisticsExpenseCancel(models.Model):
             if not (self.env.su or self.env.user.has_group(FINANCE_GROUP)):
                 raise UserError(self.env._(
                     "A cancellation request is answered by Finance."))
-            exp.with_context(clearance_unlock=True).write({
+            exp.sudo().with_context(clearance_unlock=True).write({
                 'state': exp.cancel_prior_state or 'settled',
                 'cancel_prior_state': False})
             exp._clearance_post_rejection(
@@ -326,7 +327,7 @@ class LogisticsExpenseCancel(models.Model):
                 replacement = exp._reassign_to(reassign_file)
                 vals['reassign_file_id'] = reassign_file.id
                 vals['reassigned_to_id'] = replacement.id
-            exp.with_context(clearance_unlock=True).write(vals)
+            exp.sudo().with_context(clearance_unlock=True).write(vals)
             requester = (exp.cancel_requested_by_id or exp.create_uid)
             partners = requester.filtered(
                 lambda u: u.active and u != self.env.user).partner_id

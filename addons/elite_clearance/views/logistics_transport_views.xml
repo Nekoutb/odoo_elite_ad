@@ -146,7 +146,7 @@
                                    options="{'no_create': True, 'no_open': True}"/>
                             <field name="object_description" readonly="state not in ('draft', 'rejected')"
                                    placeholder="e.g. 2 x 40' containers of ceramic tiles"/>
-                            <field name="delivery_location" readonly="state not in ('draft', 'rejected')"
+                            <field name="delivery_location" required="1" readonly="state not in ('draft', 'rejected')"
                                    placeholder="e.g. Entrepôt client, Bonabéri, Douala"/>
                         </group>
                         <group>

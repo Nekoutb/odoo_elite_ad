@@ -28,12 +28,15 @@ class LogisticsExpenseCaptureWizard(models.TransientModel):
     currency_id = fields.Many2one(related='file_id.currency_id')
     category_id = fields.Many2one(
         'logistics.expense.category', string="Category", required=True)
+    # Required by the view, not the field (owner 28/10/2026, item 24): a
+    # transport cost goes on to its quotations without an amount - the
+    # quotations are where the amount comes from.
     description = fields.Char(
-        string="Additional Comments", required=True,
+        string="Additional Comments",
         help="Anything the category does not already say about this "
              "disbursement.")
     amount = fields.Monetary(
-        string="Amount", currency_field='currency_id', required=True)
+        string="Amount", currency_field='currency_id')
     date_requested = fields.Date(
         string="Requested On", required=True,
         default=fields.Date.context_today)
@@ -133,6 +136,9 @@ class LogisticsExpenseCaptureWizard(models.TransientModel):
             raise UserError(self.env._(
                 "%s is a manifesting vendor: enter the manifesting date "
                 "before the amount.", self.vendor_id.display_name))
+        if not (self.description or "").strip():
+            raise UserError(self.env._(
+                "Say what the disbursement is for, in Additional Comments."))
         if self.currency_id.is_zero(self.amount):
             raise UserError(self.env._(
                 "A disbursement of nothing is not a disbursement. Key "
@@ -197,11 +203,33 @@ class LogisticsExpenseCaptureWizard(models.TransientModel):
 
     def action_open_transport(self):
         """The transport category was chosen: on to the quotations, with
-        what was already typed (owner 27/10/2026)."""
+        what was already typed (owner 27/10/2026) - and the documents
+        dropped on the dialog and the service chosen, which were lost
+        until 28/10/2026 (role audit item 24). The request is created
+        here, in draft, so they have somewhere to go; the agent reviews
+        them there, adds the delivery location and the quotations."""
         self.ensure_one()
-        action = self.file_id.action_request_transport()
-        action['context'] = dict(
-            action['context'],
-            default_category_id=self.category_id.id,
-            default_object_description=self.description or False)
-        return action
+        Request = self.env['logistics.transport.request']
+        Request._check_logistics()
+        context = self.file_id.action_request_transport()['context']
+        vals = {
+            'file_id': self.file_id.id,
+            'category_id': self.category_id.id,
+            'object_description': (self.description
+                                   or context.get('default_object_description')
+                                   or self.category_id.name),
+        }
+        if self.originating_team:
+            vals['originating_team'] = self.originating_team
+        request = Request.create(vals)
+        dropped = self.attachment_ids
+        if dropped:
+            request.attachment_ids = dropped
+        return {
+            'type': 'ir.actions.act_window',
+            'name': request.name,
+            'res_model': request._name,
+            'res_id': request.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
