@@ -1017,6 +1017,7 @@ class TestManualScreenshots(HttpCase):
                 'employee_id': ops.employee_id.id, 'journal_id': cls.cash.id})
             exp.with_user(ops).action_submit()
             exp.with_user(opsm).action_approve()
+            exp = self.env['logistics.expense'].browse(exp.id)
             exp.action_submit_settlement()
             exp.action_approve_settlement()
             cls._pay(exp)
@@ -1024,12 +1025,6 @@ class TestManualScreenshots(HttpCase):
                                        "Recus attendus la semaine prochaine."})
             file.with_user(ops).action_request_advance_waiver()
             return {'file_waiver_refused': file}
-
-        def named():
-            """LAST: the Transit agent alone closes for operations."""
-            self.env.company.clearance_ops_close_approver_ids = [
-                (6, 0, people['cam.tr'].ids)]
-            return {}
 
         def numbering():
             """The last Teese reference, so numbering continues from it.
@@ -1056,7 +1051,7 @@ class TestManualScreenshots(HttpCase):
                             ("undercharge", undercharge),
                             ("advance_nodoc", advance_nodoc),
                             ("waiver_refused", waiver_refused),
-                            ("numbering", numbering), ("named", named)):
+                            ("numbering", numbering)):
             scene(name, build)
         return scenes, skipped
 
@@ -1506,7 +1501,13 @@ class TestManualScreenshots(HttpCase):
                        wait=".o_form_view", user='cam.opsm',
                        clicks=["button[name='action_approve_advance_waiver']"],
                        then=".modal")
-            # LAST: the Transit agent named alone to close for operations
+            # LAST: the Transit agent named alone to close for operations -
+            # set only now, or the Head of Service Operations would have
+            # lost the button in the shots above
+            if 'cam.tr' in getattr(self, 'people', {}):
+                self.env.company.clearance_ops_close_approver_ids = [
+                    (6, 0, self.people['cam.tr'].ids)]
+                self.env.flush_all()
             shot("107_named_approvers", settings, wait=".o_form_view",
                  clicks=["tab:Approvals"],
                  scroll=".o_field_widget[name='clearance_ops_close_approver_ids']")
