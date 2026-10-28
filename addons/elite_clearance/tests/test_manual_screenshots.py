@@ -51,6 +51,8 @@ DEBOURS = [
 ]
 
 RECEIPT = base64.b64encode(b"%PDF-1.4 recu de caisse")
+# the role logins the v14 screens are taken as (invented people)
+PASSWORD = "Camera-Clearance-2026"
 
 
 @tagged('post_install', '-at_install')
@@ -295,6 +297,21 @@ class TestManualScreenshots(HttpCase):
         return (answer or {}).get('result', {}).get('value')
 
     def _click(self, browser, selector):
+        if selector.startswith('tab:'):
+            label = selector[4:]
+            outcome = self._evaluate(browser, """
+                (() => {
+                    const el = [...document.querySelectorAll('.o_notebook_headers .nav-link')]
+                        .find(a => a.textContent.trim() === %r);
+                    if (!el) { return "missing"; }
+                    el.click();
+                    return "clicked";
+                })()
+            """ % label)
+            if outcome != "clicked":
+                raise AssertionError("no tab %s" % label)
+            time.sleep(1.2)
+            return
         outcome = self._evaluate(browser, """
             (() => {
                 const el = document.querySelector(%r);
@@ -808,6 +825,212 @@ class TestManualScreenshots(HttpCase):
             payment.action_post()
             return {'cash_payment': payment}
 
+
+        # --- UAT v14 (owner, 28/10/2026): the screens of UAT-52 to UAT-88,
+        # several of them as the role concerned, logged in as that role
+        G = 'elite_clearance.group_clearance_'
+        people = self.people = {}
+
+        def attach(record, user=None, kind=None, name="justificatif.pdf"):
+            vals = {'name': name, 'res_model': record._name,
+                    'res_id': record.id, 'datas': RECEIPT}
+            if kind:
+                vals['clearance_kind'] = kind
+            Attachment = self.env['ir.attachment']
+            return (Attachment.with_user(user) if user else Attachment).create(vals)
+
+        def roles():
+            for login, name, group in (
+                    ('cam.ops', "P. NGONO", 'operations'),
+                    ('cam.opsm', "R. ABENA", 'ops_manager'),
+                    ('cam.cs', "C. EBOGO", 'customer_service'),
+                    ('cam.csm', "M. FOTSO", 'customer_service_manager'),
+                    ('cam.tr', "T. NANA", 'transit'),
+                    ('cam.lg', "L. ATANGANA", 'logistics'),
+                    ('cam.gm', "G. ESSOMBA", 'manager')):
+                user = self.env['res.users'].create({
+                    'name': name, 'login': login, 'password': PASSWORD,
+                    'group_ids': [(6, 0, [self.env.ref(G + group).id])]})
+                people[login] = user
+                if group in ('operations', 'transit', 'logistics'):
+                    self.env['hr.employee'].create(
+                        {'name': name, 'user_id': user.id})
+            return {}
+
+        def urgent():
+            ops = people['cam.ops']
+            category = self.env['logistics.expense.category'].create({
+                'name': "Débours urgent", 'code': "M-URG",
+                'justification': 'justifiable', 'is_urgent': True})
+            exp = self.env['logistics.expense'].with_user(ops).create({
+                'file_id': cls.file_work.id, 'category_id': category.id,
+                'description': "Frais de BL - document a suivre",
+                'amount': 45000, 'vendor_id': cls.vendor.id,
+                'journal_id': cls.cash.id})
+            exp.with_user(ops).action_submit()
+            exp.with_user(people['cam.opsm']).action_approve()
+            return {'exp_urgent': exp}
+
+        def cancelled():
+            ops = people['cam.ops']
+            exp = self.env['logistics.expense'].with_user(ops).create({
+                'file_id': cls.file_work.id, 'category_id': cls.category.id,
+                'description': "Pesage - annule", 'amount': 18000,
+                'vendor_id': cls.vendor.id, 'journal_id': cls.cash.id})
+            attach(exp, ops)
+            exp.with_user(ops).action_submit()
+            exp.with_user(ops).action_cancel_expense()
+            return {'exp_cancelled': exp}
+
+        def refund():
+            exp = cls._disbursement(cls.file_work, "Avoir terminal - remboursement", -30000)
+            attach(exp)
+            cls._settle(exp)
+            return {'exp_refund': exp}
+
+        def signoff():
+            exp = cls._disbursement(cls.file_work, "Frais de scanner", 25000)
+            attach(exp)
+            cls._settle(exp)
+            exp.action_sign_off_cash()
+            return {'exp_signoff': exp,
+                    'accrual_move': cls.exp_approved.accrual_move_id}
+
+        def net_zero():
+            file = cls._ready_to_bill("MSCU5512870", DEBOURS[:2])
+            first, second = file.expense_ids.filtered(lambda e: e.amount > 0)[:2]
+            first.write({'recharge_amount': first.amount + 40000})
+            second.write({'recharge_amount': second.amount - 40000})
+            return {'file_net_zero': file}
+
+        def nondecl():
+            partner = self.env['res.partner'].create({
+                'name': "KAMTRANS NEGOCE", 'is_company': True,
+                'clearance_invoice_name': "KAMTRANS NEGOCE SARL",
+                'street': "BP 3310 DOUALA", 'email': "contact@kamtrans.example",
+                'vat': "M091800012345K", 'company_registry': "RC/DLA/2019/B/1103",
+                'clearance_non_declarable': True})
+            file = cls._new_file("MAEU6610442")
+            file.partner_id = partner
+            cls._receive(file)
+            cls._open(file)
+            cls._settle(cls._disbursement(file, "Surestaries", 640000))
+            file.customs_fee_amount = 150000
+            file.action_close_operations()
+            invoice = cls._bill(file, post=True)
+            return {'partner_nd': partner, 'invoice_nd': invoice}
+
+        def transport():
+            lg, opsm = people['cam.lg'], people['cam.opsm']
+            category = self.env['logistics.expense.category'].create({
+                'name': "Transport livraison", 'code': "M-TLV",
+                'justification': 'justifiable'})
+            carrier_a = self.env['res.partner'].create({
+                'name': "TRANSPORTS MBOUDA & FILS", 'is_company': True,
+                'supplier_rank': 1, 'phone': "(+237) 699 41 22 10",
+                'email': "devis@mbouda-transports.example"})
+            carrier_b = self.env['res.partner'].create({
+                'name': "SOTRACAM LOGISTIQUE", 'is_company': True,
+                'supplier_rank': 1, 'phone': "(+237) 677 10 54 88"})
+            self.env.company.clearance_transport_vendor_ids = [
+                (6, 0, (carrier_a | carrier_b).ids)]
+
+            def file_yes(ref):
+                file = cls._new_file(ref)
+                file.transport_by_company = 'yes'
+                cls._receive(file)
+                cls._open(file)
+                return file
+            file = file_yes("MSCU9028871")
+            fresh = file_yes("MSCU9028893")
+            Request = self.env['logistics.transport.request'].with_user(lg)
+            Quote = self.env['logistics.transport.quotation'].with_user(lg)
+
+            def request(offers, location="Entrepot SONICAM, Bonaberi"):
+                req = Request.create({
+                    'file_id': file.id, 'category_id': category.id,
+                    'object_description': "2 x 40' CARREAUX CERAMIQUE",
+                    'delivery_location': location})
+                quotes = []
+                for vendor, amount, selected, advance in offers:
+                    vals = {'request_id': req.id, 'vendor_id': vendor.id,
+                            'transport_amount': amount, 'is_selected': selected,
+                            'vendor_reference': "DEV-2026-%d" % (amount // 1000)}
+                    if advance:
+                        vals.update({'payment_scheme': 'advance',
+                                     'advance_percent': advance,
+                                     'payment_conditions': "Solde a la livraison, sur bon de livraison signe"})
+                    quote = Quote.create(vals)
+                    attach(quote, lg, name="offre_%s.pdf" % vendor.name.split()[0].lower())
+                    quotes.append(quote)
+                return req, quotes
+            draft, quotes = request([(carrier_a, 120000, True, 30.0),
+                                     (carrier_b, 135000, False, 0.0)])
+            tier, _q = request([(carrier_a, 200000, True, 0.0)])
+            cs_turn, _q = request([(carrier_a, 110000, True, 0.0),
+                                   (carrier_b, 118000, False, 0.0)])
+            cs_turn.with_user(lg).action_submit()
+            cs_turn.with_user(opsm).action_approve_ops()
+            done, _q = request([(carrier_a, 125000, True, 30.0),
+                                (carrier_b, 140000, False, 0.0)])
+            done.with_user(lg).action_submit()
+            done.with_user(opsm).action_approve_ops()
+            done.with_user(people['cam.csm']).action_approve_cs()
+            done.with_user(people['cam.gm']).action_approve_gm()
+            return {'transport_draft': draft, 'transport_quote': quotes[0],
+                    'transport_tier': tier, 'transport_cs_turn': cs_turn,
+                    'transport_approved': done, 'file_transport': file,
+                    'file_transport_fresh': fresh}
+
+        def head_keyed():
+            opsm = people['cam.opsm']
+            exp = self.env['logistics.expense'].with_user(opsm).create({
+                'file_id': cls.file_work.id, 'category_id': cls.category.id,
+                'description': "Location chariot elevateur", 'amount': 85000,
+                'vendor_id': cls.vendor.id, 'journal_id': cls.cash.id})
+            attach(exp, opsm)
+            exp.with_user(opsm).action_submit()
+            return {'exp_head': exp}
+
+        def undercharge():
+            file = cls._ready_to_bill("TGHU7730918", DEBOURS[:2])
+            file.with_context(clearance_recharge_sync=True).write({
+                'recharge_amount': file.oop_total - 50000,
+                'recharge_reason': "Geste commercial accorde au client.",
+                'recharge_state': 'ops_approved'})
+            return {'file_undercharge': file}
+
+        def advance_nodoc():
+            exp = cls._disbursement(cls.file_work, "Avance timbres", 20000,
+                                    employee_id=cls.holder.id)
+            cls._settle(exp)
+            return {'exp_adv_nodoc': exp}
+
+        def waiver_refused():
+            ops, opsm = people['cam.ops'], people['cam.opsm']
+            file = cls._new_file("MEDU1188350")
+            cls._receive(file)
+            cls._open(file)
+            exp = self.env['logistics.expense'].with_user(ops).create({
+                'file_id': file.id, 'category_id': cls.category.id,
+                'description': "Avance frais de magasinage", 'amount': 60000,
+                'employee_id': ops.employee_id.id, 'journal_id': cls.cash.id})
+            exp.with_user(ops).action_submit()
+            exp.with_user(opsm).action_approve()
+            exp.action_submit_settlement()
+            exp.action_approve_settlement()
+            cls._pay(exp)
+            file.with_user(ops).write({'advance_waiver_reason':
+                                       "Recus attendus la semaine prochaine."})
+            file.with_user(ops).action_request_advance_waiver()
+            return {'file_waiver_refused': file}
+
+        def named():
+            """LAST: the Transit agent alone closes for operations."""
+            self.env.company.clearance_ops_close_approver_ids = [
+                (6, 0, people['cam.tr'].ids)]
+            return {}
+
         def numbering():
             """The last Teese reference, so numbering continues from it.
             Built LAST: every file opened after it takes the next number."""
@@ -825,7 +1048,15 @@ class TestManualScreenshots(HttpCase):
                             ("legacy", legacy), ("handling", handling),
                             ("customer_gap", customer_gap), ("bank", bank),
                             ("till", till), ("cash_receipt", cash_receipt),
-                            ("numbering", numbering)):
+                            ("roles", roles), ("urgent", urgent),
+                            ("cancelled", cancelled), ("refund", refund),
+                            ("signoff", signoff), ("net_zero", net_zero),
+                            ("nondecl", nondecl), ("transport", transport),
+                            ("head_keyed", head_keyed),
+                            ("undercharge", undercharge),
+                            ("advance_nodoc", advance_nodoc),
+                            ("waiver_refused", waiver_refused),
+                            ("numbering", numbering), ("named", named)):
             scene(name, build)
         return scenes, skipped
 
@@ -847,8 +1078,16 @@ class TestManualScreenshots(HttpCase):
             self.cr.flush()
             self.cr.clear()
 
+            current = ['admin']
+
+            def as_user(login):
+                if current[0] != login:
+                    self.authenticate(login, 'admin' if login == 'admin' else PASSWORD,
+                                      browser=browser)
+                    current[0] = login
+
             def shot(name, url, wait=".o_content", clicks=(), scroll=None,
-                     then=None):
+                     then=None, user='admin'):
                 """One screen. A failure is recorded, never raised: one
                 run should report every broken selector at once.
 
@@ -857,6 +1096,7 @@ class TestManualScreenshots(HttpCase):
                 reports it.
                 """
                 try:
+                    as_user(user)
                     browser.navigate_to("%s%s" % (self.base_url(), url),
                                         wait_stop=True)
                     self._wait_for(browser, wait)
@@ -864,7 +1104,8 @@ class TestManualScreenshots(HttpCase):
                     # scroll target inside a dialog does not exist until
                     # the click that opens the dialog has happened
                     for selector in clicks:
-                        self._wait_for(browser, selector, timeout=15)
+                        if not selector.startswith('tab:'):
+                            self._wait_for(browser, selector, timeout=15)
                         self._click(browser, selector)
                     if then:
                         self._wait_for(browser, then, timeout=15)
@@ -1173,6 +1414,105 @@ class TestManualScreenshots(HttpCase):
             scene_shot('cash_payment', "86_payment_receipt_document",
                        "/report/html/account.report_payment_receipt/%d",
                        wait="div.page")
+
+            # 19  UAT v14 (28/10/2026): UAT-52 to UAT-88
+            settings = "/odoo/action-%d" % action('action_clearance_settings_wizard')
+            transport_form = "/odoo/action-%d/%%d" % action('action_logistics_transport_request')
+            tasks = "/odoo/action-%d" % action('action_clearance_tasks')
+            shot("87_cargo_currencies", "/odoo/action-%d"
+                 % action('action_clearance_cargo_currency_wizard'), wait=".o_form_view")
+            shot("88_cargo_value", form % self.file_work.id, wait=".o_form_view",
+                 scroll=".o_field_widget[name='cargo_value_currency_id']")
+            shot("89_reference_series", "/odoo/action-%d"
+                 % action('action_clearance_reference_series_open'))
+            shot("90_receivables", settings, wait=".o_form_view",
+                 scroll=".o_field_widget[name='clearance_receivable_debours_account_id']")
+            shot("91_required_red", "/odoo/action-%d/new" % files, wait=".o_form_view")
+            scene_shot('exp_urgent', "92_urgent_convert", expense_form,
+                       wait=".o_form_view", user='cam.ops')
+            scene_shot('accrual_move', "93_vendor_ledger", "/odoo/account.move/%d",
+                       wait=".o_form_view")
+            scene_shot('exp_cancelled', "94_cancelled", expense_form,
+                       wait=".o_form_view", user='cam.ops')
+            scene_shot('exp_refund', "95_refund", expense_form, wait=".o_form_view")
+            scene_shot('exp_signoff', "96_cash_signoff", expense_form, wait=".o_form_view",
+                       scroll=".o_field_widget[name='cash_signoff_user_id']")
+            shot("97_had_advance", form % self.file_bill.id, wait=".o_form_view",
+                 clicks=["button[name='action_open_billing']"], then=modal,
+                 scroll=".modal .o_field_widget[name='advance_had_amount']")
+            shot("98_shipment_block", form % self.file_bill.id, wait=".o_form_view",
+                 clicks=["button[name='action_open_billing']"], then=modal,
+                 scroll=".modal .o_field_widget[name='shipment_bl_awb_ref']")
+            scene_shot('file_net_zero', "99_net_zero", form, wait=".o_form_view",
+                       clicks=["button[name='action_open_billing']"], then=modal)
+            shot("101_issued_invoice", "/odoo/account.move/%d" % self.invoice.id,
+                 wait=".o_form_view")
+            shot("102_billing_template", "/odoo/action-%d/new"
+                 % action('action_logistics_billing_template'), wait=".o_form_view")
+            shot("103_invoice_print", "/report/html/elite_clearance.report_clearance_invoice/%d"
+                 % self.invoice.id, wait="div.page")
+            scene_shot('partner_nd', "105_non_declarable", "/odoo/res.partner/%d",
+                       wait=".o_form_view",
+                       scroll=".o_field_widget[name='clearance_non_declarable']")
+            scene_shot('invoice_nd', "106_undeclared_number", "/odoo/account.move/%d",
+                       wait=".o_form_view")
+            shot("109_transport_settings", settings, wait=".o_form_view",
+                 clicks=["tab:Transport"],
+                 scroll=".o_field_widget[name='clearance_transport_tier1_max']")
+            shot("110_transport_conditions", "/odoo/action-%d"
+                 % action('action_logistics_transport_condition'))
+            scene_shot('file_transport_fresh', "111_transport_answer", form,
+                       wait=".o_form_view",
+                       scroll=".o_field_widget[name='transport_by_company']")
+            shot("112_transport_task", tasks, user='cam.lg')
+            shot("113_opening_greyed", form % self.file_work.id, wait=".o_form_view",
+                 scroll=".o_field_widget[name='cargo_value']", user='cam.ops')
+            shot("114_dialog_requester", form % self.file_work.id, wait=".o_form_view",
+                 clicks=["button[name='action_add_expense']"], then=modal,
+                 user='cam.ops')
+            scene_shot('exp_head', "115_head_to_gm", expense_form,
+                       wait=".o_form_view", user='cam.gm')
+            shot("116_take_back", expense_form % self.exp_submitted.id,
+                 wait=".o_form_view")
+            scene_shot('exp_adv_nodoc', "118_justify_refused", expense_form,
+                       wait=".o_form_view",
+                       clicks=["button[name='action_submit_justification']"],
+                       then=".modal")
+            scene_shot('transport_draft', "119_transport_request", transport_form,
+                       wait=".o_form_view", user='cam.lg')
+            scene_shot('transport_quote', "120_quotation_print",
+                       "/report/html/elite_clearance.report_transport_quotation/%d",
+                       wait="div.page")
+            scene_shot('transport_tier', "121_tier_refused", transport_form,
+                       wait=".o_form_view", user='cam.lg',
+                       clicks=["button[name='action_submit']"], then=".modal")
+            scene_shot('transport_cs_turn', "122_cs_signature", transport_form,
+                       wait=".o_form_view", user='cam.csm')
+            scene_shot('transport_approved', "123_purchase_order",
+                       "/report/html/elite_clearance.report_transport_order/%d",
+                       wait="div.page")
+            scene_shot('file_transport', "124_transport_close_refused", form,
+                       wait=".o_form_view", user='cam.opsm',
+                       clicks=["button[name='action_close_operations']"],
+                       then=".modal")
+            scene_shot('file_undercharge', "125_refuse_undercharge", form,
+                       wait=".o_form_view", user='cam.gm')
+            scene_shot('invoice_posted', "126_invoice_buttons", "/odoo/account.move/%d",
+                       wait=".o_form_view")
+            shot("127_menus_cs", "/odoo/action-%d" % files, user='cam.cs',
+                 clicks=["[data-menu-xmlid='elite_clearance.menu_clearance_config']"],
+                 then=".dropdown-menu")
+            scene_shot('file_waiver_refused', "129_waiver_refused", form,
+                       wait=".o_form_view", user='cam.opsm',
+                       clicks=["button[name='action_approve_advance_waiver']"],
+                       then=".modal")
+            # LAST: the Transit agent named alone to close for operations
+            shot("107_named_approvers", settings, wait=".o_form_view",
+                 clicks=["tab:Approvals"],
+                 scroll=".o_field_widget[name='clearance_ops_close_approver_ids']")
+            shot("108_named_close", form % self.file_work.id, wait=".o_form_view",
+                 user='cam.tr')
+            as_user('admin')
 
             time.sleep(2.0)
 
