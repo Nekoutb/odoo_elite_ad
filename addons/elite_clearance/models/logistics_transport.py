@@ -29,7 +29,7 @@ Until then the tier is read off the highest offer.
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from .clearance_guard import guard_workflow, is_system
+from .clearance_guard import guard_workflow, is_system, signs_own
 from .logistics_expense import TEAMS
 
 # which checkpoint signs at each stage, and which stage follows
@@ -252,7 +252,7 @@ class LogisticsTransportRequest(models.Model):
             company = req.company_id or self.env.company
             # never offered to whoever asked, or signed already: they
             # would only be refused (owner 28/10/2026)
-            mine = user in (req.requester_id | req.create_uid
+            mine = not signs_own(self.env) and user in (req.requester_id | req.create_uid
                             | req.ops_approved_by_id | req.cs_approved_by_id)
             req.clearance_approvals = ",%s," % ",".join(
                 kind for kind in ('transport_ops', 'transport_cs', 'transport_gm')
@@ -436,7 +436,7 @@ class LogisticsTransportRequest(models.Model):
                     "Operations retains one as they sign.", req.name))
             # three signatures from three people, none of them the
             # requester (owner 28/10/2026, role audit item 18)
-            if not self.env.su and self.env.user in (
+            if not signs_own(self.env) and self.env.user in (
                     req.requester_id | req.create_uid | req.ops_approved_by_id
                     | req.cs_approved_by_id):
                 raise UserError(self.env._(
@@ -501,7 +501,7 @@ class LogisticsTransportRequest(models.Model):
         kind = STAGES[stage][0]
         for req in self:
             req.company_id._clearance_check_approver(kind)
-            if not self.env.su and self.env.user in (
+            if not signs_own(self.env) and self.env.user in (
                     req.requester_id | req.create_uid | req.ops_approved_by_id
                     | req.cs_approved_by_id):
                 raise UserError(self.env._(

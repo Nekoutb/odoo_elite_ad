@@ -1,7 +1,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from .clearance_guard import guard_workflow, is_system, trusted_flag
+from .clearance_guard import guard_workflow, is_system, signs_own, trusted_flag
 
 # Who may key an expense: the teams that spend. Finance is excluded on
 # purpose - the person who pays is not the person who spends.
@@ -1601,8 +1601,9 @@ class LogisticsExpense(models.Model):
             company = exp.company_id
             # Nobody approves what they asked for (owner 28/10/2026, role
             # audit item 18) - nor accepts the receipts of an advance that
-            # stands against them.
-            if not self.env.su:
+            # stands against them. The Clearance Administrator excepted
+            # (owner 28/10/2026).
+            if not signs_own(self.env):
                 askers = exp.create_uid
                 if kind == 'justification':
                     askers |= exp.employee_id.user_id
@@ -1815,7 +1816,7 @@ class LogisticsExpense(models.Model):
         for exp in self:
             exp.company_id._clearance_check_approver('settlement')
             # never one's own preparation (owner 28/10/2026, item 18)
-            if not self.env.su and self.env.user in (
+            if not signs_own(self.env) and self.env.user in (
                     exp.settlement_submitted_by_id | exp.create_uid):
                 raise UserError(self.env._(
                     "You prepared the settlement of %s, or requested it: "
@@ -2068,7 +2069,7 @@ class LogisticsExpense(models.Model):
         421101 to the engaged account and becomes billable."""
         for exp in self:
             exp.company_id._clearance_check_approver('justification_finance')
-            if not self.env.su and self.env.user in (
+            if not signs_own(self.env) and self.env.user in (
                     exp.create_uid | exp.employee_id.user_id):
                 raise UserError(self.env._(
                     "%s was requested by you, or stands against you: "

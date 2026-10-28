@@ -396,3 +396,34 @@ class TestRoleAudit2810(walk.TestRoleWalkthrough):
         company.clearance_ops_close_approver_ids = [(5, 0, 0)]
         self.assertNotIn(self.tr, named_group.user_ids)
 
+    def test_item18b_the_clearance_administrator_signs_their_own(self):
+        """Owner 28/10/2026, evening: the Clearance Administrator validates
+        everything, their own requests included - nobody else does."""
+        admin = self.env['res.users'].create({
+            'name': "Walk Clearance Admin", 'login': "walk.admin@walk.test",
+            'group_ids': [(6, 0, self.env.ref('elite_clearance.group_clearance_admin').ids)]})
+        draft = self._file(state='draft')
+        draft.document_ids.write({'received': True})
+        draft.with_user(admin).action_request_opening()
+        draft.with_user(admin).action_approve_opening()
+        self.assertEqual(draft.state, 'in_progress')
+        exp = self._expense(draft, admin)
+        exp.with_user(admin).action_submit()
+        self.assertIn(',expense,', exp.with_user(admin).clearance_approvals)
+        exp.with_user(admin).action_approve()
+        exp.with_user(admin).action_submit_settlement()
+        exp.with_user(admin).action_approve_settlement()
+        self.assertEqual(exp.state, 'settlement_approved')
+        req = self.env['logistics.transport.request'].with_user(admin).create({
+            'file_id': draft.id, 'category_id': self.transport_cat.id,
+            'object_description': "1 x 40", 'delivery_location': "Bonaberi"})
+        q = self.env['logistics.transport.quotation'].with_user(admin).create({
+            'request_id': req.id, 'vendor_id': self.carrier_a.id, 'transport_amount': 100000})
+        self.attach(q, admin, "offre.pdf")
+        req.with_user(admin).action_submit()
+        self.assertIn(',transport_ops,', req.with_user(admin).clearance_approvals)
+        req.with_user(admin).action_approve_ops()
+        req.with_user(admin).action_approve_cs()
+        req.with_user(admin).action_approve_gm()
+        self.assertEqual(req.state, 'approved')
+

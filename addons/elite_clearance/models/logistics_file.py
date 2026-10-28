@@ -1,6 +1,6 @@
 from odoo import api, fields, models
 
-from .clearance_guard import called_by_workflow, guard_workflow, is_system, trusted_flag
+from .clearance_guard import called_by_workflow, guard_workflow, is_system, signs_own, trusted_flag
 from .logistics_expense import BILL_SIDES, PARAM_SIDES, UNJUSTIFIED_ADVANCE_STATES
 
 CS_GROUP = 'elite_clearance.group_clearance_customer_service'
@@ -1594,7 +1594,7 @@ class LogisticsFile(models.Model):
     def _check_not_own_request(self, requester, what):
         """Nobody approves what they asked for (owner 28/10/2026, role
         audit item 18)."""
-        if not self.env.su and requester and requester == self.env.user:
+        if not signs_own(self.env) and requester and requester == self.env.user:
             raise UserError(self.env._(
                 "You asked for %(what)s on %(file)s: somebody else "
                 "approves it.", what=what, file=self.name))
@@ -1763,7 +1763,7 @@ class LogisticsFile(models.Model):
                                         self.env._("the advance waiver"))
             # nor waives an advance they approved, keyed or hold (item 18)
             advances = file.sudo()._unjustified_advances()
-            if not self.env.su and self.env.user in (
+            if not signs_own(self.env) and self.env.user in (
                     advances.mapped('approved_by_id') | advances.mapped('create_uid')
                     | advances.mapped('employee_id.user_id')):
                 raise UserError(self.env._(

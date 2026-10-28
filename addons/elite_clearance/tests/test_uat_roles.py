@@ -392,22 +392,19 @@ class TestUatRoles(TransactionCase):
             for user in self.roles.values():
                 self.env['clearance.task'].with_user(user).search([], limit=1)
 
-        with self.case('UAT-02b', "The Clearance Administrator passes every gate - but never signs their own request", 'ADM'):
+        with self.case('UAT-02b', "The Clearance Administrator passes every gate, their own requests included", 'ADM'):
             adm = self.adm
             file = self._file(user=adm)
             self._receive(file)
             file.with_user(adm).action_request_opening()
-            self.refused(lambda: file.with_user(adm).action_approve_opening(),
-                         "nobody approves the opening they asked for (28/10/2026)")
-            file.with_user(self.csm).action_approve_opening()
+            # the one role that signs its own requests (owner 28/10/2026)
+            file.with_user(adm).action_approve_opening()
             exp = self._cost(file, user=adm)
             exp = exp.with_user(adm)
             exp.action_submit()
-            self.refused(lambda: exp.action_approve(), "nor a cost they keyed")
-            exp.with_user(self.opsm).action_approve()
+            exp.action_approve()
             exp.action_submit_settlement()
-            self.refused(lambda: exp.action_approve_settlement(), "nor a settlement they prepared")
-            exp.with_user(self.finm).action_approve_settlement()
+            exp.action_approve_settlement()
             self.env['logistics.expense.settle.wizard'].with_user(adm).with_context(
                 active_id=exp.id).create({}).action_pay()
             self.check(exp.state == 'settled', "paid by the one login")

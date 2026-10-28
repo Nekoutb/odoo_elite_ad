@@ -46,6 +46,13 @@ def is_system(env):
     return env.su or env.user._is_system()
 
 
+def signs_own(env):
+    """Whoever may approve what they asked for themselves: the system, and
+    the Clearance Administrator, who validates everything in Clearance
+    without restriction (owner 28/10/2026, revising item 18's "never")."""
+    return env.su or env.user.has_group('elite_clearance.group_clearance_admin')
+
+
 def trusted_flag(env, key):
     """A context switch, honoured only when the system set it."""
     return bool(env.context.get(key)) and is_system(env)

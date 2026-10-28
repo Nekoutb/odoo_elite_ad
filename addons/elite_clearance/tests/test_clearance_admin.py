@@ -1,8 +1,9 @@
 """The Clearance Administrator (owner, 07/10/2026): one role that may
 do everything the application does, without being an Odoo administrator.
 The proof is a file walked from opening to closing by that one user -
-except that, since 28/10/2026, nobody approves what they asked for: a
-deputy signs the boss's own requests (owner, role audit item 18)."""
+including approving what they asked for themselves: nobody else may
+(role audit item 18, 28/10/2026), this role may (owner, the same
+evening)."""
 
 import base64
 
@@ -60,10 +61,6 @@ class TestClearanceAdmin(TransactionCase):
             'name': "Clearance Boss", 'login': "boss@adm.test",
             'group_ids': [(6, 0, [env.ref(
                 'elite_clearance.group_clearance_admin').id])]})
-        cls.deputy = env['res.users'].create({
-            'name': "Clearance Deputy", 'login': "deputy@adm.test",
-            'group_ids': [(6, 0, [env.ref(
-                'elite_clearance.group_clearance_admin').id])]})
 
     def test_01_the_role_is_every_role_and_not_an_odoo_administrator(self):
         boss = self.boss
@@ -88,9 +85,7 @@ class TestClearanceAdmin(TransactionCase):
             'cargo_value': 1000000.0, 'package_count': 12,
             'weight_kg': 800.0, 'not_containerised': True})
         file.action_request_opening()
-        with self.assertRaises(UserError):
-            file.action_approve_opening()
-        file.with_user(self.deputy).action_approve_opening()
+        file.action_approve_opening()
         self.assertEqual(file.state, 'in_progress')
 
         # keys a cost (the "Finance never keys" rule steps aside), and it
@@ -108,13 +103,9 @@ class TestClearanceAdmin(TransactionCase):
             'res_id': exp.id, 'raw': b"quote"})
         exp.invalidate_recordset()
         exp.action_submit()
-        with self.assertRaises(UserError):
-            exp.action_approve()
-        exp.with_user(self.deputy).action_approve()
+        exp.action_approve()
         exp.action_submit_settlement()
-        with self.assertRaises(UserError):
-            exp.action_approve_settlement()
-        exp.with_user(self.deputy).action_approve_settlement()
+        exp.action_approve_settlement()
         wizard = self.env['logistics.expense.settle.wizard'].with_user(
             boss).with_context(active_id=exp.id).create({})
         receipt = self.env['ir.attachment'].with_user(boss).create({
