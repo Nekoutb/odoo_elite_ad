@@ -116,7 +116,10 @@
                                  converts it once the document is in (owner
                                  28/10/2026) -->
                             <field name="can_convert_urgent" invisible="1"/>
-                            <field name="category_id"
+                            <!-- force_save: choosing the proper category makes the
+                                 field readonly in the same breath, and a readonly
+                                 value is never sent on save -->
+                            <field name="category_id" force_save="1"
                                    readonly="state not in ('draft', 'submitted') and not can_convert_urgent"/>
                             <field name="description" readonly="state not in ('draft', 'submitted')"/>
                             <!-- No currency symbol inside the box: it sat in front of the figure and hid what was being typed (owner 27/10/2026). -->

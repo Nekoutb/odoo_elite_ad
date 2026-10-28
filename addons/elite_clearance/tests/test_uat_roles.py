@@ -731,9 +731,13 @@ class TestUatRoles(TransactionCase):
             self.check(file.unjustified_advance_total == 40000, "an unjustified advance")
             self.refused(lambda: file.with_user(self.opsm).action_close_operations(), "refused while the advance is unjustified")
             self.refused(lambda: file.with_user(self.opsm).action_request_advance_waiver(), "a waiver needs its explanation")
-            file.with_user(self.opsm).write({'advance_waiver_reason': "Justificatifs attendus la semaine prochaine."})
-            file.with_user(self.opsm).action_request_advance_waiver()
-            file.with_user(self.opsm).action_approve_advance_waiver()
+            file.with_user(self.ops).write({'advance_waiver_reason': "Justificatifs attendus la semaine prochaine."})
+            file.with_user(self.ops).action_request_advance_waiver()
+            # the head who approved the advance does not waive it
+            # (owner 28/10/2026, role audit item 18)
+            self.refused(lambda: file.with_user(self.opsm).action_approve_advance_waiver(),
+                         "the head who approved the advance does not waive it")
+            file.with_user(self.adm).action_approve_advance_waiver()
             file.with_user(self.opsm).action_close_operations()
             self.check(file.state == 'ops_closed' and file.unjustified_advance_total == 40000,
                        "the waiver releases the file, never the money")

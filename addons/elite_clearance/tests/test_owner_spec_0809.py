@@ -256,12 +256,6 @@ class TestOwnerSpec0809(TransactionCase):
                 self.env['logistics.file'].with_user(who).search(
                     [('id', '=', file.id)]),
                 "%s does not see a draft" % who.name)
-        file.write({'package_count': 12, 'weight_kg': 800.0,
-                    'not_containerised': True})
-        self._opened(file)
-        for who in (self.manager, self.other):
-            self.assertTrue(file.with_user(who).read(['name']),
-                            "%s sees it once work has started" % who.name)
         self.assertFalse(
             self.env.ref('elite_clearance.rule_logistics_file_draft_is_the_authors',
                          raise_if_not_found=False),
@@ -277,3 +271,5 @@ class TestOwnerSpec0809(TransactionCase):
                 [('id', '=', file.id)]),
             "once work has started it belongs to everyone who works it")
         self.assertTrue(file.with_user(self.other).read(['name']))
+        self.assertTrue(file.with_user(self.manager).read(['name']),
+                        "the General Manager too, once work has started")
