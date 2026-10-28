@@ -468,6 +468,12 @@ msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "%(q)s is not a quotation of %(req)s."
+msgstr "%(q)s n'est pas une cotation de %(req)s."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/legacy_uploads.py:0
 msgid "%(ref)s is a staff advance with no holder."
 msgstr "%(ref)s est une avance au personnel sans détenteur."
@@ -565,6 +571,12 @@ msgid ""
 "%(who)s is not on the list of approved transporters. Only quotations from approved transporters count; ask the General Manager to add them first."
 msgstr ""
 "%(who)s n'est pas sur la liste des transporteurs agréés. Seules les cotations de transporteurs agréés comptent ; demandez d'abord au Directeur Général de l'ajouter."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid "%(who)s retained %(q)s."
+msgstr "%(who)s a retenu %(q)s."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.report_transport_body
@@ -1585,6 +1597,14 @@ msgstr "Un port porte déjà ce nom."
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"A quotation is retained by the approvers, as they sign - not when it is entered."
+msgstr ""
+"Une cotation est retenue par les approbateurs, à leur signature - pas à sa saisie."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "A recharge BELOW cost is waiting for approval."
 msgstr "Une refacturation EN DESSOUS du coût attend une approbation."
@@ -2322,11 +2342,6 @@ msgid "Approve (Head of Customer Service)"
 msgstr "Approuver (Chef du Service Client)"
 
 #. module: elite_clearance
-#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
-msgid "Approve (Head of Service Operations)"
-msgstr "Approuver (Chef de Service Opérations)"
-
-#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_file_view_form
 msgid "Approve Advance Waiver"
 msgstr "Approuver la dérogation sur avance"
@@ -2573,6 +2588,16 @@ msgid ""
 "As exported from the legacy system. The draft's own total is built to match it line for line."
 msgstr ""
 "Tel qu'exporté de l'ancien système. Le total du brouillon est construit pour y correspondre ligne par ligne."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid ""
+"As many quotations as you see fit, from the approved\n"
+"                                transporters; attach each offer and its e-mails on its own\n"
+"                                quotation. You retain none: the Head of Service Operations\n"
+"                                retains one as they sign, and the two other signatures confirm it."
+msgstr ""
+"Autant de cotations que nécessaire, auprès des transporteurs agréés ; joignez chaque offre et ses e-mails à sa propre cotation. Vous n'en retenez aucune : le Chef du Service Opérations en retient une à sa signature, et les deux autres signatures la confirment."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_payment_channel__name
@@ -3173,6 +3198,7 @@ msgstr "Peut démarrer"
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_reopen_wizard_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.payment_attribution_wizard_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.transport_retain_wizard_view_form
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -3566,6 +3592,15 @@ msgstr "Choisissez le dossier auquel cette avance appartient."
 #: code:addons/elite_clearance/wizard/invoice_reversal_wizard.py:0
 msgid "Choose the lines to reverse on %s."
 msgstr "Choisissez les lignes à extourner sur %s."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.transport_retain_wizard_view_form
+msgid ""
+"Choose the offer the purchase order goes to. Your signature retains it; the\n"
+"                    Head of Customer Service and the General Manager then confirm it, or refuse it\n"
+"                    back to Logistics."
+msgstr ""
+"Choisissez l'offre à laquelle va le bon de commande. Votre signature la retient ; le Chef du Service Client et le Directeur Général la confirment ensuite, ou la renvoient à la Logistique."
 
 #. module: elite_clearance
 #. odoo-python
@@ -4304,6 +4339,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__create_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__create_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__create_uid
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_retain_wizard__create_uid
 msgid "Created by"
 msgstr "Créé par"
 
@@ -4356,6 +4392,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__create_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__create_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__create_date
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_retain_wizard__create_date
 msgid "Created on"
 msgstr "Créé le"
 
@@ -4875,6 +4912,7 @@ msgstr "Divulgué"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__display_name
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_retain_wizard__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_res_company__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:elite_clearance.field_res_partner__display_name
@@ -6185,6 +6223,11 @@ msgstr ""
 "Chef de Service Transit : approuve les débours saisis par ses propres agents."
 
 #. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__quoted_amount
+msgid "Highest Offer"
+msgstr "Offre la plus élevée"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_clearance_reference_series__current_highest
 msgid "Highest in Odoo"
 msgstr "Plus élevée dans Odoo"
@@ -6315,6 +6358,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_retain_wizard__id
 #: model:ir.model.fields,field_description:elite_clearance.field_res_company__id
 #: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__id
 #: model:ir.model.fields,field_description:elite_clearance.field_res_partner__id
@@ -7134,6 +7178,7 @@ msgstr "Dernier motif de réouverture"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__write_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__write_uid
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__write_uid
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_retain_wizard__write_uid
 msgid "Last Updated by"
 msgstr "Dernière mise à jour par"
 
@@ -7178,6 +7223,7 @@ msgstr "Dernière mise à jour par"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__write_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation_line__write_date
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__write_date
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_retain_wizard__write_date
 msgid "Last Updated on"
 msgstr "Dernière mise à jour le"
 
@@ -7739,6 +7785,14 @@ msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+msgid ""
+"No quotation is retained on %s: the Head of Service Operations retains one as they sign."
+msgstr ""
+"Aucune cotation n'est retenue sur %s : le Chef du Service Opérations en retient une à sa signature."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_file.py:0
 msgid "No recharge adjustment is awaiting Operations on %s."
 msgstr "Aucun ajustement de refacturation n'attend les Opérations sur %s."
@@ -8175,15 +8229,6 @@ msgid ""
 "One line per settled staff advance still waiting for its documents: reference, holder, amount."
 msgstr ""
 "Une ligne par avance au personnel payée et toujours en attente de ses justificatifs : référence, détenteur, montant."
-
-#. module: elite_clearance
-#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
-msgid ""
-"One quotation per transporter, from the approved list. Tick\n"
-"                                <b>Retained</b> on the offer you propose; attach each\n"
-"                                transporter's offer and e-mails on its own quotation."
-msgstr ""
-"Une cotation par transporteur, parmi la liste agréée. Cochez <b>Retenue</b> sur l'offre que vous proposez ; joignez l'offre et les e-mails de chaque transporteur sur sa propre cotation."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
@@ -9233,6 +9278,7 @@ msgstr "Total de la cotation"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__quotation_ids
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_retain_wizard__quotation_ids
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_list
 msgid "Quotations"
@@ -9863,6 +9909,7 @@ msgstr "Rapports"
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__request_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_retain_wizard__request_id
 #: model:ir.model.fields.selection,name:elite_clearance.selection__logistics_expense_cancel_wizard__path__request
 msgid "Request"
 msgstr "Demande"
@@ -9979,6 +10026,28 @@ msgid "Resume Billing"
 msgstr "Reprendre la facturation"
 
 #. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.transport_retain_wizard_view_form
+msgid "Retain & Approve"
+msgstr "Retenir et approuver"
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_transport_request_view_form
+msgid "Retain & Approve (Head of Service Operations)"
+msgstr "Retenir et approuver (Chef du Service Opérations)"
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/logistics_transport.py:0
+#: model_terms:ir.ui.view,arch_db:elite_clearance.transport_retain_wizard_view_form
+msgid "Retain a Quotation"
+msgstr "Retenir une cotation"
+
+#. module: elite_clearance
+#: model:ir.model,name:elite_clearance.model_logistics_transport_retain_wizard
+msgid "Retain a Transport Quotation"
+msgstr "Retenir une cotation transport"
+
+#. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_quotation__is_selected
 msgid "Retained"
 msgstr "Retenue"
@@ -9986,6 +10055,7 @@ msgstr "Retenue"
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__transport_quotation_id
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_request__selected_quotation_id
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_transport_retain_wizard__quotation_id
 msgid "Retained Quotation"
 msgstr "Cotation retenue"
 
@@ -10394,6 +10464,13 @@ msgid "Set a target"
 msgstr "Définir un objectif"
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_quotation__is_selected
+msgid ""
+"Set by the approvers, never by the agent (owner 28/10/2026): the Head of Service Operations retains the offer as they sign, the Head of Customer Service and the General Manager confirm it."
+msgstr ""
+"Renseigné par les approbateurs, jamais par l'agent : le Chef du Service Opérations retient l'offre à sa signature, le Chef du Service Client et le Directeur Général la confirment."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__skip_gain_loss
 msgid ""
 "Set by the migration for files whose result is not booked: files of 2025, files first billed before 25/02/2026, billed files with no approved expense in TEESE, documents with no file. The débours stay in 471100."
@@ -10775,9 +10852,9 @@ msgstr "Soumis le"
 #. odoo-python
 #: code:addons/elite_clearance/models/logistics_transport.py:0
 msgid ""
-"Submitted for approval: %(n)s quotation(s), %(amount)s %(cur)s retained from %(vendor)s. First signature: the Head of Service Operations."
+"Submitted for approval: %(n)s quotation(s), the highest %(amount)s %(cur)s. The Head of Service Operations retains one as they sign."
 msgstr ""
-"Soumise pour approbation : %(n)s cotation(s), %(amount)s %(cur)s retenus chez %(vendor)s. Première signature : le Chef de Service Opérations."
+"Soumise à l'approbation : %(n)s cotation(s), la plus élevée à %(amount)s %(cur)s. Le Chef du Service Opérations en retient une à sa signature."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.expense_capture_wizard_view_form
@@ -11351,6 +11428,13 @@ msgstr ""
 "La moitié d'une facturation scindée émise à nouveau, quand l'autre est maintenue. Tout ce qui n'est pas encore facturé y va."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__quoted_amount
+msgid ""
+"The highest quotation documented: the tier - how many quotations are needed - is read off it until one is retained."
+msgstr ""
+"La cotation la plus élevée : le palier - le nombre de cotations requises - se lit sur elle tant qu'aucune n'est retenue."
+
+#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_reference_series__current_highest
 msgid ""
 "The highest reference of this series present in Odoo this year, migrated documents included."
@@ -11445,16 +11529,18 @@ msgid "The number or date on the transporter's own offer."
 msgstr "Le numéro ou la date portés sur l'offre du transporteur."
 
 #. module: elite_clearance
-#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_quotation__is_selected
-msgid "The offer the request goes with. One per request."
-msgstr "L'offre que la demande retient. Une par demande."
-
-#. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_transport_request__selected_quotation_id
 msgid ""
-"The offer ticked Retained among the quotations. The purchase order goes to its transporter and the disbursement is for its amount."
+"The offer the approvers retained: chosen by the Head of Service Operations at their signature, confirmed by the Head of Customer Service and the General Manager. The purchase order goes to its transporter and the disbursement is for its amount."
 msgstr ""
-"L'offre cochée Retenue parmi les cotations. Le bon de commande va à son transporteur et le débours porte sur son montant."
+"L'offre retenue par les approbateurs : choisie par le Chef du Service Opérations à sa signature, confirmée par le Chef du Service Client et le Directeur Général. Le bon de commande va à son transporteur et le débours est de son montant."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_transport_retain_wizard__quotation_id
+msgid ""
+"The offer the purchase order will go to, once the Head of Customer Service and the General Manager confirm it."
+msgstr ""
+"L'offre à laquelle ira le bon de commande, une fois confirmée par le Chef du Service Client et le Directeur Général."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_file__internal_note
@@ -11617,12 +11703,6 @@ msgid ""
 "The requester: the advance stands against them whoever collects the cash."
 msgstr ""
 "Le demandeur : l'avance est portée à son nom, quelle que soit la personne qui perçoit les espèces."
-
-#. module: elite_clearance
-#. odoo-python
-#: code:addons/elite_clearance/models/logistics_transport.py:0
-msgid "The retained quotation carries no amount."
-msgstr "La cotation retenue ne porte aucun montant."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_transport_cs_approver_ids
@@ -11983,14 +12063,6 @@ msgid ""
 "Three letters standing for this client in clearance analytic accounts, so every file reads the same width: 2026AI0072 - CTC. Generated when the client's first file is opened and kept for good — changing it rewrites nothing already posted."
 msgstr ""
 "Trois lettres représentant ce client dans les comptes analytiques de dédouanement, pour que chaque dossier se lise à la même largeur : 2026AI0072 - CTC. Générées à l'ouverture du premier dossier du client et conservées — les changer ne réécrit rien de déjà comptabilisé."
-
-#. module: elite_clearance
-#. odoo-python
-#: code:addons/elite_clearance/models/logistics_transport.py:0
-msgid ""
-"Tick Retained on the quotation you propose to go with: that is the amount the approvers sign for."
-msgstr ""
-"Cochez Retenue sur la cotation que vous proposez : c'est le montant que les approbateurs signent."
 
 #. module: elite_clearance
 #: model_terms:ir.actions.act_window,help:elite_clearance.action_clearance_general_ledger_nd
@@ -12392,14 +12464,6 @@ msgid ""
 "Two invoices instead of one. Each line says which invoice it goes on (owner 24/10/2026); by default the disbursements go on invoice B and the fees on invoice A. Invoice B may be addressed to another client. Both print as the usual document; a document carrying only disbursements shows no VAT row."
 msgstr ""
 "Deux factures au lieu d'une. Chaque ligne indique sur quelle facture elle va ; par défaut les débours vont sur la facture B et les prestations sur la facture A. La facture B peut être adressée à un autre client. Les deux s'impriment comme le document habituel ; un document ne portant que des débours n'affiche pas de ligne de TVA."
-
-#. module: elite_clearance
-#. odoo-python
-#: code:addons/elite_clearance/models/logistics_transport.py:0
-msgid ""
-"Two quotations name the same transporter. One quotation per transporter."
-msgstr ""
-"Deux cotations nomment le même transporteur. Une cotation par transporteur."
 
 #. module: elite_clearance
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__journal_type
