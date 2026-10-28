@@ -243,14 +243,20 @@ class LogisticsTransportRequest(models.Model):
     # the signatures the current user may give, for the buttons (item 22)
     clearance_approvals = fields.Char(compute='_compute_clearance_approvals')
 
-    @api.depends('company_id')
+    @api.depends('company_id', 'requester_id', 'ops_approved_by_id',
+                 'cs_approved_by_id')
     @api.depends_context('uid')
     def _compute_clearance_approvals(self):
+        user = self.env.user
         for req in self:
             company = req.company_id or self.env.company
+            # never offered to whoever asked, or signed already: they
+            # would only be refused (owner 28/10/2026)
+            mine = user in (req.requester_id | req.create_uid
+                            | req.ops_approved_by_id | req.cs_approved_by_id)
             req.clearance_approvals = ",%s," % ",".join(
                 kind for kind in ('transport_ops', 'transport_cs', 'transport_gm')
-                if company._clearance_may(kind))
+                if not mine and company._clearance_may(kind))
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -524,10 +530,14 @@ class LogisticsTransportRequest(models.Model):
             req.company_id._clearance_check_approver(kind)
             stage = dict(req._fields['state'].selection)[req.state]
             reason = req._clearance_rejection_reason()
+            # a refusal starts the signatures over: the amended request is
+            # signed afresh, by the same heads if need be
             req.write({'state': 'rejected',
                        'rejected_by_id': self.env.user.id,
                        'rejected_stage': stage,
-                       'rejection_reason': reason or False})
+                       'rejection_reason': reason or False,
+                       'ops_approved_by_id': False, 'ops_approved_date': False,
+                       'cs_approved_by_id': False, 'cs_approved_date': False})
             # the approvers retain again when it comes back
             req.quotation_ids.sudo().filtered('is_selected').write(
                 {'is_selected': False})
