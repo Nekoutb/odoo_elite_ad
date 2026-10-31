@@ -76,7 +76,7 @@ class TestOwnerSpec1310(TransactionCase):
         if user:
             File = File.with_user(user)
         vals = {
-            'customs_regime': 'im4', 'bl_awb_ref': "MEDUC000131",
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "MEDUC000131", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0, 'partner_id': self.client.id,
             'service_type_id': self.service.id}
@@ -97,6 +97,10 @@ class TestOwnerSpec1310(TransactionCase):
         keyed.update(vals)
         wizard = self.env['logistics.expense.capture.wizard'].with_user(
             user).with_context(active_id=file.id).create(keyed)
+        # the quote dropped on the dialog (owner 26/10/2026)
+        self.env['ir.attachment'].with_user(user).create({
+            'name': "devis.pdf", 'res_model': wizard._name,
+            'res_id': wizard.id, 'raw': b"quote"})
         before = file.expense_ids
         wizard.action_submit_close()
         return (file.expense_ids - before).with_env(self.env)

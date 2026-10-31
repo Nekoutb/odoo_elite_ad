@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+  <!-- The transport quotation and the purchase order (owner 27/10/2026):
+       the same sheet as the invoice - masthead, two identity boxes, a
+       frame for the transport, a line table with column rules, the
+       shaded totals, the amount in words, the company line at the foot.
+       Same tight A4 paper format. -->
+  <record id="action_report_transport_quotation" model="ir.actions.report">
+    <field name="name">Transport Quotation</field>
+    <field name="model">logistics.transport.quotation</field>
+    <field name="report_type">qweb-pdf</field>
+    <field name="report_name">elite_clearance.report_transport_quotation</field>
+    <field name="report_file">elite_clearance.report_transport_quotation</field>
+    <field name="print_report_name">'Cotation transport - %s' % (object.name or '').replace('/', '-')</field>
+    <field name="paperformat_id" ref="paperformat_clearance_invoice"/>
+    <field name="binding_model_id" ref="model_logistics_transport_quotation"/>
+    <field name="binding_type">report</field>
+  </record>
+
+  <record id="action_report_transport_order" model="ir.actions.report">
+    <field name="name">Transport Purchase Order</field>
+    <field name="model">logistics.transport.request</field>
+    <field name="report_type">qweb-pdf</field>
+    <field name="report_name">elite_clearance.report_transport_order</field>
+    <field name="report_file">elite_clearance.report_transport_order</field>
+    <field name="print_report_name">'Bon de commande - %s' % (object.order_name or object.name or '').replace('/', '-')</field>
+    <field name="paperformat_id" ref="paperformat_clearance_invoice"/>
+    <field name="binding_model_id" ref="model_logistics_transport_request"/>
+    <field name="binding_type">report</field>
+  </record>
+
+</odoo>

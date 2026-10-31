@@ -83,7 +83,7 @@ class TestOwnerSpec1610(TransactionCase):
     # -----------------------------------------------------------------
     def _file(self, service=None, **extra):
         vals = {
-            'customs_regime': 'im4', 'bl_awb_ref': "MEDUE000577",
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "MEDUE000577", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
             'goods_description': "Lingots", 'cargo_value': 1000000.0,
             'package_count': 12, 'weight_kg': 800.0, 'not_containerised': True,
             'partner_id': self.client.id,
@@ -104,8 +104,13 @@ class TestOwnerSpec1610(TransactionCase):
         base = {'category_id': self.cat_port.id, 'description': "Ligne",
                 'amount': 80000, 'journal_id': self.till.id}
         base.update(vals)
-        return self.env['logistics.expense.capture.wizard'].with_user(
+        wizard = self.env['logistics.expense.capture.wizard'].with_user(
             self.ops_agent).with_context(active_id=file.id).create(base)
+        # the quote dropped on the dialog (owner 26/10/2026)
+        self.env['ir.attachment'].with_user(self.ops_agent).create({
+            'name': "devis.pdf", 'res_model': wizard._name,
+            'res_id': wizard.id, 'raw': b"quote"})
+        return wizard
 
     def _paid(self, exp):
         exp = exp.with_env(self.env)
@@ -301,9 +306,9 @@ class TestOwnerSpec1610(TransactionCase):
         self.assertEqual(file.last_reopen_reason_id, credit)
         # the imported file's request takes one too
         imported = self.env['logistics.file'].create({
-            'customs_regime': 'im4', 'partner_id': self.client.id,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'partner_id': self.client.id,
             'service_type_id': self.service.id, 'legacy_id': 990015,
-            'state': 'imported', 'bl_awb_ref': "LEG", 'goods_description': "x",
+            'state': 'imported', 'bl_awb_ref': "LEG", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True, 'goods_description': "x",
             'cargo_value': 1.0})
         imported.reopen_request_reason = "One more bill"
         with self.assertRaises(UserError):

@@ -43,8 +43,8 @@ class TestRegimeAndBillingParams(TransactionCase):
     def _file(self, **extra):
         vals = {'partner_id': self.client.id,
                 'service_type_id': self.service.id,
-                'customs_regime': 'im4',
-                'bl_awb_ref': "MEDUW000001",
+                'customs_regime': 'im4', 'transport_by_company': 'no',
+                'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
                 'goods_description': "Marchandises diverses",
                 'cargo_value': 1000000.0}
         vals.update(extra)
@@ -78,7 +78,7 @@ class TestRegimeAndBillingParams(TransactionCase):
             self.env['logistics.file'].create({
                 'partner_id': self.client.id,
                 'service_type_id': self.service.id,
-                'bl_awb_ref': "MEDUW000001",
+                'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
                 'goods_description': "Marchandises diverses",
                 'cargo_value': 1000000.0})
 
@@ -286,8 +286,8 @@ class TestInvoiceEssentials(TransactionCase):
     def _vals(self, partner=None, **extra):
         vals = {'partner_id': (partner or self.complete).id,
                 'service_type_id': self.service.id,
-                'customs_regime': 'im4',
-                'bl_awb_ref': "MEDUW000001",
+                'customs_regime': 'im4', 'transport_by_company': 'no',
+                'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
                 'goods_description': "Marchandises diverses",
                 'cargo_value': 1000000.0}
         vals.update(extra)

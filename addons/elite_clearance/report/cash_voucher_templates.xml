@@ -165,7 +165,12 @@
                        t-options="{'widget': 'monetary', 'display_currency': cur}"/></b>
             </div>
             <div class="line">
-              <t t-if="o.collector_id">Remis à <span t-field="o.collector_id.name"/> - date et signature</t>
+              <t t-if="o.cash_signoff_date">
+                <b>Reçu par <span t-field="o.cash_signoff_user_id.name"/>
+                le <span t-esc="o._voucher_stamp(o.cash_signoff_date)"/></b>
+                - acquitté dans le système
+              </t>
+              <t t-elif="o.collector_id">Remis à <span t-field="o.collector_id.name"/> - date et signature</t>
               <t t-else="">Le demandeur - nom, date et signature</t>
             </div>
           </td>

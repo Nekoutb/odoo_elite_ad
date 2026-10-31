@@ -62,8 +62,8 @@ class TestVendorPayableAndRecharge(TransactionCase):
         cls.service = env['logistics.service.type'].create({
             'name': "Recharge test", 'code': "T-RCH", 'commission_rate': 2.0})
         cls.file = env['logistics.file'].create({
-            'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW000001",
+            'customs_regime': 'im4', 'transport_by_company': 'no',
+            'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': cls.client.id, 'service_type_id': cls.service.id})
@@ -104,16 +104,20 @@ class TestVendorPayableAndRecharge(TransactionCase):
         exp = self._settled(100000)
         move = exp.settlement_move_id
         self.assertEqual(move.state, 'posted')
-        self.assertEqual(len(move.line_ids), 4, "47xx / 401100, then 401100 / cash")
-
-        engaged = move.line_ids.filtered(lambda l: l.account_id == self.engaged)
+        # two legs (owner brief 25/10/2026): 47xx / 401100 when
+        # approved, 401100 / cash when paid, the 401 lines matched
+        self.assertEqual(len(move.line_ids), 2, "401100 / cash")
+        recognised = exp.accrual_move_id
+        engaged = recognised.line_ids.filtered(lambda l: l.account_id == self.engaged)
         self.assertEqual(engaged.debit, 100000)
-        payable = move.line_ids.filtered(lambda l: l.account_id == self.payable)
+        payable = (recognised + move).line_ids.filtered(
+            lambda l: l.account_id == self.payable)
         self.assertEqual(len(payable), 2)
         self.assertEqual(sum(payable.mapped('debit')), 100000)
         self.assertEqual(sum(payable.mapped('credit')), 100000)
         self.assertEqual(payable.mapped('partner_id'), self.vendor,
                          "401100 is auxiliarised to the selected vendor")
+        self.assertTrue(all(payable.mapped('reconciled')), "matched on payment")
         cash = move.line_ids.filtered(
             lambda l: l.account_id == self.cash.default_account_id)
         self.assertEqual(cash.credit, 100000, "the money still leaves today")

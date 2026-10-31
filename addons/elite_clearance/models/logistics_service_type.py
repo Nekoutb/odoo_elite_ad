@@ -41,7 +41,7 @@ class LogisticsServiceType(models.Model):
         string="Last File Number in Legacy System",
         help="The reference of the last file this service opened in the old "
              "system, e.g. 2026IM0019. The next file opened here takes the "
-             "number after it. Undisclosed clients keep their own series.")
+             "number after it. One series for every client.")
 
     # Transit time (owner 16/10/2026): where the clock starts and stops,
     # per service. Import Maritime is seeded: the later of the manifesting

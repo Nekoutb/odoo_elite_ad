@@ -1,6 +1,7 @@
 from odoo import api, fields, models, tools
 
-from .logistics_expense import HEAD_OF_TEAM
+from .res_company import APPROVAL_KINDS
+from .logistics_expense import HEAD_OF_TEAM, TEAMS
 
 # Every checkpoint in the module, as one queue. The rows are a database
 # view over the files and expenses that are actually waiting - nothing is
@@ -14,15 +15,28 @@ KIND_GROUPS = {
     'expense_approve': (
         'elite_clearance.group_clearance_ops_manager',
         'elite_clearance.group_clearance_customer_service_manager',
-        'elite_clearance.group_clearance_transit_manager'),
+        'elite_clearance.group_clearance_transit_manager',
+        'elite_clearance.group_clearance_logistics_manager',
+        # what a head keyed for their own service (owner 28/10/2026)
+        'elite_clearance.group_clearance_manager'),
     'settlement_key': ('elite_clearance.group_clearance_finance',),
     'settlement_approve': ('elite_clearance.group_clearance_finance_manager',),
     'disburse_cash': ('elite_clearance.group_clearance_cashier',),
     'disburse_bank': ('elite_clearance.group_clearance_treasury',),
-    'justification_approve': ('elite_clearance.group_clearance_ops_manager',),
+    # the head of the service that keyed the advance (owner 27/10/2026),
+    # narrowed to that head in _search like the approval of the cost
+    'justification_approve': (
+        'elite_clearance.group_clearance_ops_manager',
+        'elite_clearance.group_clearance_customer_service_manager',
+        'elite_clearance.group_clearance_transit_manager',
+        'elite_clearance.group_clearance_logistics_manager',
+        'elite_clearance.group_clearance_manager'),
     # anyone may hold an advance; the row is then narrowed to the one
     # person it stands against, in _search
     'advance_justify': ('elite_clearance.group_clearance_user',),
+    # the cash somebody collected and has not signed for (owner
+    # 26/10/2026); narrowed to that person in _search
+    'cash_signoff': ('elite_clearance.group_clearance_user',),
     'justification_finance': ('elite_clearance.group_clearance_finance_manager',),
     'doc_waiver': ('elite_clearance.group_clearance_customer_service_manager',),
     'advance_waiver': ('elite_clearance.group_clearance_ops_manager',),
@@ -30,18 +44,64 @@ KIND_GROUPS = {
     'recharge_gm': ('elite_clearance.group_clearance_manager',),
     'reopen_imported': ('elite_clearance.group_clearance_ops_manager',),
     'file_open': ('elite_clearance.group_clearance_customer_service_manager',),
-    'file_close': ('elite_clearance.group_clearance_customer_service_manager',),
+    # the Billing Agent closes the file once its bill is issued (owner
+    # 24/10/2026); the Head of Customer Service still may
+    'file_close': ('elite_clearance.group_clearance_billing',
+                   'elite_clearance.group_clearance_customer_service_manager'),
     'ops_close': ('elite_clearance.group_clearance_ops_manager',),
+    # a bank payment the requester asks to cancel (owner 25/10/2026)
+    'cancel_execute': ('elite_clearance.group_clearance_finance',),
     'billing': ('elite_clearance.group_clearance_billing',),
     'billing_service': ('elite_clearance.group_clearance_ops_manager',),
+    # a Débours urgent is its requester's to convert, document in hand,
+    # before the file can be billed (owner 27/10/2026); narrowed to them
+    'urgent_convert': ('elite_clearance.group_clearance_user',),
+    # an invoice issued from the billing screen and not yet confirmed
+    # (owner 27/10/2026)
+    'invoice_confirm': ('elite_clearance.group_clearance_billing',),
     # anybody who has keyed a cost on a file is working it; the row is
     # then narrowed to that person, in _search
     'ongoing_file': ('elite_clearance.group_clearance_user',),
+    # a transport quotation's three signatures, in order, and the
+    # requester's own row when it is refused (owner 27/10/2026)
+    'transport_ops': ('elite_clearance.group_clearance_ops_manager',),
+    'transport_cs': ('elite_clearance.group_clearance_customer_service_manager',),
+    'transport_gm': ('elite_clearance.group_clearance_manager',),
+    'transport_amend': ('elite_clearance.group_clearance_user',),
+    # a file Elimelec transports for, with no quotation started yet: the
+    # logistics agents' to begin (owner 27/10/2026)
+    'transport_quote': ('elite_clearance.group_clearance_logistics',),
+}
+
+# The checkpoint behind each queue that has one: a company that names
+# its approvers in Settings sends the task to those people - and no
+# longer to the group the list replaces (owner 28/10/2026, item 22).
+TASK_APPROVAL = {
+    'expense_approve': 'expense',
+    'settlement_approve': 'settlement',
+    'disburse_cash': 'cash_disburse',
+    'disburse_bank': 'bank_disburse',
+    'justification_approve': 'justification',
+    'justification_finance': 'justification_finance',
+    'doc_waiver': 'waiver',
+    'advance_waiver': 'advance_waiver',
+    'recharge_ops': 'recharge_ops',
+    'recharge_gm': 'recharge_gm',
+    'reopen_imported': 'reopen_imported',
+    'file_open': 'file_open',
+    'file_close': 'file_close',
+    'ops_close': 'ops_close',
+    'billing': 'billing',
+    'billing_service': 'billing_service',
+    'transport_ops': 'transport_ops',
+    'transport_cs': 'transport_cs',
+    'transport_gm': 'transport_gm',
 }
 
 # The kinds that are one PERSON's rather than a department's: _search
 # shows the row to the user named in holder_user_id and nobody else.
-PERSONAL_KINDS = ('advance_justify', 'ongoing_file')
+PERSONAL_KINDS = ('advance_justify', 'cash_signoff', 'ongoing_file',
+                  'urgent_convert', 'transport_amend')
 
 KINDS = [
     ('expense_approve', "Approve expense"),
@@ -50,6 +110,7 @@ KINDS = [
     ('disburse_cash', "Pay from cash"),
     ('disburse_bank', "Pay from bank"),
     ('advance_justify', "Justify your cash advance"),
+    ('cash_signoff', "Sign off the cash you collected"),
     ('justification_approve', "Approve justification"),
     ('justification_finance', "Sign a justification"),
     ('doc_waiver', "Approve document waiver"),
@@ -60,9 +121,17 @@ KINDS = [
     ('file_open', "Approve a new file"),
     ('file_close', "Close the file"),
     ('ops_close', "Close for operations"),
+    ('cancel_execute', "Execute a cancellation"),
     ('billing', "Bill the file"),
     ('billing_service', "Approve a billable service"),
+    ('urgent_convert', "Convert a Débours urgent"),
+    ('invoice_confirm', "Confirm invoices"),
     ('ongoing_file', "Ongoing files"),
+    ('transport_ops', "Approve a transport quotation (Operations)"),
+    ('transport_cs', "Approve a transport quotation (Customer Service)"),
+    ('transport_gm', "Approve a transport quotation (General Manager)"),
+    ('transport_amend', "Amend a refused transport quotation"),
+    ('transport_quote', "Start the transport quotation"),
 ]
 
 
@@ -82,11 +151,10 @@ class ClearanceTask(models.Model):
     res_id = fields.Integer(readonly=True)
     file_id = fields.Many2one('logistics.file', readonly=True)
     originating_team = fields.Selection(
-        [('operations', "Service Operations"),
-         ('customer_service', "Customer Service"),
-         ('transit', "Service Transit")],
-        readonly=True, string="Keyed By",
-        help="Set only on a disbursement awaiting approval: the row is "
+        TEAMS + [('general_manager', "General Manager")],
+        readonly=True, string="Requesting Service",
+        help="Set only on a disbursement awaiting approval, or an advance "
+             "awaiting the acceptance of its justification: the row is "
              "shown to the head of that service alone.")
     holder_user_id = fields.Many2one(
         'res.users', readonly=True, string="Whose",
@@ -143,7 +211,8 @@ class ClearanceTask(models.Model):
                    e.company_id AS company_id,
                    c.currency_id AS currency_id,
                    NULL::integer AS holder_user_id,
-                   e.originating_team AS originating_team,
+                   CASE WHEN e.head_keyed THEN 'general_manager'
+                        ELSE e.originating_team END AS originating_team,
                    e.write_date AS date_landed
               FROM logistics_expense e
               JOIN logistics_file f ON f.id = e.file_id
@@ -172,6 +241,27 @@ class ClearanceTask(models.Model):
         """
         expense = expense.replace('%(name_expr)s', self._text('e.name'))
         file_task = file_task.replace('%(name_expr)s', self._text('f.name'))
+        transport = """
+            SELECT (%(offset)s * 10000000 + r.id) AS id,
+                   r.name::text AS name,
+                   '%(kind)s' AS kind,
+                   'logistics.transport.request' AS res_model,
+                   r.id AS res_id,
+                   r.file_id AS file_id,
+                   f.partner_id AS partner_id,
+                   r.object_description AS detail,
+                   r.amount_total AS amount,
+                   r.date_requested AS date_deadline,
+                   r.company_id AS company_id,
+                   c.currency_id AS currency_id,
+                   %(holder)s AS holder_user_id,
+                   NULL::varchar AS originating_team,
+                   r.write_date AS date_landed
+              FROM logistics_transport_request r
+              JOIN logistics_file f ON f.id = r.file_id
+              JOIN res_company c ON c.id = r.company_id
+             WHERE r.state = '%(state)s'
+        """
         selects = [
             expense % dict(offset=1, kind='expense_approve',
                            state='submitted', extra='TRUE'),
@@ -241,6 +331,43 @@ class ClearanceTask(models.Model):
             """ % self._text('e.name'),
             expense % dict(offset=16, kind='justification_finance',
                            state='justification_ops_approved', extra='TRUE'),
+            # cash paid out from a till and not yet signed for, shown to
+            # the person who collected it (owner 26/10/2026)
+            """
+            SELECT (20 * 10000000 + e.id) AS id,
+                   %s AS name,
+                   'cash_signoff' AS kind,
+                   'logistics.expense' AS res_model,
+                   e.id AS res_id,
+                   e.file_id AS file_id,
+                   f.partner_id AS partner_id,
+                   e.description AS detail,
+                   e.amount AS amount,
+                   e.date_settled::date AS date_deadline,
+                   e.company_id AS company_id,
+                   c.currency_id AS currency_id,
+                   COALESCE(emp.user_id, e.create_uid) AS holder_user_id,
+                   NULL::varchar AS originating_team,
+                   e.write_date AS date_landed
+              FROM logistics_expense e
+              JOIN logistics_file f ON f.id = e.file_id
+              JOIN res_company c ON c.id = e.company_id
+              JOIN account_journal j ON j.id = e.journal_id AND j.type = 'cash'
+              LEFT JOIN hr_employee emp ON emp.id = e.collector_id
+             WHERE e.state IN ('settled', 'justification_submitted',
+                               'justification_ops_approved', 'justified')
+               AND e.settlement_move_id IS NOT NULL
+               AND NOT COALESCE(e.is_legacy, FALSE)
+               AND e.cash_signoff_date IS NULL
+               AND NOT EXISTS (SELECT 1 FROM ir_attachment a
+                               WHERE a.res_model = 'logistics.expense'
+                                 AND a.res_id = e.id
+                                 AND a.clearance_kind = 'signed')
+            """ % self._text('e.name'),
+            # a paid bank disbursement the requester asks to cancel:
+            # Finance reverses it or re-books it (owner 25/10/2026)
+            expense % dict(offset=19, kind='cancel_execute',
+                           state='cancel_requested', extra='TRUE'),
             file_task % dict(
                 offset=11, kind='reopen_imported',
                 detail="'Reopening requested for an imported file'",
@@ -250,16 +377,13 @@ class ClearanceTask(models.Model):
                 detail="'New file awaiting the Head of Customer Service'",
                 amount='0.0',
                 where="f.state = 'draft' AND f.opening_state = 'requested'"),
-            # billed and every document posted: ready to be closed for good
+            # billed - every document issued, confirmed or not (owner
+            # 24/10/2026) - and nothing left to bill: ready to close
             file_task % dict(
                 offset=18, kind='file_close',
-                detail="'Billed and posted; ready to close'",
+                detail="'Billed; ready to close'",
                 amount='f.oop_total',
                 where="f.state = 'ops_closed' AND f.invoice_id IS NOT NULL "
-                      "AND NOT EXISTS (SELECT 1 FROM account_move m "
-                      "WHERE m.logistics_file_id = f.id "
-                      "AND m.move_type IN ('out_invoice', 'out_refund') "
-                      "AND m.state = 'draft') "
                       "AND NOT EXISTS (SELECT 1 FROM account_move m "
                       "WHERE m.id IN (f.invoice_id, f.debours_invoice_id) "
                       "AND (m.state = 'cancel' "
@@ -343,6 +467,82 @@ class ClearanceTask(models.Model):
               JOIN res_company c ON c.id = f.company_id
              WHERE f.state = 'in_progress'
             """ % self._text('f.name'),
+            # A Débours urgent stands on the file until its requester
+            # converts it to its proper category, document in hand, and
+            # the file cannot be billed until then (owner 27/10/2026):
+            # the requester's own task, like an advance to justify.
+            """
+            SELECT (21 * 10000000 + e.id) AS id,
+                   %s AS name,
+                   'urgent_convert' AS kind,
+                   'logistics.expense' AS res_model,
+                   e.id AS res_id,
+                   e.file_id AS file_id,
+                   f.partner_id AS partner_id,
+                   e.description AS detail,
+                   e.amount AS amount,
+                   e.date_requested AS date_deadline,
+                   e.company_id AS company_id,
+                   c.currency_id AS currency_id,
+                   e.create_uid AS holder_user_id,
+                   NULL::varchar AS originating_team,
+                   e.write_date AS date_landed
+              FROM logistics_expense e
+              JOIN logistics_file f ON f.id = e.file_id
+              JOIN res_company c ON c.id = e.company_id
+              JOIN logistics_expense_category cat ON cat.id = e.category_id
+             WHERE COALESCE(cat.is_urgent, FALSE)
+               AND e.state <> 'cancel'
+               AND NOT COALESCE(e.is_legacy, FALSE)
+               AND f.state IN ('draft', 'in_progress', 'ops_closed')
+            """ % self._text('e.name'),
+            # an invoice issued from the billing screen and not yet
+            # confirmed (owner 27/10/2026): the Billing Agent's to confirm,
+            # which posts it. The same test as account.move._clearance_issued.
+            """
+            SELECT (22 * 10000000 + m.id) AS id,
+                   m.name::text AS name,
+                   'invoice_confirm' AS kind,
+                   'account.move' AS res_model,
+                   m.id AS res_id,
+                   m.logistics_file_id AS file_id,
+                   m.partner_id AS partner_id,
+                   'Issued; confirm to post it' AS detail,
+                   m.amount_total AS amount,
+                   COALESCE(m.invoice_date, m.create_date::date) AS date_deadline,
+                   m.company_id AS company_id,
+                   m.currency_id AS currency_id,
+                   NULL::integer AS holder_user_id,
+                   NULL::varchar AS originating_team,
+                   m.write_date AS date_landed
+              FROM account_move m
+             WHERE m.logistics_file_id IS NOT NULL
+               AND m.move_type = 'out_invoice'
+               AND m.state = 'draft'
+               AND NOT COALESCE(m.is_legacy, FALSE)
+               AND m.name IS NOT NULL AND m.name <> '/'
+            """,
+            # A transport quotation request, on the desk of whichever of the
+            # three signatories it awaits - and, refused, back on its
+            # requester's (owner 27/10/2026).
+            transport % dict(offset=23, kind='transport_ops',
+                             state='submitted', holder='NULL::integer'),
+            transport % dict(offset=24, kind='transport_cs',
+                             state='ops_approved', holder='NULL::integer'),
+            transport % dict(offset=25, kind='transport_gm',
+                             state='cs_approved', holder='NULL::integer'),
+            transport % dict(offset=26, kind='transport_amend',
+                             state='rejected', holder='r.requester_id'),
+            # a file in progress that Elimelec transports for, with no
+            # live quotation request yet (owner 27/10/2026)
+            file_task % dict(
+                offset=27, kind='transport_quote',
+                detail="'Transport to quote: ' || COALESCE(f.goods_description, '')",
+                amount='0.0',
+                where="""f.state = 'in_progress'
+                   AND f.transport_by_company = 'yes'
+                   AND NOT EXISTS (SELECT 1 FROM logistics_transport_request r
+                                    WHERE r.file_id = f.id AND r.state <> 'cancel')"""),
             # a proposed revenue line, waiting for Operations to allow it
             """
             SELECT (14 * 10000000 + s.id) AS id,
@@ -382,8 +582,19 @@ class ClearanceTask(models.Model):
             task.kind_label = labels.get(task.kind, task.kind)
 
     @api.model
+    def _named_approvers(self, kind, company=None):
+        """The users a company's Settings name for this queue, if any."""
+        approval = TASK_APPROVAL.get(kind)
+        if not approval:
+            return self.env['res.users']
+        field_name = APPROVAL_KINDS[approval][0]
+        return (company or self.env.company).sudo().mapped(field_name)
+
     def _kind_users(self, kind, company=None):
         """Everybody who could act on this kind of task."""
+        named = self._named_approvers(kind, company)
+        if named:
+            return named.filtered(lambda user: user.active and not user.share)
         groups = self.env['res.groups']
         for xmlid in KIND_GROUPS.get(kind, ()):
             group = self.env.ref(xmlid, raise_if_not_found=False)
@@ -449,8 +660,17 @@ class ClearanceTask(models.Model):
         """The kinds this user can actually act on."""
         if self.env.su:
             return [kind for kind, _label in KINDS]
-        return [kind for kind, groups in KIND_GROUPS.items()
-                if any(self.env.user.has_group(g) for g in groups)]
+        user = self.env.user
+        admin = user.has_group('elite_clearance.group_clearance_admin')
+        allowed = []
+        for kind, groups in KIND_GROUPS.items():
+            named = self._named_approvers(kind)
+            if named:
+                if admin or user in named:
+                    allowed.append(kind)
+            elif any(user.has_group(g) for g in groups):
+                allowed.append(kind)
+        return allowed
 
     @api.model
     def _search(self, domain, offset=0, limit=None, order=None, **kwargs):
@@ -462,13 +682,22 @@ class ClearanceTask(models.Model):
         # reads the table underneath it.
         self.env['logistics.file'].flush_model()
         self.env['logistics.expense'].flush_model()
+        self.env['logistics.transport.request'].flush_model()
         self.env['logistics.file'].flush_model(['opening_state'])
         self.env['account.journal'].flush_model()
         self.env['logistics.billing.service'].flush_model()
-        self.env['account.move'].flush_model(['state', 'clearance_voided'])
+        self.env['account.move'].flush_model([
+            'state', 'clearance_voided', 'name', 'move_type',
+            'logistics_file_id', 'is_legacy', 'amount_total', 'partner_id',
+            'invoice_date'])
         self.env['account.move.line'].flush_model(['clearance_credited'])
+        # the urgent category behind a Débours urgent to convert
+        self.env['logistics.expense.category'].flush_model(['is_urgent'])
         # the holder's queue joins hr_employee for the user behind it
         self.env['hr.employee'].flush_model(['user_id'])
+        # the signed voucher that releases a cash sign-off row
+        self.env['ir.attachment'].flush_model(
+            ['res_model', 'res_id', 'clearance_kind'])
         # Narrow every read, so the one screen is a different list for each
         # role and nobody sees a queue they cannot act on.
         domain = [('kind', 'in', self._allowed_kinds())] + list(domain or [])
@@ -480,14 +709,27 @@ class ClearanceTask(models.Model):
                       ('holder_user_id', '=', self.env.user.id)] + domain
         # A cost awaiting approval is its own service's head's: the Head
         # of Service Operations sees Operations' costs and nobody else's
-        # (owner spec 02/10/2026). A cost that belongs to no team is
-        # shown to every head, as before.
+        # (owner spec 02/10/2026), and the justification of an advance
+        # goes back to the same head (27/10/2026). A cost that belongs to
+        # no team is shown to every head, as before.
         if not self.env.su:
             mine = [team for team, group in HEAD_OF_TEAM.items()
                     if self.env.user.has_group(group)]
-            domain = ['|', ('kind', '!=', 'expense_approve'),
-                      '|', ('originating_team', '=', False),
-                      ('originating_team', 'in', mine)] + domain
+            if self.env.user.has_group('elite_clearance.group_clearance_manager'):
+                mine.append('general_manager')
+            # a named approver signs for every service the list covers -
+            # but a cost a head keyed stays the General Manager's
+            named = [kind for kind in ('expense_approve', 'justification_approve')
+                     if self.env.user in self._named_approvers(kind)]
+            narrowed = [kind for kind in ('expense_approve', 'justification_approve')
+                        if kind not in named]
+            if narrowed:
+                domain = ['|', ('kind', 'not in', narrowed),
+                          '|', ('originating_team', '=', False),
+                          ('originating_team', 'in', mine)] + domain
+            if named and 'general_manager' not in mine:
+                domain = ['|', ('kind', 'not in', named),
+                          ('originating_team', '!=', 'general_manager')] + domain
         # ... and never a file this user cannot open: a _table_query model
         # is raw SQL, so the file's own record rules do not reach it, and
         # a draft file would sit in a queue that raises AccessError when
@@ -501,38 +743,27 @@ class ClearanceTask(models.Model):
 
     # ------------------------------------------------------------------
     def action_open(self):
-        """Go to the work this task is about - and to the rest of its queue.
-
-        Opening the record straight from here gives a form whose pager
-        reads 1 / 1, because Odoo takes a form's siblings from the LIST
-        that selected it (`props.resIds`, form_controller.js) and an
-        action can only ever carry one `res_id`. So the queue itself is
-        what opens: every record of this kind still waiting on this user,
-        as a list of its own model. One click in, and the arrows then
-        walk the whole queue without coming back here - which is the
-        point of a queue (owner, 11/09/2026).
-
-        A queue of one opens the record directly: there is nothing to
-        walk, and a one-row list would be a click for nothing.
+        """Go straight to the work this task is about (owner 26/10/2026):
+        the expense to approve or to prepare the settlement of, the file
+        to close, the advance to justify. REVISES 11/09/2026, when a
+        queue of several opened as a list so the form's arrows could walk
+        it: the owner found the extra list a detour. The recharge review
+        still opens the billing screen, where the impact shows.
         """
         self.ensure_one()
         if self.kind in ('recharge_ops', 'recharge_gm'):
-            # straight to the billing screen, where the impact shows
             return self.env['logistics.file'].browse(
                 self.res_id).action_open_billing_review()
-        siblings = self.search([('kind', '=', self.kind),
-                                ('res_model', '=', self.res_model)])
-        action = {
+        if self.kind == 'transport_quote':
+            # straight to a new request on the file, pre-filled
+            return self.env['logistics.file'].browse(
+                self.res_id).action_request_transport()
+        return {
             'type': 'ir.actions.act_window',
             'name': dict(self._fields['kind'].selection).get(
                 self.kind, self.kind),
             'res_model': self.res_model,
+            'res_id': self.res_id,
+            'view_mode': 'form',
             'target': 'current',
         }
-        if len(siblings) < 2:
-            action['res_id'] = self.res_id
-            action['view_mode'] = 'form'
-            return action
-        action['view_mode'] = 'list,form'
-        action['domain'] = [('id', 'in', siblings.mapped('res_id'))]
-        return action

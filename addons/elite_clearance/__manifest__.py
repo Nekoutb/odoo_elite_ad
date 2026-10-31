@@ -39,7 +39,7 @@ where no explicit approver list is set, the security groups apply.
     'author': "Elite Advisors",
     'website': "https://eliteadvisors.cm-ea.com",
     'category': 'Services/Clearance',
-    'version': '19.0.56.0.0',
+    'version': '19.0.71.0.0',
     'license': 'LGPL-3',
     'depends': ['base', 'mail', 'analytic', 'account', 'hr'],
     'data': [
@@ -65,12 +65,19 @@ where no explicit approver list is set, the security groups apply.
         'wizard/expense_settle_wizard_views.xml',
         'wizard/rejection_wizard_views.xml',
         'wizard/user_language_wizard_views.xml',
+        'wizard/cargo_currency_wizard_views.xml',
+        'wizard/expense_cancel_wizard_views.xml',
         'views/logistics_port_views.xml',
         'views/logistics_document_type_views.xml',
         'views/logistics_service_type_views.xml',
+        'views/reference_series_views.xml',
         'views/logistics_expense_views.xml',
+        'wizard/transport_retain_wizard_views.xml',
+        'views/logistics_transport_views.xml',
+        'views/billing_template_views.xml',
         'views/logistics_file_views.xml',
         'views/account_move_views.xml',
+        'views/non_declarable_views.xml',
         'views/account_payment_views.xml',
         'views/res_partner_views.xml',
         'views/hr_employee_views.xml',
@@ -78,6 +85,7 @@ where no explicit approver list is set, the security groups apply.
         'data/reopen_reasons.xml',
         'data/legacy_uploads_data.xml',
         'data/mail_template_data.xml',
+        'data/transport_data.xml',
         'views/logistics_billing_service_views.xml',
         # Reporting BEFORE settings: the settings page links to the
         # turnaround-target action, and %(...)d resolves at load time.
@@ -90,6 +98,8 @@ where no explicit approver list is set, the security groups apply.
         'report/clearance_invoice_templates.xml',
         'report/cash_voucher_report.xml',
         'report/cash_voucher_templates.xml',
+        'report/transport_report.xml',
+        'report/transport_templates.xml',
         'views/clearance_menus.xml',
         'views/clearance_tasks_views.xml',
     ],
@@ -104,6 +114,10 @@ where no explicit approver list is set, the security groups apply.
             # the bell at the top right: what is waiting on you, pushed
             # down the bus the moment it lands
             'elite_clearance/static/src/task_alerts/**/*',
+            # My Tasks: the row click goes to the work itself
+            'elite_clearance/static/src/task_list/**/*',
+            # mandatory fields still empty read red while keying
+            'elite_clearance/static/src/required_fields/**/*',
         ],
         # browser tests, loaded only when the server runs with --test-enable
         'web.assets_tests': [

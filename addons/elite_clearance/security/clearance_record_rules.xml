@@ -23,17 +23,30 @@
              Rules with groups are OR-ed together; the company rule above
              is global and still applies on top. -->
 
+        <!-- Owner 28/10/2026 (role audit, item 20), reversing 10/10 for
+             the draft: a file whose work has not started is Customer
+             Service's alone. Every other team - the General Manager
+             included - sees it from the moment its opening is approved.
+             The 19.0.67.0.0 migration rewrites the two rules already in a
+             database, because this file is noupdate. -->
         <record id="rule_logistics_file_team_sees_every_file" model="ir.rule">
-            <field name="name">Clearance file: every clearance team sees every file</field>
+            <field name="name">Clearance file: every clearance team sees every file once work has started</field>
             <field name="model_id" ref="model_logistics_file"/>
             <field name="groups" eval="[(4, ref('group_clearance_user'))]"/>
-            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="domain_force">[('state', '!=', 'draft')]</field>
         </record>
 
         <record id="rule_logistics_file_manager_sees_all" model="ir.rule">
-            <field name="name">Clearance file: a manager sees every file</field>
+            <field name="name">Clearance file: a manager sees every file once work has started</field>
             <field name="model_id" ref="model_logistics_file"/>
             <field name="groups" eval="[(4, ref('group_clearance_manager'))]"/>
+            <field name="domain_force">[('state', '!=', 'draft')]</field>
+        </record>
+
+        <record id="rule_logistics_file_cs_sees_drafts" model="ir.rule">
+            <field name="name">Clearance file: Customer Service sees every file, drafts included</field>
+            <field name="model_id" ref="model_logistics_file"/>
+            <field name="groups" eval="[(4, ref('group_clearance_customer_service'))]"/>
             <field name="domain_force">[(1, '=', 1)]</field>
         </record>
 
@@ -53,16 +66,23 @@
              rule, in the same migration. -->
 
         <record id="rule_logistics_file_document_team" model="ir.rule">
-            <field name="name">Clearance checklist: every clearance team sees every one</field>
+            <field name="name">Clearance checklist: every clearance team sees it once work has started</field>
             <field name="model_id" ref="model_logistics_file_document"/>
             <field name="groups" eval="[(4, ref('group_clearance_user'))]"/>
-            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="domain_force">[('file_id.state', '!=', 'draft')]</field>
         </record>
 
         <record id="rule_logistics_file_document_manager" model="ir.rule">
-            <field name="name">Clearance checklist: a manager sees every one</field>
+            <field name="name">Clearance checklist: a manager sees it once work has started</field>
             <field name="model_id" ref="model_logistics_file_document"/>
             <field name="groups" eval="[(4, ref('group_clearance_manager'))]"/>
+            <field name="domain_force">[('file_id.state', '!=', 'draft')]</field>
+        </record>
+
+        <record id="rule_logistics_file_document_cs" model="ir.rule">
+            <field name="name">Clearance checklist: Customer Service sees every one</field>
+            <field name="model_id" ref="model_logistics_file_document"/>
+            <field name="groups" eval="[(4, ref('group_clearance_customer_service'))]"/>
             <field name="domain_force">[(1, '=', 1)]</field>
         </record>
 
@@ -104,6 +124,18 @@
         <record id="rule_logistics_expense_category_company" model="ir.rule">
             <field name="name">Clearance expense category: own companies only</field>
             <field name="model_id" ref="model_logistics_expense_category"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <!-- transport quotations (owner 27/10/2026) -->
+        <record id="rule_logistics_transport_request_company" model="ir.rule">
+            <field name="name">Transport quotation request: own companies only</field>
+            <field name="model_id" ref="model_logistics_transport_request"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_logistics_transport_condition_company" model="ir.rule">
+            <field name="name">Transport payment condition: own companies only</field>
+            <field name="model_id" ref="model_logistics_transport_condition"/>
             <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
         </record>
 

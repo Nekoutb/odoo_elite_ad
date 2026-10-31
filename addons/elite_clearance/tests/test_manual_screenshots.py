@@ -51,6 +51,8 @@ DEBOURS = [
 ]
 
 RECEIPT = base64.b64encode(b"%PDF-1.4 recu de caisse")
+# the role logins the v14 screens are taken as (invented people)
+PASSWORD = "Camera-Clearance-2026"
 
 
 @tagged('post_install', '-at_install')
@@ -73,6 +75,8 @@ class TestManualScreenshots(HttpCase):
             'email': "contact@elimelec-cm.example",
             'vat': "M051612521065D",
             'company_registry': "RC/DLA/2018/B/2056",
+            # the printed receipts carry the country (24/10/2026)
+            'country_id': env.ref('base.cm').id,
         })
         env.ref('base.user_admin').write({
             'name': "A. MBARGA", 'password': 'admin'})
@@ -184,7 +188,7 @@ class TestManualScreenshots(HttpCase):
             'user_id': cls.env.ref('base.user_admin').id,
             'partner_id': cls.client.id,
             'service_type_id': cls.service.id,
-            'customs_regime': 'im4',
+            'customs_regime': 'im4', 'transport_by_company': 'no',
             'bl_awb_ref': ref,
             'client_reference': "CDE-2026-0413",
             'supplier_name': "SHANDONG CHUNLONG IMP & EXP",
@@ -293,6 +297,21 @@ class TestManualScreenshots(HttpCase):
         return (answer or {}).get('result', {}).get('value')
 
     def _click(self, browser, selector):
+        if selector.startswith('tab:'):
+            label = selector[4:]
+            outcome = self._evaluate(browser, """
+                (() => {
+                    const el = [...document.querySelectorAll('.o_notebook_headers .nav-link')]
+                        .find(a => a.textContent.trim() === %r);
+                    if (!el) { return "missing"; }
+                    el.click();
+                    return "clicked";
+                })()
+            """ % label)
+            if outcome != "clicked":
+                raise AssertionError("no tab %s" % label)
+            time.sleep(1.2)
+            return
         outcome = self._evaluate(browser, """
             (() => {
                 const el = document.querySelector(%r);
@@ -525,6 +544,491 @@ class TestManualScreenshots(HttpCase):
                 'datas': RECEIPT, 'clearance_kind': 'signed'})
             return {'exp_voucher': printed, 'exp_signed': signed}
 
+        # --- UAT v12 (owner, 24/10/2026) ------------------------------------
+        MIG = {'clearance_migration': True}
+
+        def legacy_settings():
+            """The four migration accounts, the miscellaneous journal and
+            the TEESE payment channels - what Settings asks for before a
+            load (19.0.55)."""
+            Account = self.env['account.account']
+
+            def account(code, name, kind, reconcile=False):
+                return Account.create({'code': code, 'name': name,
+                                       'account_type': kind,
+                                       'reconcile': reconcile})
+            legacy_oop = account('M471100', "Debours ancien systeme",
+                                 'asset_current', True)
+            vat = account('M443100', "TVA collectee", 'liability_current')
+            gain = account('M758801', "Gain sur debours", 'income_other')
+            loss = account('M658801', "Perte sur debours", 'expense')
+            misc = self.env['account.journal'].create({
+                'name': "Operations diverses", 'type': 'general',
+                'code': 'MJOD'})
+            self.env.company.write({
+                'clearance_legacy_oop_account_id': legacy_oop.id,
+                'clearance_vat_account_id': vat.id,
+                'clearance_oop_gain_account_id': gain.id,
+                'clearance_oop_loss_account_id': loss.id,
+                'clearance_misc_journal_id': misc.id,
+            })
+            Channel = self.env['clearance.payment.channel']
+            Channel.create({'name': "CAISSE PRINCIPALE", 'journal_id': cls.cash.id,
+                            'contra_account_id': account(
+                                'M571101', "Caisse principale en transit",
+                                'asset_current', True).id})
+            Channel.create({'name': "AFRILAND", 'journal_id': cls.bank.id})
+            return {'legacy_settings': self.env.company}
+
+        def legacy_file(name, opened, **extra):
+            vals = {'name': name, 'partner_id': cls.client.id,
+                    'service_type_id': cls.service.id,
+                    'date_opened': opened, 'customs_regime': 'im4', 'transport_by_company': 'no',
+                    'bl_awb_ref': "MSCU" + name[-4:] + "118", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
+                    'goods_description': "PIECES DETACHEES AUTOMOBILES",
+                    'cargo_value': 18500000.0, 'package_count': 120,
+                    'weight_kg': 9800.0, 'shipment_type': 'container',
+                    'container_count': 1, 'container_type': "20",
+                    'importer_name': "SONICAM", 'port_id': cls.port.id,
+                    'cargo_value_currency_id': self.env.company.currency_id.id,
+                    'incoterm_id': self.env['account.incoterms'].search(
+                        [('code', '=', 'CIF')], limit=1).id or False}
+            vals.update(extra)
+            file = self.env['logistics.file'].with_context(**MIG).create(vals)
+            file.write({'state': 'in_progress'})
+            return file
+
+        def legacy_expense(file, description, amount, target, teese_ref,
+                           paid_on="2026-09-10", channel="CAISSE PRINCIPALE",
+                           accounting='post', advance=False, **extra):
+            vals = {'file_id': file.id, 'category_id': cls.category.id,
+                    'description': description, 'amount': amount,
+                    'teese_ref': teese_ref, 'target_state': target,
+                    'accounting': accounting,
+                    'date_requested': "2026-09-01",
+                    'date_submitted': "2026-09-01 08:00:00",
+                    'date_approved': "2026-09-02 08:00:00"}
+            if advance:
+                vals.update({'payment_mode': 'advance',
+                             'employee_id': cls.holder.id})
+            else:
+                vals['vendor_id'] = cls.vendor.id
+            if channel:
+                vals['teese_channel'] = channel
+            if target in ('settled', 'justified'):
+                vals['date_settled'] = paid_on + " 10:00:00"
+            if target == 'justified':
+                vals['date_justified'] = paid_on + " 12:00:00"
+            vals.update(extra)
+            return self.env['logistics.expense'].with_context(**MIG).create(vals)
+
+        def legacy_invoice(file, number, debours, services=(), vat=0.0,
+                           when="2026-09-15", refund=False):
+            lines = []
+            for row in debours:
+                lines.append((0, 0, {
+                    'name': row[0], 'quantity': 1, 'price_unit': row[1],
+                    'clearance_category': 'debours',
+                    'is_handling': bool(row[2]) if len(row) > 2 else False,
+                    'tax_ids': [(5, 0, 0)]}))
+            for name, amount, kind in services:
+                lines.append((0, 0, {
+                    'name': name, 'quantity': 1, 'price_unit': amount,
+                    'clearance_category': 'prestation',
+                    'clearance_service_kind': kind, 'tax_ids': [(5, 0, 0)]}))
+            if vat:
+                lines.append((0, 0, {
+                    'name': "TVA", 'quantity': 1, 'price_unit': vat,
+                    'clearance_category': 'vat', 'tax_ids': [(5, 0, 0)]}))
+            return self.env['account.move'].with_context(**MIG).create({
+                'move_type': 'out_refund' if refund else 'out_invoice',
+                'journal_id': cls.sale_journal.id,
+                'partner_id': file.partner_id.id, 'name': number,
+                'invoice_date': when, 'invoice_date_due': when,
+                'logistics_file_id': file.id, 'teese_ref': number,
+                'invoice_line_ids': lines})
+
+        def legacy():
+            """Files loaded from TEESE and finalized: one billed and fully
+            paid (its result a gain, its staff advance closed without
+            documents), one with three documents (one result entry), one
+            open with costs awaiting payment and advances on both sides
+            of the cutoff, one billed with a cost awaiting the Sage
+            confirmation, one re-opened for additional billing."""
+            paid = legacy_file("2026IM0188", "2026-04-07")
+            legacy_expense(paid, "Droits et taxes de douane", 4120000,
+                           'settled', "FA26040911", paid_on="2026-08-12",
+                           accounting='record_only')
+            legacy_expense(paid, "Frais de magasinage", 365000, 'settled',
+                           "FA26041004", paid_on="2026-09-05")
+            adv = legacy_expense(paid, "Frais de transit portuaire", 150000,
+                                 'settled', "FA26041009", paid_on="2026-09-08",
+                                 advance=True)
+            inv_paid = legacy_invoice(
+                paid, "EL26IM0188",
+                debours=[("Droits et taxes", 4120000), ("Magasinage", 400000),
+                         ("Transit portuaire", 165000),
+                         ("Handling", 120000, True)],
+                services=[("Honoraires Agrees en Douane", 310000, 'customs_fee'),
+                          ("Commission sur debours", 46850, 'commission')],
+                vat=68694, when="2026-09-16")
+            several = legacy_file("2026IM0203", "2026-04-21")
+            legacy_expense(several, "Droits et taxes de douane", 2600000,
+                           'settled', "FA26041122", paid_on="2026-08-20",
+                           accounting='record_only')
+            legacy_invoice(several, "EL26IM0203A", debours=[("Droits et taxes", 1500000)],
+                           when="2026-09-10")
+            legacy_invoice(several, "EL26IM0203B", debours=[("Droits et taxes", 1300000)],
+                           when="2026-09-21")
+            legacy_invoice(several, "AV26IM0203", debours=[("Droits et taxes", 100000)],
+                           when="2026-09-25", refund=True)
+            # below the numbering scene's 2026IM0214: a later name would
+            # block the series from continuing (CI, 24/10/2026)
+            open_file = legacy_file("2026IM0141", "2026-03-02")
+            legacy_expense(open_file, "Droits et taxes de douane", 3310000,
+                           'settled', "FA26060712", paid_on="2026-08-28",
+                           accounting='record_only')
+            waiting = legacy_expense(
+                open_file, "Frais de scanner", 285000, 'approved', "FA26060818",
+                channel=None, sage_match="AFB-2214 03/09/2026 proposed")
+            legacy_expense(open_file, "Timbres et photocopies", 22500, 'settled',
+                           "FA26060820", paid_on="2026-08-15",
+                           accounting='record_only', advance=True)
+            recent = legacy_expense(open_file, "Transport des plis en douane",
+                                    40000, 'settled', "FA26060902",
+                                    paid_on="2026-09-22", advance=True)
+            pending = legacy_file("2026IM0197", "2026-04-14")
+            legacy_expense(pending, "Droits et taxes de douane", 1980000,
+                           'settled', "FA26041030", paid_on="2026-08-19",
+                           accounting='record_only')
+            sage = legacy_expense(
+                pending, "Surestaries", 412000, 'approved', "FA26041101",
+                channel=None, sage_match="AFB-2237 09/09/2026 proposed")
+            legacy_invoice(pending, "EL26IM0197",
+                           debours=[("Droits et taxes", 1980000), ("Surestaries", 412000)],
+                           when="2026-09-12")
+            reopened = legacy_file("2026IM0176", "2026-03-30")
+            legacy_expense(reopened, "Droits et taxes de douane", 1450000,
+                           'settled', "FA26040402", paid_on="2026-08-05",
+                           accounting='record_only')
+            legacy_invoice(reopened, "EL26IM0176",
+                           debours=[("Droits et taxes", 1500000)], when="2026-09-03")
+            files = paid | several | open_file | pending | reopened
+            files.action_migration_finalize()
+            self.env['logistics.file.reopen.wizard'].create({
+                'file_id': reopened.id,
+                'reason_id': self.env.ref(
+                    'elite_clearance.reopen_reason_additional_expenditure').id,
+                'reason': "Facture de scanner recue apres la facturation TEESE.",
+                'target_state': 'in_progress'}).action_reopen()
+            result_move = paid._result_moves()[:1]
+            return {'legacy_paid': paid, 'legacy_invoice': inv_paid,
+                    'legacy_several': several, 'legacy_open': open_file,
+                    'legacy_waiting': waiting, 'legacy_recent': recent,
+                    'legacy_sage': sage, 'legacy_reopened': reopened,
+                    'legacy_advance': adv, 'legacy_result': result_move}
+
+        def handling():
+            """A new bill carrying the Handling component (19.0.56)."""
+            file = cls._ready_to_bill("MSKU9931270", DEBOURS[:2])
+            hand = self.env['logistics.billing.service'].search(
+                [('is_handling', '=', True)], limit=1)
+            wizard = self.env['logistics.billing.wizard'].with_context(
+                active_id=file.id).create({
+                    'service_line_ids': [(0, 0, {
+                        'service_id': hand.id, 'name': hand.name,
+                        'amount': 300000})]})
+            wizard.action_create_invoice()
+            invoice = file.invoice_id
+            invoice.invoice_date = fields.Date.context_today(invoice)
+            invoice.action_post()
+            return {'file_handling': file, 'invoice_handling': invoice}
+
+        def customer_gap():
+            """A customer with no NIU: the file opens, the invoice is
+            refused (owner, 21/10/2026)."""
+            partner = self.env['res.partner'].create({
+                'name': "CAMEROUN TEXTILES INDUSTRIES", 'is_company': True,
+                'street': "BP 1133 DOUALA - BONABERI",
+                'company_registry': "RC/DLA/2011/B/0309"})
+            file = cls._new_file("TEMU8820034")
+            file.write({'partner_id': partner.id, 'importer_name': partner.name})
+            cls._receive(file)
+            cls._open(file)
+            ready = cls._new_file("OOLU6610722")
+            ready.write({'partner_id': partner.id, 'importer_name': partner.name})
+            cls._receive(ready)
+            cls._open(ready)
+            cls._settle(cls._disbursement(ready, *DEBOURS[1]))
+            ready.customs_fee_amount = 256974
+            ready.action_close_operations()
+            return {'file_gap': file, 'file_gap_ready': ready}
+
+        def bank():
+            """A disbursement paid by the Treasury from the bank, and the
+            bank's statement lines as the bank exports them."""
+            paid = cls._disbursement(cls.file_work, "Frais de relevage", 212000,
+                                     journal_id=cls.bank.id)
+            cls._settle(paid)
+            Line = self.env['account.bank.statement.line']
+            today = fields.Date.context_today(self.env.user)
+            lines = Line.create([
+                {'journal_id': cls.bank.id, 'date': today,
+                 'payment_ref': "VIR DOUALA INTERNATIONAL TERMINAL FACT 2026-0413",
+                 'partner_id': cls.vendor.id, 'amount': -212000},
+                {'journal_id': cls.bank.id, 'date': today,
+                 'payment_ref': "FRAIS TENUE DE COMPTE",
+                 'amount': -15000},
+                {'journal_id': cls.bank.id, 'date': today,
+                 'payment_ref': "VIR SONICAM REGLEMENT EL26IM0019",
+                 'partner_id': cls.client.id, 'amount': 2500000},
+            ])
+            action = self.env['ir.actions.act_window'].create({
+                'name': "Transactions - AFRILAND FIRST BANK",
+                'res_model': 'account.bank.statement.line',
+                'view_mode': 'list',
+                'domain': "[('journal_id', '=', %d)]" % cls.bank.id})
+            return {'bank_paid': paid, 'bank_lines': lines,
+                    'bank_transactions': action}
+
+        def till():
+            """The till's own movements outside the application, grouped
+            in the day's cash register with the counted balance."""
+            Line = self.env['account.bank.statement.line']
+            today = fields.Date.context_today(self.env.user)
+            lines = Line.create([
+                {'journal_id': cls.cash.id, 'date': today,
+                 'payment_ref': "Approvisionnement caisse depuis AFB",
+                 'amount': 500000},
+                {'journal_id': cls.cash.id, 'date': today,
+                 'payment_ref': "Carburant vehicule de service - recu n 117",
+                 'amount': -25000},
+            ])
+            register = self.env['account.bank.statement'].create({
+                'name': "Caisse du %s" % today.strftime('%d/%m/%Y'),
+                'journal_id': cls.cash.id,
+                'line_ids': [(6, 0, lines.ids)],
+                'balance_end_real': lines[0].amount + lines[1].amount})
+            action = self.env['ir.actions.act_window'].create({
+                'name': "Transactions - Caisse principale",
+                'res_model': 'account.bank.statement.line',
+                'view_mode': 'list',
+                'domain': "[('journal_id', '=', %d)]" % cls.cash.id})
+            return {'till_register': register, 'till_transactions': action}
+
+        def cash_receipt():
+            """A customer's advance brought in cash: a receipt on the till,
+            then put against the file."""
+            payment = self.env['account.payment'].create({
+                'payment_type': 'inbound', 'partner_type': 'customer',
+                'partner_id': cls.client.id, 'amount': 1000000,
+                'journal_id': cls.cash.id,
+                'memo': "Avance dossier - recu n 118 - remis par M. NGO",
+                'date': fields.Date.context_today(self.env.user)})
+            payment.action_post()
+            return {'cash_payment': payment}
+
+
+        # --- UAT v14 (owner, 28/10/2026): the screens of UAT-52 to UAT-88,
+        # several of them as the role concerned, logged in as that role
+        G = 'elite_clearance.group_clearance_'
+        people = self.people = {}
+
+        def attach(record, user=None, kind=None, name="justificatif.pdf"):
+            vals = {'name': name, 'res_model': record._name,
+                    'res_id': record.id, 'datas': RECEIPT}
+            if kind:
+                vals['clearance_kind'] = kind
+            Attachment = self.env['ir.attachment']
+            return (Attachment.with_user(user) if user else Attachment).create(vals)
+
+        def roles():
+            for login, name, group in (
+                    ('cam.ops', "P. NGONO", 'operations'),
+                    ('cam.opsm', "R. ABENA", 'ops_manager'),
+                    ('cam.cs', "C. EBOGO", 'customer_service'),
+                    ('cam.csm', "M. FOTSO", 'customer_service_manager'),
+                    ('cam.tr', "T. NANA", 'transit'),
+                    ('cam.lg', "L. ATANGANA", 'logistics'),
+                    ('cam.gm', "G. ESSOMBA", 'manager')):
+                user = self.env['res.users'].create({
+                    'name': name, 'login': login, 'password': PASSWORD,
+                    'group_ids': [(6, 0, [self.env.ref(G + group).id])]})
+                people[login] = user
+                if group in ('operations', 'transit', 'logistics'):
+                    self.env['hr.employee'].create(
+                        {'name': name, 'user_id': user.id})
+            return {}
+
+        def urgent():
+            ops = people['cam.ops']
+            category = self.env['logistics.expense.category'].create({
+                'name': "Débours urgent", 'code': "M-URG",
+                'justification': 'justifiable', 'is_urgent': True})
+            exp = self.env['logistics.expense'].with_user(ops).create({
+                'file_id': cls.file_work.id, 'category_id': category.id,
+                'description': "Frais de BL - document a suivre",
+                'amount': 45000, 'vendor_id': cls.vendor.id,
+                'journal_id': cls.cash.id})
+            exp.with_user(ops).action_submit()
+            exp.with_user(people['cam.opsm']).action_approve()
+            return {'exp_urgent': exp}
+
+        def cancelled():
+            ops = people['cam.ops']
+            exp = self.env['logistics.expense'].with_user(ops).create({
+                'file_id': cls.file_work.id, 'category_id': cls.category.id,
+                'description': "Pesage - annule", 'amount': 18000,
+                'vendor_id': cls.vendor.id, 'journal_id': cls.cash.id})
+            attach(exp, ops)
+            exp.with_user(ops).action_submit()
+            exp.with_user(ops).action_cancel_expense()
+            return {'exp_cancelled': exp}
+
+        def refund():
+            exp = cls._disbursement(cls.file_work, "Avoir terminal - remboursement", -30000)
+            attach(exp)
+            cls._settle(exp)
+            return {'exp_refund': exp}
+
+        def signoff():
+            exp = cls._disbursement(cls.file_work, "Frais de scanner", 25000)
+            attach(exp)
+            cls._settle(exp)
+            exp.action_sign_off_cash()
+            return {'exp_signoff': exp,
+                    'accrual_move': cls.exp_approved.accrual_move_id}
+
+        def net_zero():
+            file = cls._ready_to_bill("MSCU5512870", DEBOURS[:2])
+            first, second = file.expense_ids.filtered(lambda e: e.amount > 0)[:2]
+            first.write({'recharge_amount': first.amount + 40000})
+            second.write({'recharge_amount': second.amount - 40000})
+            return {'file_net_zero': file}
+
+        def nondecl():
+            partner = self.env['res.partner'].create({
+                'name': "KAMTRANS NEGOCE", 'is_company': True,
+                'clearance_invoice_name': "KAMTRANS NEGOCE SARL",
+                'street': "BP 3310 DOUALA", 'email': "contact@kamtrans.example",
+                'vat': "M091800012345K", 'company_registry': "RC/DLA/2019/B/1103",
+                'clearance_non_declarable': True})
+            file = cls._new_file("MAEU6610442")
+            file.partner_id = partner
+            cls._receive(file)
+            cls._open(file)
+            cls._settle(cls._disbursement(file, "Surestaries", 640000))
+            file.customs_fee_amount = 150000
+            file.action_close_operations()
+            invoice = cls._bill(file, post=True)
+            return {'partner_nd': partner, 'invoice_nd': invoice}
+
+        def transport():
+            lg, opsm = people['cam.lg'], people['cam.opsm']
+            category = self.env['logistics.expense.category'].create({
+                'name': "Transport livraison", 'code': "M-TLV",
+                'justification': 'justifiable'})
+            carrier_a = self.env['res.partner'].create({
+                'name': "TRANSPORTS MBOUDA & FILS", 'is_company': True,
+                'supplier_rank': 1, 'phone': "(+237) 699 41 22 10",
+                'email': "devis@mbouda-transports.example"})
+            carrier_b = self.env['res.partner'].create({
+                'name': "SOTRACAM LOGISTIQUE", 'is_company': True,
+                'supplier_rank': 1, 'phone': "(+237) 677 10 54 88"})
+            self.env.company.clearance_transport_vendor_ids = [
+                (6, 0, (carrier_a | carrier_b).ids)]
+
+            def file_yes(ref):
+                file = cls._new_file(ref)
+                file.transport_by_company = 'yes'
+                cls._receive(file)
+                cls._open(file)
+                return file
+            file = file_yes("MSCU9028871")
+            fresh = file_yes("MSCU9028893")
+            Request = self.env['logistics.transport.request'].with_user(lg)
+            Quote = self.env['logistics.transport.quotation'].with_user(lg)
+
+            def request(offers, location="Entrepot SONICAM, Bonaberi"):
+                req = Request.create({
+                    'file_id': file.id, 'category_id': category.id,
+                    'object_description': "2 x 40' CARREAUX CERAMIQUE",
+                    'delivery_location': location})
+                quotes = []
+                for vendor, amount, selected, advance in offers:
+                    vals = {'request_id': req.id, 'vendor_id': vendor.id,
+                            'transport_amount': amount,
+                            'vendor_reference': "DEV-2026-%d" % (amount // 1000)}
+                    if advance:
+                        vals.update({'payment_scheme': 'advance',
+                                     'advance_percent': advance,
+                                     'payment_conditions': "Solde a la livraison, sur bon de livraison signe"})
+                    quote = Quote.create(vals)
+                    attach(quote, lg, name="offre_%s.pdf" % vendor.name.split()[0].lower())
+                    quotes.append(quote)
+                return req, quotes
+            draft, quotes = request([(carrier_a, 120000, True, 30.0),
+                                     (carrier_b, 135000, False, 0.0)])
+            tier, _q = request([(carrier_a, 200000, True, 0.0)])
+            cs_turn, _q = request([(carrier_a, 110000, True, 0.0),
+                                   (carrier_b, 118000, False, 0.0)])
+            cs_turn.with_user(lg).action_submit()
+            cs_turn.with_user(opsm)._retain_and_approve(cs_turn.quotation_ids[:1])
+            done, _q = request([(carrier_a, 125000, True, 30.0),
+                                (carrier_b, 140000, False, 0.0)])
+            done.with_user(lg).action_submit()
+            done.with_user(opsm)._retain_and_approve(done.quotation_ids[:1])
+            done.with_user(people['cam.csm']).action_approve_cs()
+            done.with_user(people['cam.gm']).action_approve_gm()
+            return {'transport_draft': draft, 'transport_quote': quotes[0],
+                    'transport_tier': tier, 'transport_cs_turn': cs_turn,
+                    'transport_approved': done, 'file_transport': file,
+                    'file_transport_fresh': fresh}
+
+        def head_keyed():
+            opsm = people['cam.opsm']
+            exp = self.env['logistics.expense'].with_user(opsm).create({
+                'file_id': cls.file_work.id, 'category_id': cls.category.id,
+                'description': "Location chariot elevateur", 'amount': 85000,
+                'vendor_id': cls.vendor.id, 'journal_id': cls.cash.id})
+            attach(exp, opsm)
+            exp.with_user(opsm).action_submit()
+            return {'exp_head': exp}
+
+        def undercharge():
+            file = cls._ready_to_bill("TGHU7730918", DEBOURS[:2])
+            file.with_context(clearance_recharge_sync=True).write({
+                'recharge_amount': file.oop_total - 50000,
+                'recharge_reason': "Geste commercial accorde au client.",
+                'recharge_state': 'ops_approved'})
+            return {'file_undercharge': file}
+
+        def advance_nodoc():
+            exp = cls._disbursement(cls.file_work, "Avance timbres", 20000,
+                                    employee_id=cls.holder.id)
+            cls._settle(exp)
+            return {'exp_adv_nodoc': exp}
+
+        def waiver_refused():
+            ops, opsm = people['cam.ops'], people['cam.opsm']
+            file = cls._new_file("MEDU1188350")
+            cls._receive(file)
+            cls._open(file)
+            exp = self.env['logistics.expense'].with_user(ops).create({
+                'file_id': file.id, 'category_id': cls.category.id,
+                'description': "Avance frais de magasinage", 'amount': 60000,
+                'employee_id': ops.employee_id.id, 'journal_id': cls.cash.id})
+            exp.with_user(ops).action_submit()
+            exp.with_user(opsm).action_approve()
+            exp = self.env['logistics.expense'].browse(exp.id)
+            exp.action_submit_settlement()
+            exp.action_approve_settlement()
+            cls._pay(exp)
+            file.with_user(ops).write({'advance_waiver_reason':
+                                       "Recus attendus la semaine prochaine."})
+            file.with_user(ops).action_request_advance_waiver()
+            return {'file_waiver_refused': file}
+
         def numbering():
             """The last Teese reference, so numbering continues from it.
             Built LAST: every file opened after it takes the next number."""
@@ -537,7 +1041,20 @@ class TestManualScreenshots(HttpCase):
                             ("closed", closed), ("partial", partial),
                             ("void", void), ("credit", credit),
                             ("receipt", receipt), ("review", review),
-                            ("voucher", voucher), ("numbering", numbering)):
+                            ("voucher", voucher),
+                            ("legacy_settings", legacy_settings),
+                            ("legacy", legacy), ("handling", handling),
+                            ("customer_gap", customer_gap), ("bank", bank),
+                            ("till", till), ("cash_receipt", cash_receipt),
+                            ("roles", roles), ("urgent", urgent),
+                            ("cancelled", cancelled), ("refund", refund),
+                            ("signoff", signoff), ("net_zero", net_zero),
+                            ("nondecl", nondecl), ("transport", transport),
+                            ("head_keyed", head_keyed),
+                            ("undercharge", undercharge),
+                            ("advance_nodoc", advance_nodoc),
+                            ("waiver_refused", waiver_refused),
+                            ("numbering", numbering)):
             scene(name, build)
         return scenes, skipped
 
@@ -559,8 +1076,16 @@ class TestManualScreenshots(HttpCase):
             self.cr.flush()
             self.cr.clear()
 
+            current = ['admin']
+
+            def as_user(login):
+                if current[0] != login:
+                    self.authenticate(login, 'admin' if login == 'admin' else PASSWORD,
+                                      browser=browser)
+                    current[0] = login
+
             def shot(name, url, wait=".o_content", clicks=(), scroll=None,
-                     then=None):
+                     then=None, user='admin'):
                 """One screen. A failure is recorded, never raised: one
                 run should report every broken selector at once.
 
@@ -569,6 +1094,7 @@ class TestManualScreenshots(HttpCase):
                 reports it.
                 """
                 try:
+                    as_user(user)
                     browser.navigate_to("%s%s" % (self.base_url(), url),
                                         wait_stop=True)
                     self._wait_for(browser, wait)
@@ -576,7 +1102,8 @@ class TestManualScreenshots(HttpCase):
                     # scroll target inside a dialog does not exist until
                     # the click that opens the dialog has happened
                     for selector in clicks:
-                        self._wait_for(browser, selector, timeout=15)
+                        if not selector.startswith('tab:'):
+                            self._wait_for(browser, selector, timeout=15)
                         self._click(browser, selector)
                     if then:
                         self._wait_for(browser, then, timeout=15)
@@ -782,15 +1309,214 @@ class TestManualScreenshots(HttpCase):
             scene_shot('exp_voucher', "53_voucher_document",
                        "/report/html/elite_clearance.report_cash_voucher/%d",
                        wait=".o_clearance_voucher")
+            # no signed paper copy since 28/10/2026: the generated voucher
+            # and the sign-off are the box the manual shows
             scene_shot('exp_signed', "54_signed_voucher", expense_form,
                        wait=".o_form_view",
-                       scroll=".o_field_widget[name='signed_voucher_ids']")
+                       scroll=".o_field_widget[name='cash_voucher_ids']")
             scene_shot('move_paid', "55_ledger_labels", "/odoo/account.move/%d",
                        wait=".o_form_view",
                        scroll=".o_field_widget[name='line_ids']")
             shot("56_customer_vat", "/odoo/res.partner/%d" % self.client.id,
                  wait=".o_form_view",
                  scroll=".o_field_widget[name='clearance_vat_exempt']")
+
+            # 16  UAT v12 (24/10/2026): reopening reasons, the migration
+            #     settings, Handling, the customer gap
+            shot("57_reopen_reasons", "/odoo/action-%d"
+                 % action('action_logistics_reopen_reason'))
+            shot("58_reopenings", "/odoo/action-%d"
+                 % action('action_logistics_file_reopening'))
+            if scenes.get('legacy_settings'):
+                shot("59_legacy_settings", "/odoo/action-%d"
+                     % action('action_clearance_settings_wizard'),
+                     wait=".o_form_view",
+                     scroll=".o_field_widget[name='clearance_legacy_oop_account_id']")
+                shot("60_payment_channels", "/odoo/action-%d"
+                     % action('action_clearance_payment_channel'))
+            shot("61_expense_numbering", "/odoo/action-%d" % expenses)
+            scene_shot('invoice_handling', "62_invoice_handling",
+                       "/odoo/account.move/%d", wait=".o_form_view",
+                       scroll=".o_field_widget[name='invoice_line_ids']")
+            scene_shot('invoice_handling', "63_handling_entry",
+                       "/odoo/account.move/%d", wait=".o_form_view",
+                       clicks=["a[name='aml_tab']"],
+                       scroll=".o_field_widget[name='line_ids']")
+            if scenes.get('invoice_handling'):
+                shot("64_handling_report", "/odoo/action-%d"
+                     % action('action_clearance_handling_due'))
+            scene_shot('file_handling', "65_file_handling", form,
+                       wait=".o_form_view",
+                       scroll=".o_field_widget[name='handling_billed']")
+            scene_shot('file_gap', "66_customer_banner", form,
+                       wait=".o_form_view")
+            # the refusal is raised at the Billing button itself: the
+            # dialog that opens is the warning, not the billing screen
+            scene_shot('file_gap_ready', "67_billing_refused", form,
+                       wait=".o_form_view",
+                       clicks=["button[name='action_open_billing']"],
+                       then=".modal")
+
+            # 17  section O: the legacy files, their result, the Sage
+            #     actions, the migrated advances, the re-opened file
+            if scenes.get('legacy_paid'):
+                shot("68_legacy_files", "/odoo/action-%d"
+                     % action('action_logistics_file_legacy'))
+                shot("74_awaiting_payment", "/odoo/action-%d"
+                     % action('action_logistics_expense_awaiting_payment'))
+            scene_shot('legacy_paid', "69_legacy_file", form,
+                       wait=".o_form_view",
+                       scroll=".o_field_widget[name='billing_status']")
+            scene_shot('legacy_invoice', "70_legacy_invoice",
+                       "/odoo/account.move/%d", wait=".o_form_view",
+                       scroll=".o_field_widget[name='invoice_line_ids']")
+            scene_shot('legacy_paid', "71_debours_result", form,
+                       wait=".o_form_view",
+                       scroll=".o_field_widget[name='debours_result']")
+            scene_shot('legacy_result', "72_result_entry",
+                       "/odoo/account.move/%d", wait=".o_form_view",
+                       scroll=".o_field_widget[name='line_ids']")
+            scene_shot('legacy_several', "73_result_several", form,
+                       wait=".o_form_view",
+                       scroll=".o_field_widget[name='debours_result']")
+            scene_shot('legacy_sage', "75_sage_wizard", expense_form,
+                       wait=".o_form_view",
+                       clicks=["button[name='action_open_sage_payment_wizard']"],
+                       then=modal)
+            scene_shot('legacy_advance', "76_migrated_advance", expense_form,
+                       wait=".o_form_view")
+            scene_shot('legacy_recent', "77_migrated_advance_open", expense_form,
+                       wait=".o_form_view")
+            scene_shot('legacy_reopened', "78_legacy_reopened", form,
+                       wait=".o_form_view",
+                       scroll=".o_field_widget[name='billing_status']")
+
+            # 18  section P: the bank statement, the till, a cash receipt
+            shot("79_dashboard", "/odoo/action-%d"
+                 % action('open_account_journal_dashboard_kanban', 'account'),
+                 wait=".o_kanban_view")
+            scene_shot('bank_transactions', "80_bank_transactions",
+                       "/odoo/action-%d")
+            scene_shot('bank_paid', "81_bank_payment", expense_form,
+                       wait=".o_form_view")
+            scene_shot('till_transactions', "82_till_transactions",
+                       "/odoo/action-%d")
+            scene_shot('till_register', "83_cash_register",
+                       "/odoo/account.bank.statement/%d", wait=".o_form_view")
+            scene_shot('invoice_posted', "84_register_payment",
+                       "/odoo/account.move/%d", wait=".o_form_view",
+                       clicks=["button[name='action_register_payment']"],
+                       then=modal)
+            scene_shot('cash_payment', "85_cash_receipt",
+                       "/odoo/account.payment/%d", wait=".o_form_view")
+            scene_shot('cash_payment', "86_payment_receipt_document",
+                       "/report/html/account.report_payment_receipt/%d",
+                       wait="div.page")
+
+            # 19  UAT v14 (28/10/2026): UAT-52 to UAT-88
+            settings = "/odoo/action-%d" % action('action_clearance_settings_wizard')
+            transport_form = "/odoo/action-%d/%%d" % action('action_logistics_transport_request')
+            tasks = "/odoo/action-%d" % action('action_clearance_tasks')
+            shot("87_cargo_currencies", "/odoo/action-%d"
+                 % action('action_clearance_cargo_currency_wizard'), wait=".o_form_view")
+            shot("88_cargo_value", form % self.file_work.id, wait=".o_form_view",
+                 scroll=".o_field_widget[name='cargo_value_currency_id']")
+            shot("89_reference_series", "/odoo/action-%d"
+                 % action('action_clearance_reference_series_open'))
+            shot("90_receivables", settings, wait=".o_form_view",
+                 scroll=".o_field_widget[name='clearance_receivable_debours_account_id']")
+            shot("91_required_red", "/odoo/action-%d/new" % files, wait=".o_form_view")
+            scene_shot('exp_urgent', "92_urgent_convert", expense_form,
+                       wait=".o_form_view", user='cam.ops')
+            scene_shot('accrual_move', "93_vendor_ledger", "/odoo/account.move/%d",
+                       wait=".o_form_view")
+            scene_shot('exp_cancelled', "94_cancelled", expense_form,
+                       wait=".o_form_view", user='cam.ops')
+            scene_shot('exp_refund', "95_refund", expense_form, wait=".o_form_view")
+            scene_shot('exp_signoff', "96_cash_signoff", expense_form, wait=".o_form_view",
+                       scroll=".o_field_widget[name='cash_signoff_user_id']")
+            shot("97_had_advance", form % self.file_bill.id, wait=".o_form_view",
+                 clicks=["button[name='action_open_billing']"], then=modal,
+                 scroll=".modal .o_field_widget[name='advance_had_amount']")
+            shot("98_shipment_block", form % self.file_bill.id, wait=".o_form_view",
+                 clicks=["button[name='action_open_billing']"], then=modal,
+                 scroll=".modal .o_field_widget[name='shipment_bl_awb_ref']")
+            scene_shot('file_net_zero', "99_net_zero", form, wait=".o_form_view",
+                       clicks=["button[name='action_open_billing']"], then=modal)
+            shot("101_issued_invoice", "/odoo/account.move/%d" % self.invoice.id,
+                 wait=".o_form_view")
+            shot("102_billing_template", "/odoo/action-%d/new"
+                 % action('action_logistics_billing_template'), wait=".o_form_view")
+            shot("103_invoice_print", "/report/html/elite_clearance.report_clearance_invoice/%d"
+                 % self.invoice.id, wait="div.page")
+            scene_shot('partner_nd', "105_non_declarable", "/odoo/res.partner/%d",
+                       wait=".o_form_view",
+                       scroll=".o_field_widget[name='clearance_non_declarable']")
+            scene_shot('invoice_nd', "106_undeclared_number", "/odoo/account.move/%d",
+                       wait=".o_form_view")
+            shot("109_transport_settings", settings, wait=".o_form_view",
+                 clicks=["tab:Transport"],
+                 scroll=".o_field_widget[name='clearance_transport_tier1_max']")
+            shot("110_transport_conditions", "/odoo/action-%d"
+                 % action('action_logistics_transport_condition'))
+            scene_shot('file_transport_fresh', "111_transport_answer", form,
+                       wait=".o_form_view",
+                       scroll=".o_field_widget[name='transport_by_company']")
+            shot("112_transport_task", tasks, user='cam.lg')
+            shot("113_opening_greyed", form % self.file_work.id, wait=".o_form_view",
+                 scroll=".o_field_widget[name='cargo_value']", user='cam.ops')
+            shot("114_dialog_requester", form % self.file_work.id, wait=".o_form_view",
+                 clicks=["button[name='action_add_expense']"], then=modal,
+                 user='cam.ops')
+            scene_shot('exp_head', "115_head_to_gm", expense_form,
+                       wait=".o_form_view", user='cam.gm')
+            shot("116_take_back", expense_form % self.exp_submitted.id,
+                 wait=".o_form_view")
+            scene_shot('exp_adv_nodoc', "118_justify_refused", expense_form,
+                       wait=".o_form_view",
+                       clicks=["button[name='action_submit_justification']"],
+                       then=".modal")
+            scene_shot('transport_draft', "119_transport_request", transport_form,
+                       wait=".o_form_view", user='cam.lg')
+            scene_shot('transport_quote', "120_quotation_print",
+                       "/report/html/elite_clearance.report_transport_quotation/%d",
+                       wait="div.page")
+            scene_shot('transport_tier', "121_tier_refused", transport_form,
+                       wait=".o_form_view", user='cam.lg',
+                       clicks=["button[name='action_submit']"], then=".modal")
+            scene_shot('transport_cs_turn', "122_cs_signature", transport_form,
+                       wait=".o_form_view", user='cam.csm')
+            scene_shot('transport_approved', "123_purchase_order",
+                       "/report/html/elite_clearance.report_transport_order/%d",
+                       wait="div.page")
+            scene_shot('file_transport', "124_transport_close_refused", form,
+                       wait=".o_form_view", user='cam.opsm',
+                       clicks=["button[name='action_close_operations']"],
+                       then=".modal")
+            scene_shot('file_undercharge', "125_refuse_undercharge", form,
+                       wait=".o_form_view", user='cam.gm')
+            scene_shot('invoice_posted', "126_invoice_buttons", "/odoo/account.move/%d",
+                       wait=".o_form_view")
+            shot("127_menus_cs", "/odoo/action-%d" % files, user='cam.cs',
+                 clicks=["[data-menu-xmlid='elite_clearance.menu_clearance_config']"],
+                 then=".dropdown-menu")
+            scene_shot('file_waiver_refused', "129_waiver_refused", form,
+                       wait=".o_form_view", user='cam.opsm',
+                       clicks=["button[name='action_approve_advance_waiver']"],
+                       then=".modal")
+            # LAST: the Transit agent named alone to close for operations -
+            # set only now, or the Head of Service Operations would have
+            # lost the button in the shots above
+            if 'cam.tr' in getattr(self, 'people', {}):
+                self.env.company.clearance_ops_close_approver_ids = [
+                    (6, 0, self.people['cam.tr'].ids)]
+                self.env.flush_all()
+            shot("107_named_approvers", settings, wait=".o_form_view",
+                 clicks=["tab:Approvals"],
+                 scroll=".o_field_widget[name='clearance_ops_close_approver_ids']")
+            shot("108_named_close", form % self.file_work.id, wait=".o_form_view",
+                 user='cam.tr')
+            as_user('admin')
 
             time.sleep(2.0)
 

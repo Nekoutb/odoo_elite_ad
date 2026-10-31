@@ -89,7 +89,7 @@ class TestOwnerSpec1410(TransactionCase):
         if user:
             File = File.with_user(user)
         vals = {
-            'customs_regime': 'im4', 'bl_awb_ref': "MEDUD000577",
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "MEDUD000577", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
             'goods_description': "Grumes", 'cargo_value': 1000000.0,
             'package_count': 12, 'weight_kg': 800.0,
             'not_containerised': True,
@@ -109,6 +109,9 @@ class TestOwnerSpec1410(TransactionCase):
             'category_id': (category or self.category).id,
             'description': description, 'amount': amount,
             'vendor_id': self.vendor.id, 'journal_id': self.till.id})
+        self.env['ir.attachment'].with_user(self.ops_agent).create({
+            'name': "devis.pdf", 'res_model': 'logistics.expense',
+            'res_id': exp.id, 'raw': b"quote"})
         exp.action_submit()
         exp.with_user(self.ops_head).action_approve()
         exp.with_user(self.finance).action_submit_settlement()
@@ -135,9 +138,9 @@ class TestOwnerSpec1410(TransactionCase):
         self.assertEqual(line.name, "Frais de passage — Passage portuaire TC 40'",
                          "the description the ledger keeps")
         self.assertFalse(line.alternative_name_id, "nothing chosen yet")
-        self.assertEqual(line.print_name,
-                         "Frais de passage — Passage portuaire TC 40'",
-                         "nothing chosen: the category name prints")
+        self.assertEqual(line.print_name, "Frais de passage",
+                         "nothing chosen: the category name prints, and "
+                         "nothing else (owner 26/10/2026)")
         # the list offers this category's names and no other's
         other = self.env['logistics.expense.category.name'].create({
             'category_id': self.plain_category.id, 'name': "Stockage"})
@@ -146,8 +149,7 @@ class TestOwnerSpec1410(TransactionCase):
         self.assertEqual(offered, self.alt_port + self.alt_handling)
         self.assertNotIn(other, offered)
         line.alternative_name_id = self.alt_port
-        self.assertEqual(line.print_name,
-                         "Redevance portuaire — Passage portuaire TC 40'")
+        self.assertEqual(line.print_name, "Redevance portuaire")
         wizard.action_create_invoice()
         invoice = file.invoice_id.sudo()
         billed = invoice.invoice_line_ids.filtered(
@@ -155,11 +157,10 @@ class TestOwnerSpec1410(TransactionCase):
         self.assertEqual(billed.name,
                          "Frais de passage — Passage portuaire TC 40'",
                          "the journal item label is the category")
-        self.assertEqual(billed.clearance_print_name,
-                         "Redevance portuaire — Passage portuaire TC 40'")
+        self.assertEqual(billed.clearance_print_name, "Redevance portuaire")
         self.assertEqual(invoice._clearance_designation(billed),
-                         "Redevance portuaire — Passage portuaire TC 40'",
-                         "and the document prints the billing name")
+                         "Redevance portuaire",
+                         "and the document prints the billing name alone")
         self.assertEqual(exp.billing_name_id, self.alt_port,
                          "kept on the expense for the review")
         # the analytic line Odoo writes at posting carries the ledger
@@ -193,9 +194,9 @@ class TestOwnerSpec1410(TransactionCase):
         invoice = file.invoice_id.sudo()
         billed = invoice.invoice_line_ids.filtered(
             lambda l: l.clearance_category == 'debours')
-        self.assertEqual(
-            invoice._clearance_designation(billed),
-            "Frais de manutention portuaire — Passage portuaire TC 40'")
+        self.assertEqual(invoice._clearance_designation(billed),
+                         "Frais de manutention portuaire",
+                         "the display name alone (owner 26/10/2026)")
         self.assertEqual(billed.name,
                          "Frais de passage — Passage portuaire TC 40'")
         # a credit note reverses the same wording
@@ -204,12 +205,11 @@ class TestOwnerSpec1410(TransactionCase):
             billed, "Erreur de facturation")
         reversed_line = credit.invoice_line_ids.filtered(
             lambda l: l.clearance_category == 'debours')
-        self.assertEqual(
-            reversed_line.clearance_print_name,
-            "Frais de manutention portuaire — Passage portuaire TC 40'")
+        self.assertEqual(reversed_line.clearance_print_name,
+                         "Frais de manutention portuaire")
         self.assertEqual(
             credit._clearance_designation(reversed_line),
-            "Avoir — Frais de manutention portuaire — Passage portuaire TC 40'")
+            "Avoir — Frais de manutention portuaire")
 
     def test_03_billing_maintains_the_alternative_names(self):
         Category = self.env['logistics.expense.category']

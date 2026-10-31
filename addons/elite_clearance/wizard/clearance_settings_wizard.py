@@ -37,10 +37,18 @@ class ClearanceSettingsWizard(models.TransientModel):
         related='company_id.clearance_misc_journal_id', readonly=False)
     clearance_sale_journal_id = fields.Many2one(
         related='company_id.clearance_sale_journal_id', readonly=False)
+    clearance_receivable_debours_account_id = fields.Many2one(
+        related='company_id.clearance_receivable_debours_account_id', readonly=False)
+    clearance_receivable_had_account_id = fields.Many2one(
+        related='company_id.clearance_receivable_had_account_id', readonly=False)
+    clearance_receivable_services_account_id = fields.Many2one(
+        related='company_id.clearance_receivable_services_account_id', readonly=False)
     clearance_service_tax_ids = fields.Many2many(
         related='company_id.clearance_service_tax_ids', readonly=False)
     clearance_manifesting_vendor_ids = fields.Many2many(
         related='company_id.clearance_manifesting_vendor_ids', readonly=False)
+    clearance_non_declarable_journal_ids = fields.Many2many(
+        related='company_id.clearance_non_declarable_journal_ids', readonly=False)
     clearance_invoice_title = fields.Char(
         related='company_id.clearance_invoice_title', readonly=False)
     clearance_letterhead_tagline = fields.Char(
@@ -55,6 +63,8 @@ class ClearanceSettingsWizard(models.TransientModel):
         related='company_id.clearance_invoice_complaint_days', readonly=False)
     clearance_tonnes_per_container = fields.Float(
         related='company_id.clearance_tonnes_per_container', readonly=False)
+    clearance_cargo_currency_ids = fields.Many2many(
+        related='company_id.clearance_cargo_currency_ids', readonly=False)
     clearance_invoice_bank_ids = fields.Many2many(
         related='company_id.clearance_invoice_bank_ids', readonly=False)
     clearance_waiver_approver_ids = fields.Many2many(
@@ -79,6 +89,8 @@ class ClearanceSettingsWizard(models.TransientModel):
         related='company_id.clearance_legacy_oop_account_id', readonly=False)
     clearance_oop_gain_account_id = fields.Many2one(
         related='company_id.clearance_oop_gain_account_id', readonly=False)
+    clearance_migration_suspense_account_id = fields.Many2one(
+        related='company_id.clearance_migration_suspense_account_id', readonly=False)
     clearance_oop_loss_account_id = fields.Many2one(
         related='company_id.clearance_oop_loss_account_id', readonly=False)
     clearance_vat_account_id = fields.Many2one(
@@ -126,6 +138,27 @@ class ClearanceSettingsWizard(models.TransientModel):
         related='company_id.clearance_reopen_imported_approver_ids', readonly=False)
     clearance_advance_waiver_approver_ids = fields.Many2many(
         related='company_id.clearance_advance_waiver_approver_ids', readonly=False)
+    # transport quotations (owner 27/10/2026)
+    clearance_transport_tier1_max = fields.Float(
+        related='company_id.clearance_transport_tier1_max', readonly=False)
+    clearance_transport_tier2_max = fields.Float(
+        related='company_id.clearance_transport_tier2_max', readonly=False)
+    clearance_transport_tier1_quotes = fields.Integer(
+        related='company_id.clearance_transport_tier1_quotes', readonly=False)
+    clearance_transport_tier2_quotes = fields.Integer(
+        related='company_id.clearance_transport_tier2_quotes', readonly=False)
+    clearance_transport_tier3_quotes = fields.Integer(
+        related='company_id.clearance_transport_tier3_quotes', readonly=False)
+    clearance_transport_vendor_ids = fields.Many2many(
+        related='company_id.clearance_transport_vendor_ids', readonly=False)
+    clearance_transport_extra_clause = fields.Text(
+        related='company_id.clearance_transport_extra_clause', readonly=False)
+    clearance_transport_ops_approver_ids = fields.Many2many(
+        related='company_id.clearance_transport_ops_approver_ids', readonly=False)
+    clearance_transport_cs_approver_ids = fields.Many2many(
+        related='company_id.clearance_transport_cs_approver_ids', readonly=False)
+    clearance_transport_gm_approver_ids = fields.Many2many(
+        related='company_id.clearance_transport_gm_approver_ids', readonly=False)
     account_storno = fields.Boolean(
         related='company_id.account_storno', readonly=False)
 
@@ -136,8 +169,12 @@ class ClearanceSettingsWizard(models.TransientModel):
         'clearance_fee_account_id',
         'clearance_misc_journal_id',
         'clearance_sale_journal_id',
+        'clearance_receivable_debours_account_id',
+        'clearance_receivable_had_account_id',
+        'clearance_receivable_services_account_id',
         'clearance_service_tax_ids',
         'clearance_manifesting_vendor_ids',
+        'clearance_non_declarable_journal_ids',
         'clearance_invoice_title',
         'clearance_letterhead_tagline',
         'clearance_cash_voucher_title',
@@ -178,11 +215,25 @@ class ClearanceSettingsWizard(models.TransientModel):
         'clearance_sage_confirm_approver_ids',
         'clearance_legacy_oop_account_id',
         'clearance_oop_gain_account_id',
+        'clearance_migration_suspense_account_id',
         'clearance_oop_loss_account_id',
         'clearance_vat_account_id',
         # Handling and the disbursement series (owner, 20/10/2026)
         'clearance_handling_account_id',
         'clearance_legacy_last_expense_ref',
+        # cargo currencies (owner, 24/10/2026)
+        'clearance_cargo_currency_ids',
+        # transport quotations (owner, 27/10/2026)
+        'clearance_transport_tier1_max',
+        'clearance_transport_tier2_max',
+        'clearance_transport_tier1_quotes',
+        'clearance_transport_tier2_quotes',
+        'clearance_transport_tier3_quotes',
+        'clearance_transport_vendor_ids',
+        'clearance_transport_extra_clause',
+        'clearance_transport_ops_approver_ids',
+        'clearance_transport_cs_approver_ids',
+        'clearance_transport_gm_approver_ids',
     )
 
     def _check_manager(self):
@@ -227,8 +278,17 @@ class ClearanceSettingsWizard(models.TransientModel):
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
     def action_open_file_numbering(self):
+        # every series - files, invoices, debit and credit notes - in
+        # one screen (owner brief 26/10/2026)
+        self.env['clearance.reference.series'].action_generate_missing()
         return self.env['ir.actions.act_window']._for_xml_id(
-            'elite_clearance.action_logistics_service_type_numbering')
+            'elite_clearance.action_clearance_reference_series')
+
+    def action_open_transport_conditions(self):
+        self._check_manager()
+        action = self.env.ref(
+            'elite_clearance.action_logistics_transport_condition').read()[0]
+        return action
 
     def action_open_turnaround_targets(self):
         return self.env['ir.actions.act_window']._for_xml_id(

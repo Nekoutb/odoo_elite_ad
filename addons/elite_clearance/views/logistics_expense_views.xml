@@ -6,32 +6,42 @@
         <field name="model">logistics.expense</field>
         <field name="arch" type="xml">
             <form string="Out-of-Pocket Expense">
+                <field name="clearance_approvals" invisible="1"/>
                 <field name="justification_required" invisible="1"/>
                 <field name="journal_type" invisible="1"/>
+                <field name="cancel_path" invisible="1"/>
+                <field name="can_sign_off_cash" invisible="1"/>
                 <header>
                     <button name="action_submit" type="object" string="Submit"
                             class="oe_highlight" invisible="state != 'draft'"/>
+                    <!-- the General Manager approves what a head keyed for
+                         their own service (owner 28/10/2026) -->
                     <button name="action_approve" type="object" string="Approve"
-                            class="oe_highlight" invisible="state != 'submitted'"
-                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager"/>
+                            class="oe_highlight" invisible="(state != 'submitted') or not (',expense,' in clearance_approvals)"
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager,elite_clearance.group_clearance_manager,elite_clearance.group_clearance_named_approver"/>
                     <button name="action_open_rejection" type="object" context="{'rejection_method': 'action_refuse'}" string="Refuse"
-                            invisible="state != 'submitted'"
-                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager"/>
+                            invisible="(state != 'submitted') or not (',expense,' in clearance_approvals)"
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager,elite_clearance.group_clearance_manager,elite_clearance.group_clearance_named_approver"/>
                     <button name="action_submit_settlement" type="object" string="Send to Head of Service Finance"
                             class="oe_highlight" invisible="state != 'approved'"
                             groups="elite_clearance.group_clearance_finance"/>
                     <button name="action_approve_settlement" type="object" string="Approve Settlement"
-                            class="oe_highlight" invisible="state != 'settlement_submitted'"
-                            groups="elite_clearance.group_clearance_finance_manager"/>
+                            class="oe_highlight" invisible="(state != 'settlement_submitted') or not (',settlement,' in clearance_approvals)"
+                            groups="elite_clearance.group_clearance_finance_manager,elite_clearance.group_clearance_named_approver"/>
                     <button name="action_open_rejection" type="object" context="{'rejection_method': 'action_return_settlement'}" string="Return to Finance"
-                            invisible="state != 'settlement_submitted'"
-                            groups="elite_clearance.group_clearance_finance_manager"/>
+                            invisible="(state != 'settlement_submitted') or not (',settlement,' in clearance_approvals)"
+                            groups="elite_clearance.group_clearance_finance_manager,elite_clearance.group_clearance_named_approver"/>
                     <!-- Opens the dialog that demands the payment evidence
                          (owner, 01/10/2026); action_settle itself refuses
                          without it. -->
                     <button name="action_open_settle_wizard" type="object" string="Disburse / Pay"
-                            class="oe_highlight" invisible="state != 'settlement_approved'"
-                            groups="elite_clearance.group_clearance_cashier,elite_clearance.group_clearance_treasury"/>
+                            class="oe_highlight" invisible="(state != 'settlement_approved') or not (',disburse,' in clearance_approvals)"
+                            groups="elite_clearance.group_clearance_cashier,elite_clearance.group_clearance_treasury,elite_clearance.group_clearance_named_approver"/>
+                    <!-- The person who collected the cash signs for it in the
+                         system (owner 26/10/2026): no paper signature to scan. -->
+                    <button name="action_sign_off_cash" type="object" string="Sign Off Cash Received"
+                            class="oe_highlight" invisible="not can_sign_off_cash"
+                            confirm="By signing off you acknowledge having received this cash from the Cashier. The voucher is updated with your name and the date."/>
                     <!-- The petty-cash voucher, printed again (owner 10/10/2026). -->
                     <button name="action_print_cash_voucher" type="object" string="Print Cash Voucher"
                             invisible="journal_type != 'cash' or state not in ('settlement_approved', 'settled', 'justification_submitted', 'justification_ops_approved', 'justified')"
@@ -46,30 +56,74 @@
                     <button name="action_submit_justification" type="object" string="Submit Justification"
                             class="oe_highlight"
                             invisible="state != 'settled' or payment_mode != 'advance' or not justification_required"/>
-                    <button name="action_justify" type="object" string="Approve Justification (Operations)"
-                            class="oe_highlight" invisible="state != 'justification_submitted'"
-                            groups="elite_clearance.group_clearance_ops_manager"/>
+                    <!-- The head of the service that keyed the advance (owner
+                         27/10/2026) - the model refuses another service's head. -->
+                    <button name="action_justify" type="object" string="Approve Justification (Head of Service)"
+                            class="oe_highlight" invisible="(state != 'justification_submitted') or not (',justification,' in clearance_approvals)"
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager,elite_clearance.group_clearance_manager,elite_clearance.group_clearance_named_approver"/>
                     <button name="action_justify_finance" type="object" string="Sign Justification (Head of Service Finance)"
-                            class="oe_highlight" invisible="state != 'justification_ops_approved'"
-                            groups="elite_clearance.group_clearance_finance_manager"/>
+                            class="oe_highlight" invisible="(state != 'justification_ops_approved') or not (',justification_finance,' in clearance_approvals)"
+                            groups="elite_clearance.group_clearance_finance_manager,elite_clearance.group_clearance_named_approver"/>
                     <button name="action_open_rejection" type="object" context="{'rejection_method': 'action_refuse_justification'}" string="Refuse Justification"
-                            invisible="state not in ('justification_submitted', 'justification_ops_approved')"
-                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_finance_manager"/>
-                    <button name="action_reset_to_draft" type="object" string="Reset to Draft"
-                            invisible="state not in ('submitted', 'cancel')"/>
+                            invisible="(state not in ('justification_submitted', 'justification_ops_approved')) or not ((state == 'justification_submitted' and ',justification,' in clearance_approvals) or (state == 'justification_ops_approved' and ',justification_finance,' in clearance_approvals))"
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_transit_manager,elite_clearance.group_clearance_logistics_manager,elite_clearance.group_clearance_manager,elite_clearance.group_clearance_finance_manager,elite_clearance.group_clearance_named_approver"/>
+                    <!-- Cancelling (owner 25/10/2026): the requester withdraws an
+                         unpaid one; the Cashier cancels a till payment with the
+                         cash back; a bank payment is requested, then Finance
+                         reverses or re-books it. cancel_path says which. -->
+                    <button name="action_cancel_expense" type="object" string="Cancel"
+                            invisible="cancel_path != 'requester'"
+                            confirm="Withdraw this disbursement? Whatever was recognised for it is reversed."/>
+                    <button name="action_open_cancel_wizard" type="object" string="Cancel - Cash Returned"
+                            invisible="cancel_path != 'cashier'"/>
+                    <button name="action_open_cancel_wizard" type="object" string="Request Cancellation"
+                            invisible="cancel_path != 'request'"/>
+                    <button name="action_open_cancel_wizard" type="object" string="Execute Cancellation"
+                            class="oe_highlight" invisible="cancel_path != 'finance'"/>
+                    <button name="action_open_rejection" type="object" context="{'rejection_method': 'action_decline_cancellation'}" string="Decline Cancellation"
+                            invisible="cancel_path != 'finance'"/>
+                    <!-- the requester takes back a submitted request; a
+                         cancelled one stays cancelled (owner 28/10/2026) -->
+                    <button name="action_reset_to_draft" type="object" string="Take Back to Draft"
+                            invisible="state != 'submitted'"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,submitted,approved,settlement_submitted,settlement_approved,settled,justification_submitted,justification_ops_approved,justified"/>
                 </header>
                 <sheet>
+                    <div class="alert alert-warning" role="alert" invisible="state != 'cancel_requested'">
+                        <b>Cancellation requested</b> - with Finance: the entry is reversed, or the payment
+                        is booked on the file it belongs to.
+                    </div>
+                    <div class="alert alert-secondary" role="alert" invisible="state != 'cancel' or not reassigned_to_id">
+                        Payment reassigned to file <field name="reassign_file_id" readonly="1" class="oe_inline"/>
+                        as <field name="reassigned_to_id" readonly="1" class="oe_inline"/>.
+                    </div>
+                    <div class="alert alert-secondary" role="alert" invisible="not reassigned_from_id">
+                        Payment reassigned from <field name="reassigned_from_id" readonly="1" class="oe_inline"/>.
+                    </div>
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
                     <group>
                         <group>
                             <field name="file_id" readonly="state != 'draft'"/>
-                            <field name="category_id" readonly="state not in ('draft', 'submitted')"/>
+                            <!-- who asked, and for which service: the service
+                                 decides which head approves (owner 27/10/2026) -->
+                            <field name="create_uid" string="Requested By" readonly="1"/>
+                            <field name="originating_team"/>
+                            <field name="transport_request_id" invisible="not transport_request_id"/>
+                            <!-- a Débours urgent stays open to its requester, who
+                                 converts it once the document is in (owner
+                                 28/10/2026) -->
+                            <field name="can_convert_urgent" invisible="1"/>
+                            <!-- force_save: choosing the proper category makes the
+                                 field readonly in the same breath, and a readonly
+                                 value is never sent on save -->
+                            <field name="category_id" force_save="1"
+                                   readonly="state not in ('draft', 'submitted') and not can_convert_urgent"/>
                             <field name="description" readonly="state not in ('draft', 'submitted')"/>
-                            <field name="amount" readonly="state not in ('draft', 'submitted')"/>
+                            <!-- No currency symbol inside the box: it sat in front of the figure and hid what was being typed (owner 27/10/2026). -->
+                            <field name="amount" readonly="state not in ('draft', 'submitted')" options="{'no_symbol': True}"/>
                             <field name="currency_id" invisible="1"/>
                             <field name="company_id" invisible="1"/>
                             <field name="can_edit_payment" invisible="1"/>
@@ -102,7 +156,7 @@
                             <field name="needs_delivery_date" invisible="1"/>
                             <field name="delivery_date"
                                    invisible="not needs_delivery_date"
-                                   readonly="state == 'justified'"/>
+                                   readonly="state in ('justified', 'cancel')"/>
                             <field name="employee_id" force_save="1"
                                    required="payment_mode == 'advance'"
                                    readonly="not can_edit_payment or vendor_id"
@@ -126,7 +180,13 @@
                          request, and what proves the payment (owner,
                          01/10/2026). -->
                     <group string="Supporting Documents (at request)">
-                        <field name="request_document_ids" widget="many2many_binary" nolabel="1" colspan="2"/>
+                        <div class="alert alert-warning" role="alert" colspan="2"
+                             invisible="not can_convert_urgent">
+                            A <b>Débours urgent</b>: attach its document here, then choose its
+                            proper category above and save. It cannot be billed until it is converted.
+                        </div>
+                        <field name="request_document_ids" widget="many2many_binary" nolabel="1" colspan="2"
+                               readonly="state not in ('draft', 'submitted', 'settled') and not can_convert_urgent"/>
                     </group>
                     <group string="Payment Evidence">
                         <field name="payment_evidence_ids" widget="many2many_binary" nolabel="1" colspan="2"
@@ -137,13 +197,26 @@
                          the Cashier brings back. Two boxes, two kinds. -->
                     <group string="Cash Voucher (generated at Disburse / Pay)"
                            invisible="journal_type != 'cash'">
+                        <field name="cash_signoff_user_id" invisible="not cash_signoff_date"/>
+                        <field name="cash_signoff_date" invisible="not cash_signoff_date"/>
                         <field name="cash_voucher_ids" widget="many2many_binary" nolabel="1" colspan="2"
                                readonly="1"/>
                     </group>
-                    <group string="Cash Voucher (signed - uploaded by the Cashier)"
-                           invisible="journal_type != 'cash'">
-                        <field name="signed_voucher_ids" widget="many2many_binary" nolabel="1" colspan="2"
-                               readonly="state not in ('settled', 'justification_submitted', 'justification_ops_approved', 'justified')"/>
+                    <!-- No signed paper copy any more (owner 28/10/2026): whoever
+                         collected the cash signs for it with Sign Off Cash Received. -->
+                    <group string="Cancellation" invisible="state not in ('cancel_requested', 'cancel') or not (cancel_reason or cancel_note or cancel_requested_by_id)">
+                        <group>
+                            <field name="cancel_requested_by_id" invisible="not cancel_requested_by_id"/>
+                            <field name="date_cancel_requested" invisible="not date_cancel_requested"/>
+                            <field name="cancel_reason"/>
+                            <field name="cancel_note"/>
+                        </group>
+                        <group>
+                            <field name="cancelled_by_id" invisible="not cancelled_by_id"/>
+                            <field name="date_cancelled" invisible="not date_cancelled"/>
+                            <field name="cancel_move_id" invisible="not cancel_move_id"
+                                   groups="elite_clearance.group_clearance_finance"/>
+                        </group>
                     </group>
                     <group string="Timeline">
                         <group>
@@ -196,7 +269,7 @@
               <field name="category_id" readonly="state not in ('draft', 'submitted')"/>
               <field name="description" placeholder="e.g. container MSCU1234567, 2 days"
                      readonly="state not in ('draft', 'submitted')"/>
-              <field name="amount" readonly="state not in ('draft', 'submitted')"/>
+              <field name="amount" readonly="state not in ('draft', 'submitted')" options="{'no_symbol': True}"/>
               <field name="currency_id" invisible="1"/>
               <field name="date_requested"/>
               <field name="file_id" invisible="1"/>
@@ -245,7 +318,8 @@
         <field name="model">logistics.expense</field>
         <field name="arch" type="xml">
             <list string="Out-of-Pocket Expenses" sample="1"
-                  decoration-muted="state == 'cancel' or is_billed">
+                  decoration-muted="state == 'cancel' or is_billed"
+                  decoration-warning="amount &lt; 0">
                 <field name="name"/>
                 <field name="file_id"/>
                 <field name="category_id"/>
@@ -258,6 +332,8 @@
                 <field name="amount" sum="Total"/>
                 <field name="currency_id" column_invisible="1"/>
                 <field name="date_requested" optional="hide"/>
+                <field name="create_uid" string="Requested By" optional="hide"/>
+                <field name="originating_team" optional="hide"/>
                 <field name="date_settled" optional="show"/>
                 <field name="date_justified" optional="hide"/>
                 <field name="is_legacy" optional="hide"/>
@@ -267,6 +343,7 @@
                 <field name="state" widget="badge"
                        decoration-info="state in ('draft', 'submitted')"
                        decoration-warning="state in ('approved', 'settlement_submitted', 'settlement_approved', 'justification_submitted', 'justification_ops_approved')"
+                       decoration-danger="state == 'cancel_requested'"
                        decoration-success="state in ('settled', 'justified')"/>
             </list>
         </field>
@@ -291,6 +368,8 @@
                         domain="[('state', '=', 'settled'), ('payment_mode', '=', 'advance')]"/>
                 <filter name="justification_pending" string="Justification Awaiting Approval"
                         domain="[('state', 'in', ('justification_submitted', 'justification_ops_approved'))]"/>
+                <filter name="cancel_requested" string="Cancellation Requested"
+                        domain="[('state', '=', 'cancel_requested')]"/>
                 <group>
                     <filter name="group_file" string="File" context="{'group_by': 'file_id'}"/>
                     <filter name="group_category" string="Category" context="{'group_by': 'category_id'}"/>
@@ -344,6 +423,7 @@
                         <group>
                             <field name="justification"/>
                             <field name="is_handling"/>
+                            <field name="is_transport"/>
                             <field name="active"/>
                         </group>
                     </group>

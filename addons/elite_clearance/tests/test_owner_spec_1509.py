@@ -69,7 +69,7 @@ class TestOwnerSpec1509(TransactionCase):
                 'vat': "M000000000041A",
                 'company_registry': "RC/DLA/2026/B/0041",
                 'clearance_invoice_name': name.upper() + " SARL",
-                'clearance_disclosure': disclosure})
+                'clearance_non_declarable': disclosure == 'undisclosed'})
         cls.client = client("Spec Client")
         cls.hidden_client = client("Hidden Client", 'undisclosed')
         cls.vendor = env['res.partner'].create({
@@ -85,8 +85,8 @@ class TestOwnerSpec1509(TransactionCase):
 
     def _file(self, partner=None):
         file = self.env['logistics.file'].create({
-            'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW001509",
+            'customs_regime': 'im4', 'transport_by_company': 'no',
+            'bl_awb_ref': "MEDUW001509", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': (partner or self.client).id,
@@ -252,34 +252,37 @@ class TestOwnerSpec1509(TransactionCase):
         self.assertEqual(invoice._clearance_advances()[:2], (200000, 38500))
 
     # =================================================================
-    # 3. Undisclosed accounts take their own numbering
+    # 3. Non-declarable accounts: the same numbering as everybody, and a
+    #    second, sequential number on every posted entry (owner
+    #    27/10/2026, evening - revising the morning's own series, which
+    #    revised the undisclosed series of 15/09)
     # =================================================================
-    def test_06_an_undisclosed_client_is_numbered_from_its_own_series(self):
-        company = self.env.company
-        self.assertTrue(company.clearance_undisclosed_file_sequence_id,
-                        "seeded at install and named on the company")
+    def test_06_a_non_declarable_client_is_numbered_like_everybody_plus_one(self):
         plain = self._file()
-        self.assertTrue(plain.name.startswith("2026V-SPC")
-                        or "V-SPC" in plain.name, plain.name)
+        self.assertIn("V-SPC", plain.name, plain.name)
 
         hidden = self._file(self.hidden_client)
-        self.assertTrue(hidden.name.startswith("UD"), hidden.name)
-        self.assertNotIn("V-SPC", hidden.name,
-                         "the service type is not on it either")
+        self.assertIn("V-SPC", hidden.name, hidden.name)
+        self.assertNotIn("NV-SPC", hidden.name, "one series for everybody")
         self.assertEqual(hidden.partner_disclosure, 'undisclosed')
+        self.assertTrue(self.hidden_client.clearance_non_declarable)
 
         self._disburse(hidden)
         hidden.action_close_operations()
         self._wizard(hidden).action_create_invoice()
-        self.assertTrue(hidden.invoice_id.name.startswith("UD"),
-                        hidden.invoice_id.name)
+        invoice = hidden.invoice_id
+        self.assertNotIn("NV-SPC", invoice.name, invoice.name)
+        self.assertFalse(invoice.non_declarable_name, "issued, not yet posted")
+        invoice.action_post()
+        self.assertIn("NV-SPC001", invoice.non_declarable_name,
+                      "the second number comes with the posting")
 
-    def test_07_an_undisclosed_client_without_a_series_is_refused_clearly(self):
-        company = self.env.company
-        company.clearance_undisclosed_file_sequence_id = False
-        with self.assertRaises(UserError) as caught:
-            self._file(self.hidden_client)
-        self.assertIn("undisclosed", str(caught.exception).lower())
+    def test_07_the_ordinary_count_is_shared(self):
+        first = self._file()
+        hidden = self._file(self.hidden_client)
+        second = self._file()
+        self.assertEqual(int(hidden.name[-4:]), int(first.name[-4:]) + 1)
+        self.assertEqual(int(second.name[-4:]), int(hidden.name[-4:]) + 1)
 
     # =================================================================
     # 4. What can never be justified is not waited on

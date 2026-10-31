@@ -11,7 +11,7 @@
         <field name="sequence">10</field>
         <field name="privilege_id" ref="res_groups_privilege_clearance"/>
         <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('analytic.group_analytic_accounting'))]"/>
-        <field name="comment">Can open clearance files, tick documents and request a waiver. Implies Analytic Accounting, because every file shows its own analytic account.</field>
+        <field name="comment">Sees every file once its work has started. Implies Analytic Accounting, because every file shows its own analytic account.</field>
     </record>
 
 
@@ -39,7 +39,7 @@
              Odoo's contact-creation group. Billing had it until now and
              loses it: the billing screen only reads the client block. -->
         <field name="implied_ids" eval="[(4, ref('group_clearance_user')), (4, ref('base.group_partner_manager'))]"/>
-        <field name="comment">Customer service team. Opens files, maintains the customer records, and may key out-of-pocket expenses on a file.</field>
+        <field name="comment">Customer service team. Opens files - a draft is theirs alone - amends what a file was opened on, maintains the customer records and the cargo currencies, and may key out-of-pocket expenses on a file.</field>
     </record>
 
     <record id="group_clearance_customer_service_manager" model="res.groups">
@@ -68,6 +68,26 @@
         <field name="comment">Head of Service Transit: approves the expenses their own agents key.</field>
     </record>
 
+    <!-- The fourth spending service (owner 27/10/2026): its agents key
+         costs, its head approves them and their justifications, like the
+         other three. -->
+    <record id="group_clearance_logistics" model="res.groups">
+        <field name="name">Logistics Agent</field>
+        <field name="sequence">17</field>
+        <field name="privilege_id" ref="res_groups_privilege_clearance"/>
+        <field name="implied_ids" eval="[(4, ref('group_clearance_user'))]"/>
+        <field name="comment">Logistics team. Requests the transport quotations - nobody else does - and may key out-of-pocket expenses on a file.</field>
+    </record>
+
+    <record id="group_clearance_logistics_manager" model="res.groups">
+        <field name="name">Head of Service Logistics</field>
+        <field name="sequence">18</field>
+        <field name="privilege_id" ref="res_groups_privilege_clearance"/>
+        <field name="implied_ids" eval="[(4, ref('group_clearance_logistics'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+        <field name="comment">Head of Service Logistics: approves the expenses their own agents key, and the justification of their advances.</field>
+    </record>
+
     <record id="group_clearance_manager" model="res.groups">
         <field name="name">General Manager</field>
         <field name="sequence">20</field>
@@ -78,7 +98,7 @@
              ir.sequence, which Odoo opens to accounting users only. -->
         <field name="implied_ids" eval="[(4, ref('group_clearance_user')), (4, ref('account.group_account_readonly'))]"/>
         <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
-        <field name="comment">Everything a User can do, plus approving documentation waivers, cancelling live files and maintaining service and document types.</field>
+        <field name="comment">The General Manager: maintains the Clearance settings, service and document types and the approved transporters; approves a cost a head of service keyed for their own service, an undercharge, and the purchase order of a transport quotation. Sees a file once its work has started.</field>
     </record>
 
     <record id="group_clearance_ops_manager" model="res.groups">
@@ -96,7 +116,7 @@
         <field name="privilege_id" ref="res_groups_privilege_clearance"/>
         <field name="implied_ids" eval="[(4, ref('group_clearance_user')), (4, ref('account.group_account_invoice'))]"/>
         <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
-        <field name="comment">Determines how an approved expense is paid — payment mode, vendor, advance holder, journal — then settles it, justifies advances and raises client invoices. Never keys an expense: the person who pays is not the person who spends. Implies Invoicing access.</field>
+        <field name="comment">Confirms how an approved expense is paid — payment mode, vendor, advance holder, journal — and sends it to the Head of Service Finance. Never keys an expense: the person who pays is not the person who spends. Implies Invoicing, for customer documents and journal entries only: no vendor bill, no payment registered by hand.</field>
     </record>
 
     <record id="group_clearance_cashier" model="res.groups">
@@ -132,7 +152,7 @@
         <field name="privilege_id" ref="res_groups_privilege_clearance"/>
         <field name="implied_ids" eval="[(4, ref('group_clearance_user')), (4, ref('account.group_account_invoice'))]"/>
         <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
-        <field name="comment">Bills a file that is OK for billing: opens the billing screen, sets the commission rate and the service fee, and raises the draft invoice. Deliberately NOT Finance - the department that bills the client is not the one that pays the suppliers. Implies Invoicing (the invoice is an account.move) and Contact Creation (the billing agent completes the customer record - address, e-mail, NIU, RC - and maintains it by import).</field>
+        <field name="comment">Bills a file that is OK for billing: opens the billing screen, sets the commission rate and the service fee, issues the invoice and closes the file. Deliberately NOT Finance - the department that bills the client is not the one that pays the suppliers. Implies Invoicing, for customer invoices and credit notes only: no vendor bill, no payment registered by hand.</field>
     </record>
 
     <record id="group_clearance_billing_manager" model="res.groups">
@@ -144,6 +164,18 @@
         <field name="comment">Everything a Billing Agent does, and answers for the department. Implies Billing Agent.</field>
     </record>
 
+
+    <!-- Whoever is named in an approver list in Settings (owner
+         28/10/2026, role audit item 22). A marker, granting nothing: the
+         approval buttons are shown to their role's group OR to this one,
+         and each then shows only to whoever can pass that checkpoint on
+         that record (clearance_approvals). Kept in step with the lists by
+         res.company - nobody ticks it by hand. -->
+    <record id="group_clearance_named_approver" model="res.groups">
+        <field name="name">Named Approver (set from Settings)</field>
+        <field name="sequence">98</field>
+        <field name="comment">Named in at least one approver list under Clearance -> Configuration -> Settings. Set and cleared by the application from those lists; it grants nothing by itself.</field>
+    </record>
 
     <!-- One person who may do everything the application does (owner,
          07/10/2026): every Clearance role at once, plus the accounting,
@@ -165,6 +197,8 @@
             (4, ref('group_clearance_customer_service_manager')),
             (4, ref('group_clearance_transit')),
             (4, ref('group_clearance_transit_manager')),
+            (4, ref('group_clearance_logistics')),
+            (4, ref('group_clearance_logistics_manager')),
             (4, ref('group_clearance_manager')),
             (4, ref('group_clearance_ops_manager')),
             (4, ref('group_clearance_finance')),

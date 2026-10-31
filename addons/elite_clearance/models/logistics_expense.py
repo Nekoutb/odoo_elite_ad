@@ -1,27 +1,49 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .clearance_guard import guard_workflow, is_system, signs_own, trusted_flag
+
 # Who may key an expense: the teams that spend. Finance is excluded on
 # purpose - the person who pays is not the person who spends.
 ORIGINATING_GROUPS = (
     'elite_clearance.group_clearance_operations',
     'elite_clearance.group_clearance_customer_service',
     'elite_clearance.group_clearance_transit',
+    'elite_clearance.group_clearance_logistics',
 )
 FINANCE_GROUP = 'elite_clearance.group_clearance_finance'
+GM_GROUP = 'elite_clearance.group_clearance_manager'
 # every role at once; exempt wherever an administrator is
 ADMIN_GROUP = 'elite_clearance.group_clearance_admin'
 # Which head signs for which team (owner spec 02/10/2026): the Head of
 # Service Operations approves what an Operations agent keyed, and so on.
+# The same head accepts the justification of that agent's advances
+# (owner 27/10/2026: it was the Head of Service Operations for every
+# team, and the Head of Service Transit could not clear their own
+# agent's receipts). Logistics is the fourth service, added the same day.
 TEAM_OF_GROUP = {
     'elite_clearance.group_clearance_operations': 'operations',
     'elite_clearance.group_clearance_customer_service': 'customer_service',
     'elite_clearance.group_clearance_transit': 'transit',
+    'elite_clearance.group_clearance_logistics': 'logistics',
 }
 HEAD_OF_TEAM = {
     'operations': 'elite_clearance.group_clearance_ops_manager',
     'customer_service': 'elite_clearance.group_clearance_customer_service_manager',
     'transit': 'elite_clearance.group_clearance_transit_manager',
+    'logistics': 'elite_clearance.group_clearance_logistics_manager',
+}
+TEAMS = [
+    ('operations', "Service Operations"),
+    ('customer_service', "Customer Service"),
+    ('transit', "Service Transit"),
+    ('logistics', "Service Logistics"),
+]
+# The checkpoint a head passes for each step that is theirs: the approval
+# of the cost, then the acceptance of its justification.
+HEAD_APPROVER_FIELD = {
+    'expense': 'clearance_expense_approver_ids',
+    'justification': 'clearance_justification_approver_ids',
 }
 
 # How an expense is paid is Finance's decision alone. An originating team
@@ -54,6 +76,16 @@ COLLECTOR_FINANCE_STATES = ('approved', 'settlement_submitted',
 # 421101 through all three states, so all three block the file.
 UNJUSTIFIED_ADVANCE_STATES = (
     'settled', 'justification_submitted', 'justification_ops_approved')
+
+# The two invoices of a split bill (owner 24/10/2026: the biller decides
+# which lines go on which). The values are the account.move kinds the
+# halves have always carried - 'services' is the file's invoice_id,
+# 'debours' its debours_invoice_id - so a bill split before this rule
+# reads the same way; the labels no longer promise what each holds.
+BILL_SIDES = [('services', "Invoice A"), ('debours', "Invoice B")]
+# the three billing parameters may also go on BOTH invoices of a split
+# bill (owner 26/10/2026)
+PARAM_SIDES = BILL_SIDES + [('both', "Both invoices")]
 
 
 class LogisticsExpenseCategory(models.Model):
@@ -91,8 +123,30 @@ class LogisticsExpenseCategory(models.Model):
              "never be a document, so the money is spent the moment it is "
              "handed over - it goes straight to the engaged-disbursements "
              "account, is billable at once, and holds nothing up.")
+    is_urgent = fields.Boolean(
+        string="Débours urgent",
+        help="An urgent disbursement is requested without its supporting "
+             "document and converted to its proper category before "
+             "billing (owner 26/10/2026).")
+    # A transport cost is quoted before it is keyed (owner 27/10/2026):
+    # the category decides, ticked by itself when its name starts with
+    # Transport and correctable by the General Manager.
+    is_transport = fields.Boolean(
+        string="Transport", compute='_compute_is_transport', store=True,
+        readonly=False,
+        help="A cost of this category is quoted first: the Add a "
+             "Disbursement dialog sends the agent to the Transport "
+             "Quotations screen, and the disbursement is created once the "
+             "General Manager has approved a quotation. Ticked by itself "
+             "when the name starts with Transport.")
     company_id = fields.Many2one(
         'res.company', default=lambda self: self.env.company, index=True)
+
+    @api.depends('name')
+    def _compute_is_transport(self):
+        for category in self:
+            category.is_transport = (category.name or "").strip() \
+                .lower().startswith('transport')
 
     _code_company_uniq = models.Constraint(
         'UNIQUE(code, company_id)',
@@ -170,7 +224,15 @@ class LogisticsExpense(models.Model):
     # "Additional Comments" on every screen (owner 10/10/2026): the
     # category already says what the money is for.
     description = fields.Char(string="Additional Comments", required=True)
-    amount = fields.Monetary(required=True, tracking=True)
+    amount = fields.Monetary(
+        required=True, tracking=True,
+        help="What was paid out. Negative for a refund or a reversal "
+             "(owner 26/10/2026): it is approved and paid like any other "
+             "disbursement, with the money coming back, is never charged "
+             "to the client, and reduces the file's débours.")
+    is_reversal = fields.Boolean(
+        compute='_compute_is_reversal', store=True, string="Reversal",
+        help="A negative disbursement: a refund or a reversal.")
     unit_label = fields.Char(
         string="Unit", default="Par dossier",
         help="How the client is told this was charged - Par dossier, Par "
@@ -191,8 +253,17 @@ class LogisticsExpense(models.Model):
              "starts the transit time of an Import Maritime file.")
     needs_delivery_date = fields.Boolean(
         compute='_compute_needs_delivery_date',
-        help="The category's name starts with Transport, so the "
-             "delivery date is asked for when the advance is justified.")
+        help="The category is a transport one, so the delivery date is "
+             "asked for when the advance is justified.")
+    # created by an approved transport quotation (owner 27/10/2026)
+    transport_request_id = fields.Many2one(
+        'logistics.transport.request', string="Transport Quotations",
+        readonly=True, copy=False, index=True, ondelete='restrict',
+        help="The quotation request this disbursement was created from, "
+             "once the General Manager approved it.")
+    transport_quotation_id = fields.Many2one(
+        'logistics.transport.quotation', string="Retained Quotation",
+        readonly=True, copy=False, ondelete='restrict')
     delivery_date = fields.Date(
         string="Delivery Date", tracking=True, copy=False,
         help="The day the goods were delivered. Required to justify a "
@@ -241,6 +312,12 @@ class LogisticsExpense(models.Model):
         help="Whether the current user may still change who collects the "
              "cash: the requester while the expense is theirs, Finance "
              "until it is paid out.")
+    category_is_urgent = fields.Boolean(
+        related='category_id.is_urgent', string="Urgent category")
+    can_convert_urgent = fields.Boolean(
+        compute='_compute_can_convert_urgent',
+        help="A Débours urgent past approval, not yet billed, open to its "
+             "requester to convert to its proper category.")
     can_edit_payment = fields.Boolean(
         compute='_compute_can_edit_payment',
         help="Whether the current user may key or change the payment "
@@ -255,19 +332,26 @@ class LogisticsExpense(models.Model):
          ('settlement_submitted', "Awaiting Head of Service Finance"),
          ('settlement_approved', "Settlement Approved"),
          ('settled', "Settled"),
-         ('justification_submitted', "Justification: Operations"),
+         ('justification_submitted', "Justification: Head of Service"),
          ('justification_ops_approved', "Justification: Head of Service Finance"),
          ('justified', "Justified"),
          ('cancel', "Cancelled")],
         default='draft', required=True, tracking=True, index=True)
+    # Keyed by the head of the requesting service themself: nobody
+    # approves what they asked for, so the General Manager does (owner
+    # 28/10/2026, role audit item 18) - the cost and its justification.
+    head_keyed = fields.Boolean(
+        string="Keyed by a Head of Service", readonly=True, copy=False,
+        help="The requester heads the service the cost is keyed for, so "
+             "the General Manager approves it, and the justification of "
+             "the advance, in their place.")
     originating_team = fields.Selection(
-        [('operations', "Service Operations"),
-         ('customer_service', "Customer Service"),
-         ('transit', "Service Transit")],
-        string="Keyed By", readonly=True, copy=False, index=True,
+        TEAMS, string="Requesting Service", readonly=True, copy=False,
+        index=True,
         help="The service whose agent keyed this cost. Its head is the "
-             "one who approves it. Empty when it was keyed by an "
-             "administrator or a migration, in which case any head may.")
+             "one who approves it, and who accepts the justification of "
+             "the advance. Empty when it was keyed by an administrator "
+             "who named no service, or by a migration: any head may then.")
     accrual_move_id = fields.Many2one(
         'account.move', string="Accrual Entry", readonly=True, copy=False,
         help="Dr Débours à engager / Cr the third party, posted when the "
@@ -390,6 +474,13 @@ class LogisticsExpense(models.Model):
         help="The biller's reason for charging this disbursement at other "
              "than cost, keyed on its own line of the billing screen "
              "(owner 10/10/2026).")
+    # Which invoice of a split bill this disbursement goes on (owner
+    # 24/10/2026), kept across a recharge review like the figures.
+    billing_side = fields.Selection(
+        BILL_SIDES, string="Invoice (split bill)", copy=False,
+        default='debours',
+        help="On a split bill, the invoice this disbursement is recharged "
+             "on. Chosen on the billing screen.")
     billing_name_id = fields.Many2one(
         'logistics.expense.category.name', string="Printed on the Invoice As",
         copy=False, ondelete='set null',
@@ -408,8 +499,7 @@ class LogisticsExpense(models.Model):
     @api.depends('category_id.name')
     def _compute_needs_delivery_date(self):
         for exp in self:
-            exp.needs_delivery_date = (exp.category_id.name or "").strip() \
-                .lower().startswith('transport')
+            exp.needs_delivery_date = bool(exp.category_id.is_transport)
 
     def _check_manifesting_date(self):
         for exp in self:
@@ -423,12 +513,12 @@ class LogisticsExpense(models.Model):
     def _billing_print_name(self, name=None):
         """What the client's invoice prints for this disbursement: the
         alternative name chosen at billing (`name`, or the one kept on
-        the expense), else the category name - followed by the
-        description, as the label has always been."""
+        the expense), else the category name - and nothing else (owner
+        26/10/2026: the requester's description, a declaration number
+        for instance, stays in the ledger label)."""
         self.ensure_one()
         chosen = name if name is not None else self.billing_name_id
-        return "%s — %s" % (chosen.name if chosen else self.category_id.name,
-                            self.description)
+        return chosen.name if chosen else (self.category_id.name or "")
 
     # --- billed, or still to bill (owner spec 13/09/2026) ---------------
     # A file is billed as costs are incurred, not once at the end, so the
@@ -469,7 +559,7 @@ class LogisticsExpense(models.Model):
 
     # --- legacy (Teese) provenance -------------------------------------
     is_legacy = fields.Boolean(
-        string="Legacy", copy=False, index=True,
+        string="Legacy", copy=False, index=True, default=False,
         help="Imported from the legacy system: historical, billed there, "
              "posted nowhere here. Never feeds a new invoice or the "
              "unjustified-advance gate.")
@@ -484,10 +574,21 @@ class LogisticsExpense(models.Model):
              "the audit trail is complete and no total counts it.")
 
     # Legacy rows may carry a zero amount (reversals kept for the record);
-    # every live expense must be strictly positive.
+    # every live expense must be strictly positive. COALESCE: a NULL
+    # is_legacy made the OR unknown and the check never fired on a live
+    # row (found by test_owner_spec_2510, 25/10/2026) - a return is a
+    # cancellation, never a negative disbursement.
+    # Owner 26/10/2026: a NEGATIVE amount is a refund or a reversal and
+    # goes through the same workflow with the entries on the other side;
+    # the one thing refused on a live row is nothing at all.
     _amount_positive = models.Constraint(
-        'CHECK(amount > 0 OR is_legacy)',
-        "The expense amount must be positive.")
+        'CHECK(amount <> 0 OR COALESCE(is_legacy, FALSE))',
+        "The expense amount cannot be zero.")
+
+    @api.depends('amount')
+    def _compute_is_reversal(self):
+        for exp in self:
+            exp.is_reversal = exp.amount < 0
 
     @api.depends('state', 'payment_mode')
     def _compute_is_final(self):
@@ -583,6 +684,50 @@ class LogisticsExpense(models.Model):
                     "An advance stands against the requester, who must be "
                     "a registered staff member (%s). Create their employee "
                     "record first, then hand over the money.", exp.name))
+
+    # what the current user may sign on this disbursement, as
+    # ",kind,kind," for the buttons (owner 28/10/2026, item 22)
+    clearance_approvals = fields.Char(compute='_compute_clearance_approvals')
+
+    @api.depends('state', 'originating_team', 'head_keyed', 'journal_id',
+                 'company_id')
+    @api.depends_context('uid')
+    def _compute_clearance_approvals(self):
+        for exp in self:
+            kinds = []
+            if isinstance(exp.id, int):
+                for kind in ('expense', 'justification'):
+                    try:
+                        exp._check_manager(kind)
+                    except UserError:
+                        continue
+                    kinds.append(kind)
+            company = exp.company_id or self.env.company
+            kinds += [kind for kind in ('settlement', 'justification_finance')
+                      if company._clearance_may(kind)]
+            if company._clearance_may('cash_disburse' if exp.journal_id.type == 'cash'
+                                      else 'bank_disburse'):
+                kinds.append('disburse')
+            exp.clearance_approvals = ",%s," % ",".join(kinds)
+
+    @api.depends('state', 'category_id', 'billed_line_id')
+    @api.depends_context('uid')
+    def _compute_can_convert_urgent(self):
+        for exp in self:
+            exp.can_convert_urgent = bool(
+                exp.category_id.sudo().is_urgent
+                and exp.state not in ('draft', 'submitted', 'cancel',
+                                      'cancel_requested')
+                and not exp.is_billed
+                and exp._is_requester())
+
+    def _is_requester(self):
+        """The person who keyed it - or the administrator."""
+        self.ensure_one()
+        user = self.env.user
+        return (self.env.su or self.create_uid == user
+                or user.has_group(ADMIN_GROUP)
+                or user.has_group('base.group_system'))
 
     @api.depends('state')
     @api.depends_context('uid')
@@ -714,7 +859,24 @@ class LogisticsExpense(models.Model):
             return
         touched = [f for f in SETTLEMENT_FIELDS
                    if f in vals and self._settlement_value_changes(f, vals[f])]
-        if not touched or self.env.user.has_group(FINANCE_GROUP):
+        if not touched:
+            return
+        finance = self.env.user.has_group(FINANCE_GROUP)
+        if finance:
+            # Finance's while the expense is with Finance - and no
+            # longer once the Head of Finance has it or has signed it,
+            # paid or not (owner 28/10/2026, item 16): Return to Finance
+            # first.
+            signed = self.filtered(lambda exp: exp.state not in (
+                REQUESTER_STATES + ('approved',)))
+            if signed:
+                raise UserError(self.env._(
+                    "%(exp)s is with the Head of Service Finance or past "
+                    "them: who is paid and how can no longer change "
+                    "(%(fields)s). The Head of Service Finance returns it "
+                    "to Finance first.",
+                    exp=", ".join(signed.mapped('name')),
+                    fields=", ".join(self._fields[f].string for f in touched)))
             return
         locked = self.filtered(lambda exp: exp.state not in REQUESTER_STATES)
         if locked:
@@ -764,10 +926,18 @@ class LogisticsExpense(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        team = self._team_of_current_user()
-        if team:
-            for vals in vals_list:
-                vals.setdefault('originating_team', team)
+        self._clearance_guard_create(vals_list)
+        teams = self._teams_of_current_user()
+        for vals in vals_list:
+            if teams and vals.get('originating_team') not in teams:
+                # the dialog offers a choice only to somebody of several
+                # services; anybody else's cost is their own service's
+                vals['originating_team'] = teams[0]
+            head = HEAD_OF_TEAM.get(vals.get('originating_team'))
+            user = self.env.user
+            if (head and not trusted_flag(self.env, 'legacy_import')
+                    and not user._is_system() and not user.has_group(ADMIN_GROUP)):
+                vals['head_keyed'] = user.has_group(head)
         self._check_originating_team()
         for vals in vals_list:
             self._check_settlement_fields(vals)
@@ -781,7 +951,7 @@ class LogisticsExpense(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code(
                     'logistics.expense') or "New"
         records = super().create(vals_list)
-        if self.env.context.get('legacy_import'):
+        if trusted_flag(self.env, 'legacy_import'):
             return records   # history: the file's state is whatever it was
         for exp in records:
             if exp.file_id.state != 'in_progress':
@@ -802,16 +972,62 @@ class LogisticsExpense(models.Model):
         'justification_ops_approved': 'justification_finance',
     }
 
+    # Set by the application as the money moves, never typed (owner
+    # 28/10/2026, role audit item 10) - clearance_guard.py.
+    WORKFLOW_FIELDS = (
+        'state', 'approved_by_id', 'settlement_submitted_by_id',
+        'settlement_approved_by_id', 'settled_by_id', 'accrual_move_id',
+        'settlement_move_id', 'justification_move_id', 'cash_signoff_user_id',
+        'cash_signoff_date', 'billed_line_id', 'date_submitted',
+        'date_approved', 'date_settlement_submitted',
+        'date_settlement_approved', 'date_settled',
+        'date_justification_submitted', 'date_justified',
+        'transport_request_id', 'transport_quotation_id', 'originating_team',
+        'head_keyed')
+    # ... and what was approved: the amount and the file it is on
+    APPROVED_FIELDS = ('amount', 'file_id')
+
+    def _clearance_guard_create(self, vals_list):
+        """A disbursement starts as a draft, whoever creates it from
+        outside the module's own code."""
+        for vals in vals_list:
+            keyed = {k: v for k, v in vals.items()
+                     if k in self.WORKFLOW_FIELDS
+                     and k not in ('originating_team', 'head_keyed')
+                     and v and not (k == 'state' and v == 'draft')}
+            guard_workflow(self.browse(), keyed, self.WORKFLOW_FIELDS)
+
     def write(self, vals):
+        guard_workflow(self, vals, self.WORKFLOW_FIELDS)
+        approved = self.filtered(lambda e: e.state not in ('draft', 'submitted'))
+        if approved:
+            guard_workflow(approved, vals, self.APPROVED_FIELDS)
         self._check_settlement_fields(vals)
         self._check_collector_change(vals)
+        self._check_category_change(vals)
         if len(self) == 1:
             vals = self._fill_payment_mode(dict(vals), current=self)
             if (vals.get('payment_mode') == 'advance'
                     and not vals.get('employee_id') and not self.employee_id):
                 # the holder is the requester (owner, 13/10/2026)
                 vals['employee_id'] = self._requester_employee().id
+        recognised = self.browse()
+        if 'vendor_id' in vals or 'payment_mode' in vals:
+            # Finance correcting the vendor, or turning the payment into
+            # an advance, on a disbursement already recognised against
+            # the old vendor: the recognition follows the change
+            recognised = self.filtered(
+                lambda e: e.accrual_move_id and not e.settlement_move_id)
         res = super().write(vals)
+        for expense in recognised:
+            credited = expense.accrual_move_id.sudo().line_ids.filtered(
+                lambda l: l.credit > 0).partner_id
+            if (expense.payment_mode == 'advance'
+                    or expense.vendor_id != credited):
+                expense._reverse_accrual(
+                    self.env._("the third party was changed"))
+                expense.sudo().write({'accrual_move_id': False})
+                expense._post_accrual()
         if 'state' in vals:
             for expense in self:
                 expense._notify_landed()
@@ -822,10 +1038,14 @@ class LogisticsExpense(models.Model):
         self.ensure_one()
         Task = self.env['clearance.task']
         kind = self.NOTIFY_KIND.get(self.state)
-        if kind == 'expense_approve' and self.originating_team:
-            # the head of the service that keyed it, and nobody else
-            head = self.env.ref(HEAD_OF_TEAM[self.originating_team],
-                                raise_if_not_found=False)
+        if (kind in ('expense_approve', 'justification_approve')
+                and self.originating_team):
+            # the head of the service that keyed it, and nobody else -
+            # the General Manager when the head keyed it themself
+            head = self.env.ref(
+                GM_GROUP if self.head_keyed
+                else HEAD_OF_TEAM[self.originating_team],
+                raise_if_not_found=False)
             users = self.env['res.users'].sudo().search([
                 ('all_group_ids', 'in', head.ids), ('share', '=', False),
                 ('company_ids', 'in', self.company_id.ids)]) \
@@ -853,9 +1073,12 @@ class LogisticsExpense(models.Model):
                     detail=self.description)
 
     def unlink(self):
-        if any(exp.state not in ('draft', 'cancel') for exp in self):
+        # a cancelled one stays on the file, greyed, as the record of what
+        # was asked and why it went (owner 28/10/2026, item 17)
+        if any(exp.state != 'draft' for exp in self):
             raise UserError(self.env._(
-                "A submitted expense cannot be deleted — cancel it instead."))
+                "Only a draft disbursement can be deleted. A submitted one "
+                "is cancelled, and a cancelled one stays on the file."))
         return super().unlink()
 
     # ------------------------------------------------------------------
@@ -957,73 +1180,134 @@ class LogisticsExpense(models.Model):
         return holding
 
     def _oop_accrual_account(self):
-        """The 471xx a disbursement waits on between approval and payment.
-
-        Empty means the company has not asked for the two-stage treatment
-        and everything behaves as it did before.
-        """
+        """The débours account an approved disbursement is debited to
+        the moment it is owed: Débours à Engager when the company names
+        one (owner 31/10/2026, restoring the setting of 01/10/2026 that
+        the brief of 25/10/2026 had retired), else Débours Engagés
+        itself. Paying it moves the debit across to Débours Engagés
+        (`_engage_postings`), which is what billing recharges."""
         self.ensure_one()
-        return self.company_id.clearance_oop_payable_account_id
+        return (self.company_id.clearance_oop_payable_account_id
+                or self.company_id.clearance_oop_account_id)
 
+    def _engage_postings(self, accrual):
+        """Dr Débours Engagés / Cr Débours à Engager, the customer on
+        both, when the recognition went to Débours à Engager: added to
+        the payment entry so paying the vendor and engaging the débours
+        are one act, and reversing the payment reverses both. Nothing
+        when the recognition went straight to Débours Engagés - an
+        expense approved before the setting was filled, or a legacy
+        file on 471100."""
+        self.ensure_one()
+        to_engage = self.company_id.clearance_oop_payable_account_id
+        engaged = self.company_id.clearance_oop_account_id
+        if (not accrual or not to_engage or not engaged
+                or to_engage == engaged
+                or to_engage not in accrual.sudo().line_ids.account_id):
+            return []
+        customer = self.file_id.partner_id.commercial_partner_id
+        return [(engaged, customer, self.amount, 0.0),
+                (to_engage, customer, 0.0, self.amount)]
     def _accrual_postings(self, account, payable):
-        """Dr Débours à engager / Cr the third party."""
+        """Dr débours, partner = the file's customer / Cr 401, partner =
+        the vendor (owner brief 25/10/2026)."""
         self.ensure_one()
-        return [(account, self.vendor_id, self.amount, 0.0),
+        customer = self.file_id.partner_id.commercial_partner_id
+        return [(account, customer, self.amount, 0.0),
                 (payable, self.vendor_id, 0.0, self.amount)]
-
-    def _post_accrual(self):
+    def _post_accrual(self, when=None):
         """Recognise what is owed the moment it is owed.
 
-        The owner's rule of 01/10/2026: a disbursement is a debt from the
-        moment it is approved and the third party is named, not from the
-        moment the money leaves. Until it is paid it sits on its own 471
-        account - débours À ENGAGER - against the vendor's payable;
-        paying it moves that debit across to débours ENGAGÉS, which is
-        what the client is billed from.
+        Owner brief 25/10/2026: an expense not paid to staff flows
+        through the vendor. On approval - or, when the vendor is only
+        named afterwards by Finance, at that moment - post Dr débours
+        (partner = the customer of the file) / Cr 401 supplier payable
+        (partner = the vendor). The disbursement is then in the vendor's
+        ledger and in the aged payables until it is paid; paying it
+        debits 401 and the two legs are reconciled (`action_settle`).
 
-        It is posted here, at the settlement submission, and not at the
-        team's own submission as the instruction read - because since
-        19/09/2026 the third party is Finance's to name, and until they
-        name it there is nobody to credit. Move this call to
-        action_submit if that decision is ever reversed.
-
-        An advance to a member of staff is untouched: it has no vendor,
-        it is not owed to anybody, and it already has its own two-step
-        treatment through 421101.
+        A staff advance is untouched: it has no vendor, it is owed to
+        nobody, and it keeps its own treatment through 421101. A vendor
+        with no payable account posts nothing here and is paid in one
+        entry, as before.
         """
         self.ensure_one()
+        if self.payment_mode == 'advance' or not self.vendor_id:
+            return self.env['account.move']
         account = self._oop_accrual_account()
         payable = self._vendor_payable_account()
         if not account or not payable or self.accrual_move_id:
-            return
+            return self.env['account.move']
         analytic = self._analytic_distribution()
-        move = self.env['account.move'].create({
+        # sudo: the team head who approves has no right on account.move
+        move = self.env['account.move'].sudo().create({
             'move_type': 'entry',
             'journal_id': self._accrual_journal().id,
             'logistics_file_id': self.file_id.id,
-            'date': fields.Date.context_today(self),
-            'ref': self.env._("%(exp)s — %(label)s — à engager",
-                              exp=self.name, label=self._ledger_label()),
-            'line_ids': [
-                fields.Command.create({
-                    'name': self._ledger_label(),
-                    'account_id': acc.id,
-                    'partner_id': who.id if who else False,
-                    'debit': debit, 'credit': credit,
-                    'analytic_distribution': analytic,
-                })
-                for acc, who, debit, credit
-                in self._accrual_postings(account, payable)
-            ],
+            'clearance_entry_type': 'accrual',
+            'date': when or fields.Date.context_today(self),
+            'ref': self._entry_ref(),
+            'line_ids': self._signed_lines(
+                self._accrual_postings(account, payable), analytic),
         })
         move.action_post()
-        self.accrual_move_id = move.id
+        self.sudo().write({'accrual_move_id': move.id})
         self.message_post(body=self.env._(
             "%(amount)s recognised as owed to %(vendor)s: debited to "
-            "%(account)s until it is paid.",
+            "%(account)s, credited to the vendor's account until it is paid.",
             amount=self.amount, vendor=self.vendor_id.display_name,
             account=account.display_name))
+        return move
 
+    def _signed_lines(self, postings, analytic=None, label=None):
+        """Journal items for (account, partner, debit, credit) postings
+        built on the disbursement's amount. A NEGATIVE amount - a refund
+        or a reversal (owner 26/10/2026) - puts every figure on the other
+        side with its absolute value, so the same posting rules serve
+        both: the vendor owes the refund, and the money comes back."""
+        self.ensure_one()
+        label = label or self._ledger_label()
+        if analytic is None:
+            analytic = self._analytic_distribution()
+        lines = []
+        for account, partner, debit, credit in postings:
+            if debit < 0 or credit < 0:
+                debit, credit = abs(credit), abs(debit)
+            lines.append(fields.Command.create({
+                'name': label,
+                'account_id': account.id,
+                'partner_id': partner.id if partner else False,
+                'debit': debit, 'credit': credit,
+                'analytic_distribution': analytic,
+            }))
+        return lines
+
+    def _entry_ref(self):
+        """The entry's Reference: the expense number, then the label."""
+        self.ensure_one()
+        return "%s · %s" % (self.name, self._ledger_label())
+
+    def _reconcile_payable_legs(self, *moves):
+        """Match the vendor's 401 legs across the given entries - the
+        recognition against the payment, or a reversal against a
+        reversal - so the vendor balance returns to nil with no manual
+        reconciliation (owner brief 25/10/2026). Lines already matched
+        are left alone."""
+        self.ensure_one()
+        # Débours à Engager too, when it allows reconciliation: its debit
+        # at approval and its credit at payment are matched the same way
+        # (owner 31/10/2026)
+        accounts = (self._vendor_payable_account()
+                    or self.env['account.account']
+                    ) | self.company_id.clearance_oop_payable_account_id
+        for account in accounts.filtered('reconcile'):
+            lines = self.env['account.move.line'].sudo()
+            for move in moves:
+                if move and move.state == 'posted':
+                    lines |= move.sudo().line_ids.filtered(
+                        lambda l: l.account_id == account and not l.reconciled)
+            if len(lines) >= 2:
+                lines.reconcile()
     def _accrual_journal(self):
         """The miscellaneous journal: no money moves, so it is not the
         till's or the bank's."""
@@ -1040,17 +1324,19 @@ class LogisticsExpense(models.Model):
         return journal
 
     def _reverse_accrual(self, why):
-        """Unrecognise it: the same entry, the other way round."""
+        """Unrecognise it: the same entry, the other way round, and the
+        vendor's two 401 legs matched so nothing stays open on them."""
         self.ensure_one()
-        source = self.accrual_move_id
+        source = self.accrual_move_id.sudo()
         if not source or source.state != 'posted':
-            return
-        move = self.env['account.move'].create({
+            return self.env['account.move']
+        move = self.env['account.move'].sudo().create({
             'move_type': 'entry',
             'journal_id': source.journal_id.id,
             'logistics_file_id': self.file_id.id,
             'date': fields.Date.context_today(self),
-            'ref': self.env._("Reversal of %s", source.name),
+            'ref': self.env._("Reversal of %(entry)s - %(why)s",
+                              entry=source.name, why=why),
             'line_ids': [
                 fields.Command.create({
                     'name': line.name,
@@ -1063,11 +1349,11 @@ class LogisticsExpense(models.Model):
             ],
         })
         move.action_post()
+        self._reconcile_payable_legs(source, move)
         self.message_post(body=self.env._(
-            "What was recognised as owed has been reversed (%(move)s): "
-            "%(why)s", move=move.name, why=why))
+            "Recognition %(entry)s reversed: %(why)s.",
+            entry=source.name, why=why))
         return move
-
     def action_open_settle_wizard(self):
         """Disburse / Pay opens a dialog that asks for the evidence."""
         self.ensure_one()
@@ -1158,10 +1444,42 @@ class LogisticsExpense(models.Model):
                 for role, user, when in steps]
 
     def _unsigned_cash_vouchers(self):
-        """The cash payments whose signed voucher has not come back."""
+        """The cash payments whose signed voucher has not come back. A
+        cancelled one is not among them: the cash is back in the till
+        (owner 27/10/2026: a cancelled payment held up the ops-close)."""
         return self.filtered(
             lambda e: e.settlement_move_id and e.journal_id.type == 'cash'
+            and e.state != 'cancel'
             and not e.is_legacy and not e.signed_voucher_ids)
+
+    # Which documents may still be taken off a disbursement (owner
+    # 28/10/2026, item 15): what supported the request while it is the
+    # requester's; the receipts of an advance while its holder prepares
+    # the justification; the payment evidence until the money has left.
+    # After that they are the record, and stay.
+    def _clearance_guard_documents(self, attachments):
+        if is_system(self.env):
+            return
+        for att in attachments:
+            exp = self.browse(att.res_id).exists()
+            if not exp:
+                continue
+            kind = att.clearance_kind
+            if exp.state in REQUESTER_STATES:
+                continue
+            if kind in (False, 'request') and exp.can_convert_urgent:
+                continue
+            if (kind in (False, 'request') and exp.state == 'settled'
+                    and exp.payment_mode == 'advance' and exp.date_settled
+                    and att.create_date
+                    and att.create_date.date() >= exp.date_settled.date()):
+                continue
+            if kind == 'payment' and exp.state == 'settlement_approved':
+                continue
+            raise UserError(self.env._(
+                "%(doc)s is on record for %(exp)s and can no longer be "
+                "removed or replaced. Add a further document instead.",
+                doc=att.name, exp=exp.name))
 
     def action_send_payment_evidence(self):
         """Customer Service sends the third party the proof it was paid.
@@ -1222,14 +1540,19 @@ class LogisticsExpense(models.Model):
     def _ledger_label(self):
         """What every journal item of this disbursement is called.
 
-        "<expense category> / <file number>" (owner 10/10/2026) - the
-        requester's free text used to be the label, and a ledger that
-        reads "2 days demurrage, see Paul" is a ledger nobody can sort.
-        The expense's own reference stays in the entry's Reference.
+        "<file number> — <description>", with the TEESE reference in
+        brackets when there is one (owner brief 25/10/2026: the partner
+        ledgers and the bank matching must read the file and what was
+        paid). REVISES the rule of 10/10/2026 ("<category> / <file>").
+        The expense's own number stays in the entry's Reference.
         """
         self.ensure_one()
-        return "%s / %s" % (self.category_id.name or "", self.file_id.name or "")
-
+        label = "%s — %s" % (self.file_id.name or "",
+                             (self.description or self.category_id.name or "").strip())
+        teese = getattr(self, 'teese_ref', False)
+        if teese:
+            label = "%s (TEESE %s)" % (label, teese)
+        return label
     def _check_disburser(self):
         """Cash leaves through the Cashier, bank money through Treasury."""
         for exp in self:
@@ -1237,39 +1560,99 @@ class LogisticsExpense(models.Model):
             exp.company_id._clearance_check_approver(kind)
 
     @api.model
+    def _teams_of_user(self, user):
+        """The spending services this user belongs to, in the order of
+        TEAM_OF_GROUP - empty for an administrator, who is in every
+        group and operates for none of them."""
+        groups = user.sudo().all_group_ids
+        system = self.env.ref('base.group_system', raise_if_not_found=False)
+        admin = self.env.ref(ADMIN_GROUP, raise_if_not_found=False)
+        if (system and system in groups) or (admin and admin in groups):
+            return []
+        teams = []
+        for xmlid, team in TEAM_OF_GROUP.items():
+            group = self.env.ref(xmlid, raise_if_not_found=False)
+            if group and group in groups:
+                teams.append(team)
+        return teams
+
+    @api.model
+    def _teams_of_current_user(self):
+        """The services the current user keys for; empty under su."""
+        if self.env.su:
+            return []
+        return self._teams_of_user(self.env.user)
+
+    @api.model
     def _team_of_current_user(self):
         """The originating team the current user belongs to, or False."""
-        if self.env.su:
-            return False
-        user = self.env.user
-        # An administrator is in every group; they configure, they do
-        # not operate, and an expense they key belongs to no team. The
-        # Clearance Administrator is every team at once, so the same.
-        if user.has_group('base.group_system') or user.has_group(ADMIN_GROUP):
-            return False
-        for group, team in TEAM_OF_GROUP.items():
-            if user.has_group(group):
-                return team
-        return False
+        teams = self._teams_of_current_user()
+        return teams[0] if teams else False
 
-    def _check_manager(self):
-        """The head of the service that keyed it approves it.
+    @api.model
+    def _role_label(self, user, team):
+        """What this user is to the service named: its head, its agent -
+        or an administrator, who is seeded into every head group and is
+        named for what they are, whichever service they choose."""
+        groups = user.sudo().all_group_ids
+
+        def name(xmlid):
+            group = self.env.ref(xmlid, raise_if_not_found=False)
+            return group.name if group and group in groups else ""
+        admin = name(ADMIN_GROUP) or name('base.group_system')
+        if admin:
+            return admin
+        if team:
+            head = name(HEAD_OF_TEAM[team])
+            if head:
+                return head
+            return next((name(g) for g, t in TEAM_OF_GROUP.items()
+                         if t == team), "")
+        return ""
+
+    def _check_manager(self, kind='expense'):
+        """The head of the service that keyed it approves it - and accepts
+        its justification (owner 27/10/2026: one route for both).
 
         An explicit approver list on the company still wins, as it does
         for every checkpoint. Without one, the Head of Service Operations
         signs Operations' costs, the Head of Customer Service theirs, the
-        Head of Service Transit theirs - and a cost that belongs to no
-        team (keyed by an administrator or imported) may be signed by any
-        of the three, which is what the rule was before 02/10/2026.
+        Head of Service Transit theirs, the Head of Service Logistics
+        theirs - and a cost that belongs to no team (keyed by an
+        administrator or imported) may be signed by any of the four,
+        which is what the rule was before 02/10/2026.
         """
+        user = self.env.user
         for exp in self:
             company = exp.company_id
-            if company.clearance_expense_approver_ids:
-                company._clearance_check_approver('expense')
+            # Nobody approves what they asked for (owner 28/10/2026, role
+            # audit item 18) - nor accepts the receipts of an advance that
+            # stands against them. The Clearance Administrator excepted
+            # (owner 28/10/2026).
+            if not signs_own(self.env):
+                askers = exp.create_uid
+                if kind == 'justification':
+                    askers |= exp.employee_id.user_id
+                if user in askers:
+                    raise UserError(self.env._(
+                        "%(exp)s was requested by you, or stands against "
+                        "you: somebody else approves it.", exp=exp.name))
+            # ... and a cost a head keyed for their own service goes to the
+            # General Manager, its justification with it
+            if exp.head_keyed:
+                if not (self.env.su or user.has_group(GM_GROUP)
+                        or user.has_group(ADMIN_GROUP)):
+                    raise UserError(self.env._(
+                        "%(exp)s was keyed by the head of the service "
+                        "themself, so the General Manager approves it.",
+                        exp=exp.name))
+                continue
+            if company[HEAD_APPROVER_FIELD[kind]]:
+                company._clearance_check_approver(kind)
                 continue
             head = HEAD_OF_TEAM.get(exp.originating_team)
             if not head:
-                company._clearance_check_approver('expense')
+                company._clearance_check_approver(kind)
                 continue
             if not self.env.user.has_group(head):
                 labels = dict(exp._fields['originating_team'].selection)
@@ -1294,12 +1677,86 @@ class LogisticsExpense(models.Model):
 
     def action_submit(self):
         self._check_manifesting_date()
+        self._check_transport_quoted()
         return self._action_submit()
+
+    def _check_transport_quoted(self):
+        """A transport cost paid to a transporter comes from an approved
+        quotation (owner 27/10/2026), never keyed by hand. A staff
+        advance for a transport keeps its own path: the member of staff
+        is accountable for it and justifies it with the delivery date.
+        su-exempt like the other gates: fixtures and the importer are not
+        requesters."""
+        if self.env.su or trusted_flag(self.env, 'clearance_migration'):
+            return
+        for exp in self:
+            if (exp.category_id.sudo().is_transport
+                    and not exp.transport_request_id
+                    and exp.payment_mode != 'advance' and not exp.employee_id):
+                raise UserError(self.env._(
+                    "%s is a transport cost: it is quoted first. Open "
+                    "Transport Quotations on the file, document the "
+                    "transporters' offers and submit them; the "
+                    "disbursement is created once the General Manager "
+                    "approves.", exp.name))
+
+    def _check_request_documents(self):
+        """A justifiable disbursement is requested with its supporting
+        document (owner 26/10/2026) - unless its category is Débours
+        urgent, which is converted to its proper category, document in
+        hand, before billing. su-exempt like the other evidence gates:
+        fixtures and the importer are not requesters. Administrators are
+        NOT exempt (owner 27/10/2026: a Frais de BL went through without
+        its document): whoever keys the request brings the document."""
+        if self.env.su or trusted_flag(self.env, 'clearance_migration'):
+            return
+        for exp in self:
+            category = exp.category_id.sudo()
+            if exp.payment_mode == 'advance' or exp.employee_id:
+                # a staff advance brings its documents at justification
+                continue
+            if (category.justification == 'justifiable'
+                    and not category.is_urgent
+                    and not exp.request_document_ids):
+                raise UserError(self.env._(
+                    "Attach the supporting document (quote, pro forma, "
+                    "request) before submitting %s: a justifiable "
+                    "disbursement is requested with its document. Without "
+                    "one, use the category Débours urgent and convert it "
+                    "before billing.", exp.name))
+
+    def _check_category_change(self, vals):
+        """Past approval the category is fixed - except a Débours urgent,
+        which the requester converts to its proper category once the
+        document is there (owner 26/10/2026)."""
+        if 'category_id' not in vals or self.env.su:
+            return
+        new = self.env['logistics.expense.category'].sudo().browse(
+            vals['category_id'])
+        for exp in self:
+            current = exp.category_id.sudo()
+            if current == new:
+                continue
+            if exp.state not in ('draft', 'submitted') and not current.is_urgent:
+                raise UserError(self.env._(
+                    "The category of %s is fixed once it is approved; only "
+                    "a Débours urgent is converted.", exp.name))
+            if exp.state not in ('draft', 'submitted') and not exp._is_requester():
+                raise UserError(self.env._(
+                    "%(exp)s is converted by the person who requested it, "
+                    "%(who)s.", exp=exp.name, who=exp.create_uid.name))
+            if (new.justification == 'justifiable' and not new.is_urgent
+                    and exp.state != 'draft' and not exp.request_document_ids):
+                raise UserError(self.env._(
+                    "%(exp)s cannot be moved to %(category)s without its "
+                    "supporting document: attach it first.",
+                    exp=exp.name, category=new.name))
 
     def _action_submit(self):
         for exp in self:
             if exp.state != 'draft':
                 raise UserError(self.env._("%s is not in draft.", exp.name))
+            exp._check_request_documents()
             exp.write({'state': 'submitted',
                        'date_submitted': fields.Datetime.now()})
 
@@ -1312,6 +1769,10 @@ class LogisticsExpense(models.Model):
             exp.write({'state': 'approved',
                        'date_approved': fields.Datetime.now(),
                        'approved_by_id': self.env.user.id})
+            # the vendor named at keying: the debt is recognised now
+            # (owner brief 25/10/2026); named later by Finance, it is
+            # recognised when the settlement is sent
+            exp._post_accrual()
 
     def action_refuse(self):
         self._check_manager()
@@ -1380,6 +1841,12 @@ class LogisticsExpense(models.Model):
         """The Head of Service Finance signs how Finance proposes to pay."""
         for exp in self:
             exp.company_id._clearance_check_approver('settlement')
+            # never one's own preparation (owner 28/10/2026, item 18)
+            if not signs_own(self.env) and self.env.user in (
+                    exp.settlement_submitted_by_id | exp.create_uid):
+                raise UserError(self.env._(
+                    "You prepared the settlement of %s, or requested it: "
+                    "another Head of Service Finance signs it.", exp.name))
             if exp.state != 'settlement_submitted':
                 raise UserError(self.env._(
                     "%s has not been sent to the Head of Service Finance by "
@@ -1455,21 +1922,20 @@ class LogisticsExpense(models.Model):
             # (account, partner, debit, credit)
             payable = exp._vendor_payable_account()
             if exp.accrual_move_id:
-                # The debt was recognised when the disbursement was
-                # approved, so paying it does two things at once (owner
-                # spec 01/10/2026): it clears the third party against the
-                # money going out, and it moves the debit from "to
-                # engage" across to "engaged", which is the account
-                # billing recharges from. Both halves in one entry,
-                # because they are one event.
-                accrual = exp._oop_accrual_account()
+                # The debt was recognised on approval (owner brief
+                # 25/10/2026): paying it is Dr 401 (the vendor) / Cr the
+                # journal's holding account or the till, and the two 401
+                # legs are matched below. A recognition on Débours à
+                # Engager is moved across to Débours Engagés in the
+                # same entry (owner 31/10/2026); billing recharges that.
                 postings = [
                     (payable, exp.vendor_id, exp.amount, 0.0),
                     (credit_account, exp.vendor_id, 0.0, exp.amount),
-                    (debit_account, exp.vendor_id, exp.amount, 0.0),
-                    (accrual, exp.vendor_id, 0.0, exp.amount),
-                ]
+                ] + exp._engage_postings(exp.accrual_move_id)
             else:
+                if direct and exp.vendor_id:
+                    # the débours carries the file's customer (25/10/2026)
+                    partner = exp.file_id.partner_id.commercial_partner_id
                 postings = [(debit_account, partner, exp.amount, 0.0)]
                 if payable:
                     # The vendor's own payable account, with the vendor as
@@ -1486,19 +1952,10 @@ class LogisticsExpense(models.Model):
                 'move_type': 'entry',
                 'journal_id': exp.journal_id.id,
                 'logistics_file_id': exp.file_id.id,
+                'clearance_entry_type': 'payment',
                 'date': fields.Date.context_today(exp),
-                'ref': self.env._("%(exp)s — %(label)s",
-                                  exp=exp.name, label=exp._ledger_label()),
-                'line_ids': [
-                    fields.Command.create({
-                        'name': exp._ledger_label(),
-                        'account_id': account.id,
-                        'partner_id': counterparty.id if counterparty else False,
-                        'debit': debit, 'credit': credit,
-                        'analytic_distribution': analytic,
-                    })
-                    for account, counterparty, debit, credit in postings
-                ],
+                'ref': exp._entry_ref(),
+                'line_ids': exp._signed_lines(postings, analytic),
             })
             move.action_post()
             exp.write({
@@ -1507,6 +1964,9 @@ class LogisticsExpense(models.Model):
                 'date_settled': fields.Datetime.now(),
                 'settled_by_id': self.env.user.id,
             })
+            # the vendor is paid: their two legs are matched, no manual
+            # reconciliation (owner brief 25/10/2026)
+            exp._reconcile_payable_legs(exp.accrual_move_id, move)
             if exp.journal_id.type == 'cash':
                 exp._issue_cash_voucher()
 
@@ -1546,10 +2006,19 @@ class LogisticsExpense(models.Model):
                     "on it before submitting the justification - it is "
                     "the date the file's overall turnaround ends on.",
                     exp=exp.name, cat=exp.category_id.name))
-            # the receipts - never the cash voucher, which is not one
-            attachments = self.env['ir.attachment'].search_count([
-                ('res_model', '=', self._name), ('res_id', '=', exp.id),
-                ('clearance_kind', 'not in', ('voucher', 'signed'))])
+            # the receipts - never the cash voucher, which is not one,
+            # nor the bank's proof that the money left, which is not what
+            # it was spent on (owner 28/10/2026, item 25): at least one
+            # document attached since the advance was paid
+            domain = [('res_model', '=', self._name), ('res_id', '=', exp.id),
+                      ('res_field', '=', False),
+                      ('clearance_kind', 'not in', ('voucher', 'signed', 'payment'))]
+            if exp.date_settled:
+                # from the day it was paid: the upload's own time stamp is
+                # its transaction's, which a same-day payment may follow
+                domain.append(('create_date', '>=', fields.Datetime.to_datetime(
+                    fields.Datetime.to_datetime(exp.date_settled).date())))
+            attachments = self.env['ir.attachment'].search_count(domain)
             if not attachments:
                 raise UserError(self.env._(
                     "Attach the supporting documents to %s before sending "
@@ -1588,7 +2057,7 @@ class LogisticsExpense(models.Model):
             if exp.state == 'justification_ops_approved':
                 exp.company_id._clearance_check_approver('justification_finance')
             elif exp.state == 'justification_submitted':
-                exp.company_id._clearance_check_approver('justification')
+                exp._check_manager('justification')
             else:
                 raise UserError(self.env._(
                     "No justification is awaiting approval on %s.", exp.name))
@@ -1601,33 +2070,42 @@ class LogisticsExpense(models.Model):
                             | exp._clearance_users('settlement_key')))
 
     def action_justify(self):
-        """The Head of Service Operations accepts the documents as evidence of
-        what the money was spent on.
+        """The head of the service that keyed the advance accepts the
+        documents as evidence of what the money was spent on (owner
+        27/10/2026: the same head who approved the cost, no longer the
+        Head of Service Operations for everybody).
 
         It does not yet move anything: the reclassification is a
         movement between two accounts, so the Head of Service Finance signs it
         too (owner, 11/09/2026).
         """
         for exp in self:
-            exp.company_id._clearance_check_approver('justification')
+            exp._check_manager('justification')
             if exp.state != 'justification_submitted':
                 raise UserError(self.env._(
                     "%s has not been submitted for justification approval.",
                     exp.name))
             exp.write({'state': 'justification_ops_approved'})
             exp.message_post(body=self.env._(
-                "Justification accepted by Operations. It now awaits the "
-                "Head of Service Finance, who signs the reclassification."))
+                "Justification accepted by the head of service. It now "
+                "awaits the Head of Service Finance, who signs the "
+                "reclassification."))
 
     def action_justify_finance(self):
         """The Head of Service Finance signs it; the advance is reclassified from
         421101 to the engaged account and becomes billable."""
         for exp in self:
             exp.company_id._clearance_check_approver('justification_finance')
+            if not signs_own(self.env) and self.env.user in (
+                    exp.create_uid | exp.employee_id.user_id):
+                raise UserError(self.env._(
+                    "%s was requested by you, or stands against you: "
+                    "somebody else signs its justification.", exp.name))
             if exp.state != 'justification_ops_approved':
                 raise UserError(self.env._(
-                    "%s has not been accepted by Operations yet.", exp.name))
-            # The decision is the Head of Service Operations's; the entry that
+                    "%s has not been accepted by the head of service yet.",
+                    exp.name))
+            # The decision is the head of service's; the entry that
             # follows is the system's consequence of it. They hold the
             # operational authority, not accounting rights, so the
             # reclassification is written under sudo - the same reason the
@@ -1680,7 +2158,23 @@ class LogisticsExpense(models.Model):
                 amount=exp.amount, who=exp.employee_id.name))
 
     def action_reset_to_draft(self):
+        """The requester takes back a submitted request to correct it -
+        nothing further along, and never a cancelled one (owner
+        28/10/2026, item 17)."""
         for exp in self:
+            if exp.state != 'submitted':
+                raise UserError(self.env._(
+                    "Only a submitted disbursement goes back to draft, to "
+                    "be corrected by its requester (%s). A cancelled one "
+                    "stays cancelled: key a new one.", exp.name))
+            if not exp._is_requester():
+                raise UserError(self.env._(
+                    "%(exp)s is taken back by the person who requested "
+                    "it, %(who)s.", exp=exp.name, who=exp.create_uid.name))
+            if exp.file_id.state != 'in_progress':
+                raise UserError(self.env._(
+                    "%(file)s is no longer in progress: nothing on it goes "
+                    "back to draft.", file=exp.file_id.name))
             if exp.state in ('settlement_submitted', 'settlement_approved'):
                 raise UserError(self.env._(
                     "%s is with the Head of Service Finance or already approved for "
@@ -1690,4 +2184,4 @@ class LogisticsExpense(models.Model):
                     "%s already has a journal entry against it. Refuse it "
                     "instead - that reverses what was recognised - or "
                     "reverse the entry from Accounting first.", exp.name))
-            exp.state = 'draft'
+            exp.write({'state': 'draft', 'date_submitted': False})

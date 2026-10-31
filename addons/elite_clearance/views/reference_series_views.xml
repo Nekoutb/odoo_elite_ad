@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Owner brief 26/10/2026: one screen where the migration team types,
+         per series, the last reference TEESE used; the next document
+         created here continues from it. -->
+    <record id="clearance_reference_series_view_list" model="ir.ui.view">
+        <field name="name">clearance.reference.series.list</field>
+        <field name="model">clearance.reference.series</field>
+        <field name="arch" type="xml">
+            <list string="Reference Series" editable="bottom" create="0" delete="0">
+                <header>
+                    <!-- display="always": a list header button is otherwise
+                         shown only once a row is selected, and an empty list
+                         has none (owner, 26/10/2026) -->
+                    <button name="action_generate_missing" type="object" display="always"
+                            string="Generate the Missing Series" class="btn-secondary"/>
+                </header>
+                <field name="kind"/>
+                <field name="service_type_id"/>
+                <field name="declarable" optional="show"/>
+                <field name="prefix"/>
+                <field name="padding"/>
+                <field name="last_reference" placeholder="e.g. EL26IM993"/>
+                <field name="current_highest"/>
+                <field name="next_reference" decoration-bf="1"/>
+                <field name="company_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="clearance_reference_series_view_search" model="ir.ui.view">
+        <field name="name">clearance.reference.series.search</field>
+        <field name="model">clearance.reference.series</field>
+        <field name="arch" type="xml">
+            <search string="Reference Series">
+                <field name="service_type_id"/>
+                <filter name="files" string="Files" domain="[('kind', '=', 'file')]"/>
+                <filter name="invoices" string="Invoices" domain="[('kind', '=', 'billing')]"/>
+                <filter name="debit" string="Debit notes" domain="[('kind', '=', 'debit')]"/>
+                <filter name="credit" string="Credit notes" domain="[('kind', '=', 'credit')]"/>
+                <separator/>
+                <filter name="nd" string="Non-declarable customers" domain="[('declarable', '=', False)]"/>
+                <group>
+                    <filter name="group_kind" string="Document" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Opening the screen fills it: every service, every document,
+         so there is never an empty list to begin from. -->
+    <record id="action_clearance_reference_series_open" model="ir.actions.server">
+        <field name="name">Reference Series</field>
+        <field name="model_id" ref="model_clearance_reference_series"/>
+        <field name="state">code</field>
+        <field name="code">
+model.action_generate_missing()
+action = env['ir.actions.act_window']._for_xml_id('elite_clearance.action_clearance_reference_series')
+        </field>
+    </record>
+
+    <record id="action_clearance_reference_series" model="ir.actions.act_window">
+        <field name="name">Reference Series</field>
+        <field name="res_model">clearance.reference.series</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_kind': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No series yet</p>
+            <p>Press <b>Generate the Missing Series</b>: one row per service and per
+            document (file, invoice, debit note, credit note). Type the last reference
+            the old system used in each; the next document created here continues
+            from it.</p>
+        </field>
+    </record>
+
+</odoo>

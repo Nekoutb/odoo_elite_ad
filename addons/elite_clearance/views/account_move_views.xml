@@ -6,6 +6,11 @@
         <field name="model">account.move</field>
         <field name="inherit_id" ref="account.view_move_form"/>
         <field name="arch" type="xml">
+            <!-- preview and download, confirmed or not (owner 26/10/2026) -->
+            <xpath expr="//header" position="inside">
+                <button name="action_clearance_print" type="object" string="Preview / Download PDF"
+                        invisible="not logistics_file_id or state == 'cancel' or move_type not in ('out_invoice', 'out_refund')"/>
+            </xpath>
             <xpath expr="//sheet" position="inside">
                 <widget name="web_ribbon" title="Imported" bg_color="text-bg-secondary"
                         invisible="not is_legacy"/>
@@ -23,6 +28,11 @@
             <xpath expr="//field[@name='ref']" position="after">
                 <field name="logistics_file_id" invisible="not logistics_file_id"/>
                 <field name="is_legacy" invisible="1"/>
+            </xpath>
+            <!-- the reference is system-assigned on a clearance document
+                 (owner brief 26/10/2026): no hand-typed numbers -->
+            <xpath expr="//field[@name='name']" position="attributes">
+                <attribute name="readonly">logistics_file_id</attribute>
             </xpath>
         </field>
     </record>
@@ -72,7 +82,29 @@
                 <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger"
                         invisible="not clearance_voided"/>
             </xpath>
+            <!-- Odoo's own Credit Note, Cancel and Reset to Draft are
+                 hidden on a clearance document, and refused if called
+                 (owner 28/10/2026): the two buttons above replace them. -->
+            <xpath expr="//header/button[@name='action_reverse']" position="attributes">
+                <attribute name="invisible" add="logistics_file_id and move_type in ('out_invoice', 'out_refund')" separator=" or "/>
+            </xpath>
+            <xpath expr="//header/button[@name='button_cancel']" position="attributes">
+                <attribute name="invisible" add="logistics_file_id and move_type in ('out_invoice', 'out_refund')" separator=" or "/>
+            </xpath>
+            <xpath expr="//header/button[@name='button_draft']" position="attributes">
+                <attribute name="invisible" add="logistics_file_id and move_type in ('out_invoice', 'out_refund')" separator=" or "/>
+            </xpath>
             <xpath expr="//sheet" position="before">
+                <!-- Issued, then confirmed (owner 24/10/2026): the number is
+                     the invoice's from the moment it is issued, and the
+                     lines are frozen under it until it is confirmed. -->
+                <div class="alert alert-info mb-0" role="alert"
+                     invisible="not logistics_file_id or move_type != 'out_invoice' or state != 'draft' or is_legacy">
+                    <b>Issued, not yet confirmed.</b> Number <field name="name" readonly="1" class="fw-bold d-inline"/>
+                    is this invoice's and is not reused. Its lines and its client are frozen: Confirm posts
+                    it to the general ledger as it stands; a contested invoice is cancelled (Cancel Invoice)
+                    and the file billed again from the billing screen.
+                </div>
                 <div class="alert alert-danger mb-0" role="alert" invisible="not clearance_voided">
                     This invoice has been cancelled by Billing and the client owes nothing on it.
                     It stays posted because a posted entry is not unmade — the reversing entry is

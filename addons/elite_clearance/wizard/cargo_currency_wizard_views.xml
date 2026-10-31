@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="clearance_cargo_currency_wizard_view_form" model="ir.ui.view">
+        <field name="name">clearance.cargo.currency.wizard.form</field>
+        <field name="model">clearance.cargo.currency.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Cargo Currencies">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>Cargo Currencies</h1>
+                    </div>
+                    <p class="text-muted">
+                        The currencies a file's Valeur RVC may be declared in, besides the
+                        company's own. Pick any currency Odoo knows, active in Accounting or
+                        not: the list only decides what the file offers.
+                    </p>
+                    <group>
+                        <field name="company_id" invisible="1"/>
+                        <field name="company_currency_id" readonly="1"/>
+                        <field name="currency_ids" widget="many2many_tags"
+                               context="{'active_test': False}"
+                               options="{'no_create': True}"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_apply" type="object" string="Apply"
+                            class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"
+                            data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_clearance_cargo_currency_wizard" model="ir.actions.act_window">
+        <field name="name">Cargo Currencies</field>
+        <field name="res_model">clearance.cargo.currency.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

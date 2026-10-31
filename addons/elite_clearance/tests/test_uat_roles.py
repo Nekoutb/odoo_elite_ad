@@ -164,7 +164,7 @@ class TestUatRoles(TransactionCase):
         vals = {
             'partner_id': (partner or self.client).id,
             'service_type_id': self.service.id,
-            'customs_regime': 'im4', 'bl_awb_ref': self._ref(),
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': self._ref(),
             'client_reference': "CDE-UAT", 'supplier_name': "SHANDONG UAT",
             'customs_declaration_ref': "2026IM0540",
             'goods_description': "CARREAUX CERAMIQUE", 'cargo_value': 41250000.0,
@@ -243,11 +243,10 @@ class TestUatRoles(TransactionCase):
         return self._pay(self._signed(self._cost(file, description, amount, **kw)))
 
     def _sign_voucher(self, exp):
-        signed = self.env['ir.attachment'].with_user(self.cash_user).create({
-            'name': "avance_frais_signee.pdf", 'res_model': exp._name, 'res_id': 0,
-            'datas': RECEIPT})
-        exp.with_user(self.cash_user).write({'signed_voucher_ids': [(4, signed.id)]})
-        return signed
+        """Whoever collected the cash signs for it in the system - no
+        paper copy since 28/10/2026."""
+        exp.with_user(exp._cash_signoff_user()).action_sign_off_cash()
+        return exp
 
     def _ready(self, file=None, costs=((("Manutention", 100000), ("Surestaries", 250000)))):
         file = file or self._working()
@@ -353,7 +352,7 @@ class TestUatRoles(TransactionCase):
                        "the General Manager's page saves without administrator rights")
             self.env['clearance.settings.wizard'].with_user(self.gm).create(
                 {'clearance_invoice_complaint_days': before})
-            for field in ('clearance_oop_account_id', 'clearance_oop_payable_account_id',
+            for field in ('clearance_oop_account_id',
                           'clearance_advance_account_id', 'clearance_fee_account_id',
                           'clearance_commission_account_id', 'clearance_service_fee_account_id',
                           'clearance_file_fee_account_id', 'clearance_oop_undercharge_account_id',
@@ -363,8 +362,8 @@ class TestUatRoles(TransactionCase):
             tax = company.clearance_service_tax_ids
             self.check(tax and tax.type_tax_use == 'sale' and abs(tax.amount - 19.25) < 0.01,
                        "VAT on Service Fees is a 19.25% sale tax")
-            self.check(company.clearance_oop_account_id != company.clearance_oop_payable_account_id,
-                       "the two 471 accounts differ")
+            self.check(company.clearance_oop_account_id.reconcile,
+                       "the débours account is reconcilable")
 
         with self.case('UAT-01b', "Numbering continues from the old system", 'GM'):
             service = self.service.with_user(self.gm)
@@ -389,15 +388,16 @@ class TestUatRoles(TransactionCase):
             self.check('action_approve_opening' in self._arch(self.csm), "the CS head sees Approve Opening")
             self.check('action_approve_opening' not in self._arch(self.opsm), "the Ops head does not")
             self.check('action_mark_complete' in self._arch(self.csm), "the CS head sees Close the File")
-            self.check('action_mark_complete' not in self._arch(self.bill), "Billing does not")
+            self.check('action_mark_complete' in self._arch(self.bill), "Billing sees it too (24/10/2026)")
             for user in self.roles.values():
                 self.env['clearance.task'].with_user(user).search([], limit=1)
 
-        with self.case('UAT-02b', "The Clearance Administrator passes every gate", 'ADM'):
+        with self.case('UAT-02b', "The Clearance Administrator passes every gate, their own requests included", 'ADM'):
             adm = self.adm
             file = self._file(user=adm)
             self._receive(file)
             file.with_user(adm).action_request_opening()
+            # the one role that signs its own requests (owner 28/10/2026)
             file.with_user(adm).action_approve_opening()
             exp = self._cost(file, user=adm)
             exp = exp.with_user(adm)
@@ -412,8 +412,8 @@ class TestUatRoles(TransactionCase):
                          "Settings → Users is not theirs")
             company.clearance_expense_approver_ids = [(6, 0, self.opsm.ids)]
             try:
-                other = self._cost(file, "Scanner", 20000, user=adm)
-                other.with_user(adm).action_submit()
+                other = self._cost(file, "Scanner", 20000, user=self.ops)
+                other.with_user(self.ops).action_submit()
                 other.with_user(adm).action_approve()
             finally:
                 company.clearance_expense_approver_ids = [(5, 0, 0)]
@@ -443,11 +443,18 @@ class TestUatRoles(TransactionCase):
             self.check(file.not_containerised and not file.container_count,
                        "Not Containerised clears the container figures")
 
-        with self.case('UAT-04', "Every team sees every file, draft included", 'CS, OPS, TR'):
+        with self.case('UAT-04', "A draft is Customer Service's; every team sees the file once work starts", 'CS, OPS, TR'):
             file = self._file()
             for user in (self.ops, self.tr):
+                self.check(not self.env['logistics.file'].with_user(user).search([('id', '=', file.id)]),
+                           "%s does not see the draft (28/10/2026)" % user.name)
+            self.check(self.env['logistics.file'].with_user(self.cs).search([('id', '=', file.id)]),
+                       "Customer Service does")
+            self._receive(file)
+            self._open(file)
+            for user in (self.ops, self.tr):
                 self.check(self.env['logistics.file'].with_user(user).search([('id', '=', file.id)]),
-                           "%s sees the draft" % user.name)
+                           "%s sees it once work has started" % user.name)
                 with Form(file.with_user(user)):
                     pass
 
@@ -473,15 +480,15 @@ class TestUatRoles(TransactionCase):
                            for m in second.message_ids), "the author is notified with the reason")
             second.with_user(self.cs).action_request_opening()
 
-        with self.case('UAT-05', "Receive the documents", 'OPS'):
+        with self.case('UAT-05', "Receive the documents", 'CS'):
             file = self._file()
-            lines = file.document_ids.with_user(self.ops)
+            lines = file.document_ids.with_user(self.cs)
             self.check(lines, "a checklist was generated from the service type")
             lines[:2].write({'received': True})
             self.check(all(lines[:2].mapped('date_received')), "Received On stamps itself")
-            self._attach(file, "connaissement.pdf", self.ops)
+            self._attach(file, "connaissement.pdf", self.cs)
             self.check(file.attachment_ids, "the dropped file is listed")
-        self.na('UAT-05', "Drag-and-drop anywhere on the checklist area", 'OPS',
+        self.na('UAT-05', "Drag-and-drop anywhere on the checklist area", 'CS',
                 "browser only - covered by the expense dialog tour")
 
         with self.case('UAT-06', "A missing document goes through a waiver", 'CS, CSM'):
@@ -505,10 +512,12 @@ class TestUatRoles(TransactionCase):
         with self.case('UAT-07', "Key a disbursement and submit it in one press", 'OPS'):
             file = self._working()
             Wizard = self.env['logistics.expense.capture.wizard'].with_user(self.ops)
-            Wizard.with_context(active_id=file.id).create({
+            dialog = Wizard.with_context(active_id=file.id).create({
                 'category_id': self.category.id, 'description': "Manutention terminal",
                 'amount': 150000, 'journal_id': self.cash.id,
-                'vendor_id': self.vendor.id}).action_submit_close()
+                'vendor_id': self.vendor.id})
+            self._attach(dialog, "devis.pdf", self.ops)
+            dialog.action_submit_close()
             Wizard.with_context(active_id=file.id).create({
                 'category_id': self.category.id, 'description': "Frais de transit",
                 'amount': 50000, 'journal_id': self.cash.id,
@@ -534,7 +543,8 @@ class TestUatRoles(TransactionCase):
             self.check(self._queued(self.opsm, 'expense_approve', exp), "the Ops head's queue")
             exp.with_user(self.opsm).action_approve()
             self.check(exp.state == 'approved' and exp.approved_by_id == self.opsm, "approved, recorded against the head")
-            self.check(not exp.accrual_move_id, "no journal entry yet")
+            self.check(exp.accrual_move_id and exp.accrual_move_id.state == 'posted',
+                       "recognised against the vendor on approval (25/10/2026)")
             cs_cost = self._cost(file, "Photocopies", 5000, user=self.cs)
             cs_cost.with_user(self.cs).action_submit()
             self.check(self._queued(self.csm, 'expense_approve', cs_cost)
@@ -556,14 +566,17 @@ class TestUatRoles(TransactionCase):
                        "Finance's queue has it without anybody sending it")
             exp.with_user(self.fin).write({'journal_id': self.bank.id})
             self.check(exp.payment_mode == 'electronic', "the mode follows the channel")
-            exp.with_user(self.fin).action_submit_settlement()
             move = exp.accrual_move_id
+            exp.with_user(self.fin).action_submit_settlement()
+            self.check(exp.accrual_move_id == move, "sending it posts nothing new")
             self.check(move and move.state == 'posted' and move.journal_id == self.misc_journal,
                        "an entry posted in the miscellaneous journal")
             debit = move.line_ids.filtered(lambda l: l.debit)
             credit = move.line_ids.filtered(lambda l: l.credit)
-            self.check(debit.account_id == self.pending and credit.account_id == self.vendor.property_account_payable_id,
-                       "Dr Debours a engager / Cr the vendor's payable")
+            self.check(debit.account_id == self.pending and debit.partner_id == self.client
+                       and credit.account_id == self.vendor.property_account_payable_id
+                       and credit.partner_id == self.vendor,
+                       "Dr Debours a engager (the customer) / Cr 401 (the vendor)")
             self.check(all(move.line_ids.mapped('analytic_distribution')), "every line carries the analytic")
 
         with self.case('UAT-10', "The Head of Service Finance signs the settlement", 'FINM'):
@@ -588,12 +601,16 @@ class TestUatRoles(TransactionCase):
             self.check(exp.cash_voucher_ids, "the voucher was printed into its box")
             self.check(not exp.payment_evidence_ids and exp.request_document_ids, "request documents stay apart")
             move = exp.settlement_move_id
-            self.check(move and len(move.line_ids) == 4, "four lines")
-            label = "%s / %s" % (self.category.name, file.name)
-            self.check(all(l.name == label for l in move.line_ids), "every line reads category / file: %s" % move.line_ids.mapped('name'))
+            self.check(move and len(move.line_ids) == 4 and self.pending in move.line_ids.account_id and self.engaged in move.line_ids.account_id,
+                       "four lines: Dr 401 / Cr the till, and Dr Debours engages / Cr Debours a engager")
+            label = "%s — Manutention" % file.name
+            self.check(all(l.name == label for l in move.line_ids), "every line reads file — description: %s" % move.line_ids.mapped('name'))
             accounts = move.line_ids.mapped('account_id')
-            self.check(self.engaged in accounts and self.pending in accounts
-                       and self.cash.default_account_id in accounts, "the four accounts")
+            self.check(self.vendor.property_account_payable_id in accounts
+                       and self.cash.default_account_id in accounts, "the vendor and the till")
+            legs = (exp.accrual_move_id + move).line_ids.filtered(
+                lambda l: l.account_id == self.vendor.property_account_payable_id)
+            self.check(len(legs) == 2 and all(legs.mapped('reconciled')), "the two 401 legs matched")
             html = self._html('elite_clearance.report_cash_voucher', exp)
             self.check("AVANCE FRAIS" in html and self.client.clearance_invoice_name in html
                        and "Commissionnaire" in html, "the voucher prints title, client and tagline")
@@ -608,9 +625,9 @@ class TestUatRoles(TransactionCase):
             file.sudo().customs_fee_amount = 100000
             self.refused(lambda: file.with_user(self.opsm).action_close_operations(),
                          "refused while the voucher is unsigned")
-            signed = self._sign_voucher(exp)
-            self.check(signed in exp.signed_voucher_ids and signed not in exp.request_document_ids
-                       and signed.clearance_kind == 'signed', "the signed copy sits in its own box")
+            self._sign_voucher(exp)
+            self.check(exp.cash_signoff_date and exp.cash_signoff_user_id,
+                       "signed for in the system, with who and when")
             file.with_user(self.opsm).action_close_operations()
             self.check(file.state == 'ops_closed', "closed once signed")
 
@@ -712,9 +729,13 @@ class TestUatRoles(TransactionCase):
             self.check(file.unjustified_advance_total == 40000, "an unjustified advance")
             self.refused(lambda: file.with_user(self.opsm).action_close_operations(), "refused while the advance is unjustified")
             self.refused(lambda: file.with_user(self.opsm).action_request_advance_waiver(), "a waiver needs its explanation")
-            file.with_user(self.opsm).write({'advance_waiver_reason': "Justificatifs attendus la semaine prochaine."})
-            file.with_user(self.opsm).action_request_advance_waiver()
-            file.with_user(self.opsm).action_approve_advance_waiver()
+            file.with_user(self.ops).write({'advance_waiver_reason': "Justificatifs attendus la semaine prochaine."})
+            file.with_user(self.ops).action_request_advance_waiver()
+            # the head who approved the advance does not waive it
+            # (owner 28/10/2026, role audit item 18)
+            self.refused(lambda: file.with_user(self.opsm).action_approve_advance_waiver(),
+                         "the head who approved the advance does not waive it")
+            file.with_user(self.adm).action_approve_advance_waiver()
             file.with_user(self.opsm).action_close_operations()
             self.check(file.state == 'ops_closed' and file.unjustified_advance_total == 40000,
                        "the waiver releases the file, never the money")
@@ -801,13 +822,16 @@ class TestUatRoles(TransactionCase):
             self.check(invoices and invoices.state == 'posted', "Resume Billing issues the invoice")
             adjust = invoices.invoice_line_ids.filtered(lambda l: l.clearance_category == 'adjustment')
             self.check(adjust and adjust.account_id == self.under, "the undercharge on its own P&L account")
-            # offsetting lines still need the review; the refusal resets the figures
+            # offsetting lines need no review (24/10/2026); a pair that does
+            # not cancel out does, and the refusal resets the figures
             second = self._ready()
             w = self._wizard(second)
             a, b = w.debours_line_ids[0], w.debours_line_ids[1]
             a.write({'amount_recharged': a.amount_engaged + 30000, 'comment': "Majoration."})
             b.write({'amount_recharged': b.amount_engaged - 30000, 'comment': "Geste."})
-            self.check(w.needs_review, "the pair that cancels out still needs the review")
+            self.check(not w.needs_review, "the pair that cancels out needs no review")
+            b.write({'amount_recharged': b.amount_engaged - 20000})
+            self.check(w.needs_review, "a pair that does not cancel out does")
             w.action_submit_for_review()
             self.refused(lambda: self._refuse(self.opsm, second, 'action_refuse_recharge', ""), "no empty reason")
             self._refuse(self.opsm, second, 'action_refuse_recharge', "Pas d'accord.")
@@ -877,7 +901,8 @@ class TestUatRoles(TransactionCase):
             inv = self._bill(file, post=False)
             self.check(inv.state == 'draft' and inv.name in ('/', False) or inv.name.startswith('EL'), "draft first")
             inv.with_user(self.bill).action_post()
-            self.check(re.match(r'EL\d\dIM\d{4}$', inv.name or ''), "final number EL26IM…, got %s" % inv.name)
+            # 3 digits since 26/10/2026 (EL26IM994, as TEESE wrote it)
+            self.check(re.match(r'EL\d\dIM\d{3,4}$', inv.name or ''), "final number EL26IM…, got %s" % inv.name)
             advances = file.advance_had_amount + file.advance_had_vat_amount + file.advance_other_amount
             self.check(abs(file.invoice_balance_due - (inv.amount_total - advances)) < 1,
                        "balance due %s = total %s less advances %s" % (file.invoice_balance_due, inv.amount_total, advances))
@@ -942,15 +967,15 @@ class TestUatRoles(TransactionCase):
             self.check(sum(second.invoice_line_ids.filtered(lambda l: l.clearance_category == 'debours').mapped('price_subtotal')) == 90000,
                        "for the new cost alone")
 
-        with self.case('UAT-28', "The Head of Customer Service closes the file", 'BILL, CSM'):
+        with self.case('UAT-28', "Billing closes the file once the bill is issued", 'BILL, CSM'):
             file = self._ready()
             inv = self._bill(file, post=False)
-            self.check(file not in self._queue(self.csm, 'file_close').mapped('file_id'), "not in the queue until posted")
+            self.check(file in self._queue(self.bill, 'file_close').mapped('file_id'), "in Billing's close queue once issued")
+            self.check(file in self._queue(self.csm, 'file_close').mapped('file_id'), "and in the CS head's")
+            file.with_user(self.bill).action_mark_complete()
+            self.check(file.state == 'done', "Closed by Billing")
             inv.with_user(self.bill).action_post()
-            self.refused(lambda: file.with_user(self.bill).action_mark_complete(), "Billing has no Close the File")
-            self.check(file in self._queue(self.csm, 'file_close').mapped('file_id'), "the CS head's queue")
-            file.with_user(self.csm).action_mark_complete()
-            self.check(file.state == 'done', "Closed")
+            self.check(inv.state == 'posted' and file.state == 'done', "confirmed on the closed file")
 
         with self.case('UAT-29', "A closed file is closed", 'BILL, OPSM'):
             file = self._ready()

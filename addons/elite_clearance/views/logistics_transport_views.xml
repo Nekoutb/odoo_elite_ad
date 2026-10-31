@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============================================================
+         The quotation, keyed in a dialog from the request (owner
+         27/10/2026). No chatter, no header: a row keyed in a one2many
+         dialog has no database id until the request is saved. Retained
+         is the approvers' (owner 28/10/2026): readonly here.
+         ============================================================ -->
+    <record id="logistics_transport_quotation_view_form" model="ir.ui.view">
+        <field name="name">logistics.transport.quotation.form</field>
+        <field name="model">logistics.transport.quotation</field>
+        <field name="arch" type="xml">
+            <form string="Transport Quotation">
+                <field name="state" invisible="1"/>
+                <field name="approved_vendor_ids" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <group>
+                    <group string="Transporter">
+                        <field name="vendor_id" options="{'no_create': True, 'no_open': True}"
+                               readonly="state not in ('draft', 'rejected')"/>
+                        <field name="vendor_phone"/>
+                        <field name="vendor_email"/>
+                        <field name="date" readonly="state not in ('draft', 'rejected')"/>
+                        <field name="vendor_reference" readonly="state not in ('draft', 'rejected')"/>
+                    </group>
+                    <group string="Transport">
+                        <field name="object_description"/>
+                        <field name="delivery_location"/>
+                        <field name="transport_amount" options="{'no_symbol': True}"
+                               readonly="state not in ('draft', 'rejected')"/>
+                        <field name="extra_total" options="{'no_symbol': True}"/>
+                        <field name="amount_total" options="{'no_symbol': True}" class="fw-bold"/>
+                        <field name="is_selected" readonly="1"/>
+                    </group>
+                </group>
+                <separator string="Additional costs quoted"/>
+                <field name="extra_line_ids" readonly="state not in ('draft', 'rejected')">
+                    <list editable="bottom">
+                        <field name="name" placeholder="e.g. waiting time, escort, crane"/>
+                        <field name="amount" options="{'no_symbol': True}" sum="Total"/>
+                        <field name="currency_id" column_invisible="1"/>
+                    </list>
+                </field>
+                <group>
+                    <group string="Payment Terms">
+                        <field name="payment_scheme" widget="radio"
+                               readonly="state not in ('draft', 'rejected')"/>
+                        <field name="advance_percent" invisible="payment_scheme != 'advance'"
+                               required="payment_scheme == 'advance'"
+                               readonly="state not in ('draft', 'rejected')"/>
+                        <field name="advance_amount" invisible="payment_scheme != 'advance'"
+                               options="{'no_symbol': True}"/>
+                        <field name="balance_percent" invisible="payment_scheme != 'advance'"/>
+                        <field name="balance_amount" invisible="payment_scheme != 'advance'"
+                               options="{'no_symbol': True}"/>
+                        <field name="condition_id" options="{'no_create': True, 'no_open': True}"
+                               readonly="state not in ('draft', 'rejected')"/>
+                        <field name="payment_conditions" readonly="state not in ('draft', 'rejected')"
+                               placeholder="when the advance and the balance are due, and on what"/>
+                    </group>
+                    <group string="Additional Costs">
+                        <field name="additional_costs_clause" nolabel="1" colspan="2"
+                               readonly="state not in ('draft', 'rejected')"/>
+                    </group>
+                </group>
+                <separator string="Documents: the offer, the e-mails"/>
+                <field name="attachment_ids" widget="clearance_documents"
+                       nolabel="1" colspan="2"/>
+                <field name="notes" placeholder="anything else worth knowing about this offer"
+                       readonly="state not in ('draft', 'rejected')"/>
+                <footer>
+                    <button string="Save" special="save" class="btn-primary"/>
+                    <button string="Discard" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================
+         The request: the quotations, the three signatures, the order
+         ============================================================ -->
+    <record id="logistics_transport_request_view_form" model="ir.ui.view">
+        <field name="name">logistics.transport.request.form</field>
+        <field name="model">logistics.transport.request</field>
+        <field name="arch" type="xml">
+            <form string="Transport Quotations">
+                <field name="clearance_approvals" invisible="1"/>
+                <header>
+                    <button name="action_submit" type="object" string="Submit for Approval"
+                            class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_amend" type="object" string="Amend the Quotations"
+                            class="oe_highlight" invisible="state != 'rejected'"/>
+                    <!-- the three signatures, in order; the model refuses
+                         the wrong signatory -->
+                    <button name="action_approve_ops" type="object" string="Retain &amp; Approve (Head of Service Operations)"
+                            class="oe_highlight" invisible="(state != 'submitted') or not (',transport_ops,' in clearance_approvals)"
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_named_approver"/>
+                    <button name="action_approve_cs" type="object" string="Approve (Head of Customer Service)"
+                            class="oe_highlight" invisible="(state != 'ops_approved') or not (',transport_cs,' in clearance_approvals)"
+                            groups="elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_named_approver"/>
+                    <button name="action_approve_gm" type="object" string="Approve and Send the Order (General Manager)"
+                            class="oe_highlight" invisible="(state != 'cs_approved') or not (',transport_gm,' in clearance_approvals)"
+                            groups="elite_clearance.group_clearance_manager,elite_clearance.group_clearance_named_approver"
+                            confirm="Approving issues the purchase order to the transporter and creates the disbursement(s) on the file, already approved, for Finance to pay. Continue?"/>
+                    <button name="action_open_rejection" type="object"
+                            context="{'rejection_method': 'action_refuse'}" string="Refuse"
+                            invisible="(state not in ('submitted', 'ops_approved', 'cs_approved')) or not ((state == 'submitted' and ',transport_ops,' in clearance_approvals) or (state == 'ops_approved' and ',transport_cs,' in clearance_approvals) or (state == 'cs_approved' and ',transport_gm,' in clearance_approvals))"
+                            groups="elite_clearance.group_clearance_ops_manager,elite_clearance.group_clearance_customer_service_manager,elite_clearance.group_clearance_manager,elite_clearance.group_clearance_named_approver"/>
+                    <button name="action_print_order" type="object" string="Print Purchase Order"
+                            invisible="not order_name"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state not in ('draft', 'rejected')"
+                            confirm="Cancel this request? The quotations stay on record."/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,submitted,ops_approved,cs_approved,approved"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="state != 'rejected'">
+                        <b>Refused</b> by <field name="rejected_by_id" readonly="1" class="oe_inline"/>
+                        (<field name="rejected_stage" readonly="1" class="oe_inline"/>):
+                        <field name="rejection_reason" readonly="1" nolabel="1" class="d-block mt-1"/>
+                        Press <b>Amend the Quotations</b>, correct them and submit again.
+                    </div>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="state not in ('draft', 'rejected') or quotations_ok">
+                        <field name="required_quotation_count" readonly="1" class="oe_inline"/>
+                        quotation(s) from approved transporters are needed for this amount
+                        (<field name="tier_label" readonly="1" class="oe_inline"/>);
+                        <field name="quotation_count" readonly="1" class="oe_inline"/> documented so far.
+                    </div>
+                    <div class="alert alert-success" role="alert" invisible="not order_name">
+                        Purchase order <field name="order_name" readonly="1" class="oe_inline"/>
+                        of <field name="order_date" readonly="1" class="oe_inline"/>
+                        <span invisible="not order_sent">e-mailed to the transporter.</span>
+                        <span invisible="order_sent">— the transporter has no e-mail address: print it and hand it over.</span>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="file_id" readonly="state != 'draft'"
+                                   options="{'no_create': True}"/>
+                            <field name="partner_id"/>
+                            <field name="category_id" readonly="state not in ('draft', 'rejected')"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="object_description" readonly="state not in ('draft', 'rejected')"
+                                   placeholder="e.g. 2 x 40' containers of ceramic tiles"/>
+                            <field name="delivery_location" required="1" readonly="state not in ('draft', 'rejected')"
+                                   placeholder="e.g. Entrepôt client, Bonabéri, Douala"/>
+                        </group>
+                        <group>
+                            <field name="requester_id"/>
+                            <field name="originating_team"/>
+                            <field name="date_requested"/>
+                            <field name="selected_quotation_id"/>
+                            <field name="amount_total" options="{'no_symbol': True}" class="fw-bold"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="quotations_ok" invisible="1"/>
+                            <field name="order_sent" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Quotations" name="quotations">
+                            <p class="text-muted">
+                                As many quotations as you see fit, from the approved
+                                transporters; attach each offer and its e-mails on its own
+                                quotation. You retain none: the Head of Service Operations
+                                retains one as they sign, and the two other signatures confirm it.
+                            </p>
+                            <field name="quotation_ids" readonly="state not in ('draft', 'rejected')"
+                                   context="{'default_request_id': id, 'form_view_ref': 'elite_clearance.logistics_transport_quotation_view_form'}">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="vendor_id"/>
+                                    <field name="vendor_phone"/>
+                                    <field name="date"/>
+                                    <field name="transport_amount" options="{'no_symbol': True}"/>
+                                    <field name="extra_total" options="{'no_symbol': True}"/>
+                                    <field name="amount_total" options="{'no_symbol': True}"/>
+                                    <field name="payment_scheme"/>
+                                    <field name="advance_percent"/>
+                                    <field name="is_selected"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <button name="action_print" type="object" icon="fa-print" title="Print the quotation"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Approvals" name="approvals">
+                            <group>
+                                <group>
+                                    <field name="ops_approved_by_id"/>
+                                    <field name="ops_approved_date"/>
+                                    <field name="cs_approved_by_id"/>
+                                    <field name="cs_approved_date"/>
+                                </group>
+                                <group>
+                                    <field name="gm_approved_by_id"/>
+                                    <field name="gm_approved_date"/>
+                                    <field name="order_name"/>
+                                    <field name="order_date"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Disbursements" name="expenses" invisible="not expense_ids">
+                            <field name="expense_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="description"/>
+                                    <field name="vendor_id"/>
+                                    <field name="amount" options="{'no_symbol': True}"/>
+                                    <field name="state"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Other Documents" name="documents">
+                            <p class="text-muted">E-mails and papers that belong to the request as a whole rather than to one offer.</p>
+                            <field name="attachment_ids" widget="clearance_documents" nolabel="1" colspan="2"/>
+                            <field name="notes" placeholder="notes for the approvers"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="logistics_transport_request_view_list" model="ir.ui.view">
+        <field name="name">logistics.transport.request.list</field>
+        <field name="model">logistics.transport.request</field>
+        <field name="arch" type="xml">
+            <list string="Transport Quotations" decoration-danger="state == 'rejected'"
+                  decoration-success="state == 'approved'" decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="date_requested"/>
+                <field name="file_id"/>
+                <field name="partner_id"/>
+                <field name="object_description"/>
+                <field name="delivery_location" optional="hide"/>
+                <field name="requester_id"/>
+                <field name="vendor_id"/>
+                <field name="quotation_count" string="Quotations"/>
+                <field name="amount_total" options="{'no_symbol': True}" sum="Total"/>
+                <field name="order_name" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-info="state in ('submitted', 'ops_approved', 'cs_approved')"
+                       decoration-success="state == 'approved'"
+                       decoration-danger="state == 'rejected'"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="logistics_transport_request_view_search" model="ir.ui.view">
+        <field name="name">logistics.transport.request.search</field>
+        <field name="model">logistics.transport.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="file_id"/>
+                <field name="partner_id"/>
+                <field name="vendor_id"/>
+                <field name="object_description"/>
+                <filter name="mine" string="My requests" domain="[('requester_id', '=', uid)]"/>
+                <filter name="awaiting" string="Awaiting approval"
+                        domain="[('state', 'in', ('submitted', 'ops_approved', 'cs_approved'))]"/>
+                <filter name="rejected" string="Refused" domain="[('state', '=', 'rejected')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_file" string="File" context="{'group_by': 'file_id'}"/>
+                    <filter name="group_vendor" string="Transporter" context="{'group_by': 'vendor_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_logistics_transport_request" model="ir.actions.act_window">
+        <field name="name">Transport Quotations</field>
+        <field name="res_model">logistics.transport.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="logistics_transport_request_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No transport quotation yet</p>
+            <p>A transport cost is quoted before it is keyed: document the transporters' offers on a file, retain one, and submit it for the three signatures. The order goes to the transporter and the disbursement lands with Finance by itself.</p>
+        </field>
+    </record>
+
+    <!-- ============================================================
+         the standard payment conditions (Settings)
+         ============================================================ -->
+    <record id="logistics_transport_condition_view_list" model="ir.ui.view">
+        <field name="name">logistics.transport.condition.list</field>
+        <field name="model">logistics.transport.condition</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="text"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_logistics_transport_condition" model="ir.actions.act_window">
+        <field name="name">Transport Payment Conditions</field>
+        <field name="res_model">logistics.transport.condition</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No standard condition yet</p>
+            <p>Word the conditions under which an advance and a balance are due, once; the agent picks one on the quotation and may still edit it.</p>
+        </field>
+    </record>
+
+</odoo>

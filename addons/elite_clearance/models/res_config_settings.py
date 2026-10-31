@@ -14,10 +14,18 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.clearance_misc_journal_id', readonly=False)
     clearance_sale_journal_id = fields.Many2one(
         related='company_id.clearance_sale_journal_id', readonly=False)
+    clearance_receivable_debours_account_id = fields.Many2one(
+        related='company_id.clearance_receivable_debours_account_id', readonly=False)
+    clearance_receivable_had_account_id = fields.Many2one(
+        related='company_id.clearance_receivable_had_account_id', readonly=False)
+    clearance_receivable_services_account_id = fields.Many2one(
+        related='company_id.clearance_receivable_services_account_id', readonly=False)
     clearance_service_tax_ids = fields.Many2many(
         related='company_id.clearance_service_tax_ids', readonly=False)
     clearance_manifesting_vendor_ids = fields.Many2many(
         related='company_id.clearance_manifesting_vendor_ids', readonly=False)
+    clearance_non_declarable_journal_ids = fields.Many2many(
+        related='company_id.clearance_non_declarable_journal_ids', readonly=False)
     clearance_invoice_title = fields.Char(
         related='company_id.clearance_invoice_title', readonly=False)
     clearance_letterhead_tagline = fields.Char(
@@ -32,6 +40,8 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.clearance_invoice_complaint_days', readonly=False)
     clearance_tonnes_per_container = fields.Float(
         related='company_id.clearance_tonnes_per_container', readonly=False)
+    clearance_cargo_currency_ids = fields.Many2many(
+        related='company_id.clearance_cargo_currency_ids', readonly=False)
     clearance_invoice_bank_ids = fields.Many2many(
         related='company_id.clearance_invoice_bank_ids', readonly=False)
     clearance_waiver_approver_ids = fields.Many2many(
@@ -57,6 +67,8 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.clearance_legacy_oop_account_id', readonly=False)
     clearance_oop_gain_account_id = fields.Many2one(
         related='company_id.clearance_oop_gain_account_id', readonly=False)
+    clearance_migration_suspense_account_id = fields.Many2one(
+        related='company_id.clearance_migration_suspense_account_id', readonly=False)
     clearance_oop_loss_account_id = fields.Many2one(
         related='company_id.clearance_oop_loss_account_id', readonly=False)
     clearance_vat_account_id = fields.Many2one(
@@ -102,3 +114,24 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.clearance_reopen_imported_approver_ids', readonly=False)
     clearance_advance_waiver_approver_ids = fields.Many2many(
         related='company_id.clearance_advance_waiver_approver_ids', readonly=False)
+    # transport quotations (owner 27/10/2026)
+    clearance_transport_tier1_max = fields.Float(
+        related='company_id.clearance_transport_tier1_max', readonly=False)
+    clearance_transport_tier2_max = fields.Float(
+        related='company_id.clearance_transport_tier2_max', readonly=False)
+    clearance_transport_tier1_quotes = fields.Integer(
+        related='company_id.clearance_transport_tier1_quotes', readonly=False)
+    clearance_transport_tier2_quotes = fields.Integer(
+        related='company_id.clearance_transport_tier2_quotes', readonly=False)
+    clearance_transport_tier3_quotes = fields.Integer(
+        related='company_id.clearance_transport_tier3_quotes', readonly=False)
+    clearance_transport_vendor_ids = fields.Many2many(
+        related='company_id.clearance_transport_vendor_ids', readonly=False)
+    clearance_transport_extra_clause = fields.Text(
+        related='company_id.clearance_transport_extra_clause', readonly=False)
+    clearance_transport_ops_approver_ids = fields.Many2many(
+        related='company_id.clearance_transport_ops_approver_ids', readonly=False)
+    clearance_transport_cs_approver_ids = fields.Many2many(
+        related='company_id.clearance_transport_cs_approver_ids', readonly=False)
+    clearance_transport_gm_approver_ids = fields.Many2many(
+        related='company_id.clearance_transport_gm_approver_ids', readonly=False)

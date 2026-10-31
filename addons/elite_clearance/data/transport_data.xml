@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- Transport quotations (owner 27/10/2026): the request, each
+             transporter's quotation and the purchase order each carry a
+             number, the year in every prefix. -->
+        <record id="seq_logistics_transport_request" model="ir.sequence">
+            <field name="name">Transport Quotation Request</field>
+            <field name="code">logistics.transport.request</field>
+            <field name="prefix">DCT/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_logistics_transport_quotation" model="ir.sequence">
+            <field name="name">Transport Quotation</field>
+            <field name="code">logistics.transport.quotation</field>
+            <field name="prefix">COT/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_logistics_transport_order" model="ir.sequence">
+            <field name="name">Transport Purchase Order</field>
+            <field name="code">logistics.transport.order</field>
+            <field name="prefix">BC/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <!-- Three standard conditions to start from; the General Manager
+             rewords them under Configuration -> Transport Payment Conditions. -->
+        <record id="transport_condition_delivery" model="logistics.transport.condition">
+            <field name="name">Solde à la livraison</field>
+            <field name="sequence">10</field>
+            <field name="text">Avance versée avant le chargement ; solde payable à la livraison, sur présentation du bon de livraison signé par le client.</field>
+        </record>
+        <record id="transport_condition_invoice" model="logistics.transport.condition">
+            <field name="name">Solde à réception de facture</field>
+            <field name="sequence">20</field>
+            <field name="text">Avance versée avant le chargement ; solde payable à réception de la facture du transporteur accompagnée du bon de livraison signé.</field>
+        </record>
+        <record id="transport_condition_full" model="logistics.transport.condition">
+            <field name="name">Paiement intégral à la fin</field>
+            <field name="sequence">30</field>
+            <field name="text">Paiement intégral à la fin de la prestation, sur présentation de la facture et du bon de livraison signé par le client.</field>
+        </record>
+
+        <!-- The purchase order sent to the transporter the moment the
+             General Manager signs. Vendor-facing, so in French; the
+             printed order is attached by the action, not the template. -->
+        <record id="mail_template_transport_order" model="mail.template">
+            <field name="name">Clearance: transport purchase order to the transporter</field>
+            <field name="model_id" ref="model_logistics_transport_request"/>
+            <field name="subject">Bon de commande transport {{ object.order_name }} - dossier {{ object.file_id.name }}</field>
+            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to">{{ object.vendor_id.id }}</field>
+            <field name="lang">{{ object.vendor_id.lang }}</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Bonjour,</p>
+    <p>
+        Veuillez trouver ci-joint notre bon de commande
+        <strong t-out="object.order_name or ''"/> relatif au transport de
+        <t t-out="object.object_description or ''"/> vers
+        <t t-out="object.delivery_location or ''"/>
+        (dossier <strong t-out="object.file_id.name or ''"/>), établi sur la base de votre cotation
+        <t t-out="object.selected_quotation_id.name or ''"/>.
+    </p>
+    <p>
+        Montant : <strong t-out="object.amount_total" t-options="{'widget': 'monetary', 'display_currency': object.currency_id}"/><br/>
+        <t t-if="object.selected_quotation_id.payment_scheme == 'advance'">
+            Avance : <t t-out="object.selected_quotation_id.advance_amount" t-options="{'widget': 'monetary', 'display_currency': object.currency_id}"/> ;
+            solde : <t t-out="object.selected_quotation_id.balance_amount" t-options="{'widget': 'monetary', 'display_currency': object.currency_id}"/>.
+        </t>
+        <t t-else="">Paiement intégral à la fin de la prestation.</t>
+    </p>
+    <p t-if="object.selected_quotation_id.additional_costs_clause">
+        <t t-out="object.selected_quotation_id.additional_costs_clause"/>
+    </p>
+    <p>
+        Nous vous remercions de bien vouloir nous retourner le bon de commande signé pour accord.
+    </p>
+    <p>Cordialement,<br/><t t-out="user.name or ''"/><br/><t t-out="object.company_id.name or ''"/></p>
+</div>
+            </field>
+        </record>
+
+    </data>
+</odoo>

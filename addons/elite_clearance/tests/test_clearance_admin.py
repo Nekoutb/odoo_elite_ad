@@ -1,6 +1,9 @@
 """The Clearance Administrator (owner, 07/10/2026): one role that may
 do everything the application does, without being an Odoo administrator.
-The proof is a file walked from opening to closing by that one user."""
+The proof is a file walked from opening to closing by that one user -
+including approving what they asked for themselves: nobody else may
+(role audit item 18, 28/10/2026), this role may (owner, the same
+evening)."""
 
 import base64
 
@@ -75,9 +78,9 @@ class TestClearanceAdmin(TransactionCase):
         boss = self.boss
         File = self.env['logistics.file'].with_user(boss)
         file = File.create({
-            'customs_regime': 'im4', 'partner_id': self.client.id,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'partner_id': self.client.id,
             'service_type_id': self.service.id,
-            'bl_awb_ref': "MEDUA000077",
+            'bl_awb_ref': "MEDUA000077", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0, 'package_count': 12,
             'weight_kg': 800.0, 'not_containerised': True})
@@ -94,6 +97,11 @@ class TestClearanceAdmin(TransactionCase):
             'journal_id': self.cash.id, 'vendor_id': self.vendor.id})
         self.assertFalse(exp.originating_team)
         self.assertEqual(exp.payment_mode, 'cash')
+        # the administrator brings the document like anybody (27/10/2026)
+        self.env['ir.attachment'].with_user(boss).create({
+            'name': "devis.pdf", 'res_model': 'logistics.expense',
+            'res_id': exp.id, 'raw': b"quote"})
+        exp.invalidate_recordset()
         exp.action_submit()
         exp.action_approve()
         exp.action_submit_settlement()
@@ -106,17 +114,13 @@ class TestClearanceAdmin(TransactionCase):
         wizard.write({'attachment_ids': [(4, receipt.id)]})
         wizard.action_pay()
         self.assertEqual(exp.state, 'settled')
-        # paid from a till: the voucher was printed, and the file waits for
-        # the signed copy (owner 10/10/2026)
+        # paid from a till: the voucher was printed, and the file waits
+        # until the cash is signed for - in the system (owner 28/10/2026)
         self.assertTrue(exp.cash_voucher_ids)
         file.customs_fee_amount = 30000
         with self.assertRaises(UserError):
             file.action_close_operations()
-        signed = self.env['ir.attachment'].with_user(boss).create({
-            'name': "avance-frais-signee.pdf", 'res_model': exp._name,
-            'res_id': 0, 'datas': base64.b64encode(b"%PDF-1.4 signed")})
-        exp.write({'signed_voucher_ids': [(4, signed.id)]})
-        self.assertEqual(signed.clearance_kind, 'signed')
+        exp.action_sign_off_cash()
         file.action_close_operations()
         self.assertEqual(file.state, 'ops_closed')
         self.env['logistics.billing.wizard'].with_user(boss).with_context(

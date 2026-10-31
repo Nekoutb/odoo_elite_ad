@@ -8,3 +8,6 @@ from . import clearance_settings_wizard
 from . import expense_settle_wizard
 from . import rejection_wizard
 from . import user_language_wizard
+from . import cargo_currency_wizard
+from . import expense_cancel_wizard
+from . import transport_retain_wizard

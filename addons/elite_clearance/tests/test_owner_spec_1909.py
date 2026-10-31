@@ -81,8 +81,8 @@ class TestOwnerSpec1909(TransactionCase):
 
     def _file(self, partner=None):
         file = self.env['logistics.file'].create({
-            'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW001909",
+            'customs_regime': 'im4', 'transport_by_company': 'no',
+            'bl_awb_ref': "MEDUW001909", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': (partner or self.client).id,
@@ -144,6 +144,9 @@ class TestOwnerSpec1909(TransactionCase):
                 'file_id': file.id, 'category_id': self.category.id,
                 'description': "Keyed by the team", 'amount': 40000,
                 'journal_id': self.cash.id, 'vendor_id': self.vendor.id})
+        self.env['ir.attachment'].with_user(self.agent).create({
+            'name': "devis.pdf", 'res_model': keyed._name,
+            'res_id': keyed.id, 'raw': b"quote"})
         keyed.action_submit_close()
         expense = file.expense_ids
         self.assertEqual(len(expense), 1)

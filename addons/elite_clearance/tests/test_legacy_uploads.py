@@ -65,7 +65,13 @@ class TestLegacyUploads(TransactionCase):
             'name': "AFB test", 'type': 'bank', 'code': 'LAFB'})
         cls.holding = give_holding_account(cls.bank)
         Channel = env['clearance.payment.channel']
-        Channel.create({'name': "CAISSE SAGE TEST", 'journal_id': cls.till.id})
+        # a migrated till payment credits the till's account in transit,
+        # which the imported cash register clears (owner brief 31/10/2026)
+        cls.till_transit = env['account.account'].create({
+            'code': 'L571101', 'name': "Caisse principale en transit",
+            'account_type': 'asset_current', 'reconcile': True})
+        Channel.create({'name': "CAISSE SAGE TEST", 'journal_id': cls.till.id,
+                        'contra_account_id': cls.till_transit.id})
         Channel.create({'name': "AFB TEST", 'journal_id': cls.bank.id})
 
         cls.client = env['res.partner'].create({
@@ -93,6 +99,7 @@ class TestLegacyUploads(TransactionCase):
         cls.cs_agent = user("CS Agent L", 'customer_service')
         cls.cs_head = user("CS Head L", 'customer_service_manager')
         cls.ops_head = user("Ops Head L", 'ops_manager')
+        cls.cashier = user("Cashier L", 'cashier')
         cls.finance = user("Finance L", 'finance')
         cls.finance_head = user("Finance Head L", 'finance_manager')
         cls.biller = user("Biller L", 'billing')
@@ -106,7 +113,7 @@ class TestLegacyUploads(TransactionCase):
                 'service_type_id': self.service.id, 'date_opened': opened,
                 'not_containerised': True}
         if complete:
-            vals.update({'customs_regime': 'im4', 'bl_awb_ref': "BL" + name,
+            vals.update({'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "BL" + name, 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'not_containerised': True,
                          'goods_description': "Marchandises",
                          'cargo_value': 1000000.0, 'package_count': 10,
                          'weight_kg': 500.0, 'shipment_type': 'conventional',
@@ -259,7 +266,7 @@ class TestLegacyUploads(TransactionCase):
         file.customs_fee_amount = 50000
         file.action_close_operations()
         file.action_create_invoice()
-        file.invoice_id.action_post()
+        file.invoice_id.with_context(clearance_migration=False).action_post()
         file.action_mark_complete()
         self.assertEqual(file.state, 'done')
         self.assertEqual(file.result_status, 'posted', "fully paid: result booked")
@@ -305,7 +312,9 @@ class TestLegacyUploads(TransactionCase):
             lambda l: l.clearance_category == 'debours')
         self.assertEqual(len(debours_lines), 1, "only the new round's line")
         self.assertEqual(debours_lines.price_unit, 100000)
-        second.action_post()
+        self.assertEqual(file.result_status, 'pending',
+                         "re-opened: the result waits for the next bill")
+        second.with_context(clearance_migration=False).action_post()
         self.assertTrue(file.is_locked)
         # only the CHANGE in the result is posted: everything was billed at
         # cost, so the result is nil and nothing is booked twice
@@ -456,11 +465,24 @@ class TestLegacyUploads(TransactionCase):
         self.assertEqual(move.state, 'posted')
         self.assertEqual(move.date, date(2026, 9, 20), "dated as the sheet says")
         self.assertEqual(move.journal_id, self.till, "CAISSE SAGE -> Caisse principale")
+        # both legs (owner brief 25/10/2026): recognised at the
+        # approval date against the vendor, paid through 401
+        recognised = new.accrual_move_id
+        self.assertTrue(recognised)
+        self.assertEqual(recognised.date, date(2026, 9, 2), "dated the approval")
+        owed = recognised.line_ids.filtered(lambda l: l.debit)
+        self.assertEqual(owed.account_id, self.legacy_oop)
+        self.assertEqual(owed.partner_id, self.client, "the customer as partner")
+        payable = self.vendor.property_account_payable_id
+        self.assertEqual(recognised.line_ids.filtered(lambda l: l.credit).account_id, payable)
         debit = move.line_ids.filtered(lambda l: l.debit)
-        self.assertEqual(debit.account_id, self.legacy_oop)
-        self.assertEqual(debit.partner_id, self.client, "the customer as partner")
+        self.assertEqual(debit.account_id, payable)
+        self.assertEqual(debit.partner_id, self.vendor, "the vendor as partner")
+        self.assertTrue(debit.reconciled, "the two 401 legs matched")
         credit = move.line_ids.filtered(lambda l: l.credit)
-        self.assertEqual(credit.account_id, self.till.default_account_id)
+        self.assertEqual(credit.account_id, self.till_transit,
+                         "the till in transit, never the till (brief 31/10)")
+        self.assertFalse(old.accrual_move_id, "record_only recognises nothing")
         # a bank payment credits the bank's holding account
         bank = self._load_expense(file, 50000, 'settled', "FA-T10c",
                                   channel="AFB TEST", paid_on="2026-09-21")
@@ -480,6 +502,184 @@ class TestLegacyUploads(TransactionCase):
         self.assertEqual(just.date, date(2026, 9, 30))
         self.assertEqual(just.line_ids.filtered(lambda l: l.debit).account_id, self.legacy_oop)
         self.assertEqual(just.line_ids.filtered(lambda l: l.credit).account_id, self.advance)
+
+    def test_12_a_default_tax_on_the_fee_account_adds_nothing(self):
+        # Owner, 23/10/2026: the TEESE VAT is loaded as one `vat` line
+        # and nothing may be added on top - not VAT on Service Fees
+        # (set in this suite), not the fee account's own default taxes,
+        # which Odoo applies whenever finalize moves a line onto it.
+        self.fee.tax_ids = [(6, 0, [self.tax.id])]
+        self.commission.tax_ids = [(6, 0, [self.tax.id])]
+        file = self._file("2026IM0412", "2026-04-01")
+        file.write({'state': 'in_progress'})
+        self._load_expense(file, 1000000, 'settled', "FA-T12", paid_on="2026-09-05")
+        inv = self._load_invoice(
+            file, "EL26IM912",
+            debours=[("KCT", 1000000), ("Handling", 100000, True)],
+            services=[("HAD", 450000, 'customs_fee'),
+                      ("Commission", 50000, 'commission')],
+            vat=96250)
+        file.action_migration_finalize()
+        self.assertEqual(inv.state, 'posted')
+        self.assertFalse(inv.invoice_line_ids.tax_ids,
+                         "no tax on any migrated line")
+        self.assertEqual(inv.amount_tax, 0)
+        self.assertEqual(inv.amount_total, 1000000 + 100000 + 450000 + 50000 + 96250)
+        self.assertEqual(
+            inv.invoice_line_ids.filtered(lambda l: l.clearance_service_kind == 'customs_fee')
+            .account_id, self.fee)
+        self.assertEqual(
+            inv.invoice_line_ids.filtered(lambda l: l.clearance_service_kind == 'commission')
+            .account_id, self.commission)
+        self.assertEqual(
+            inv.invoice_line_ids.filtered(lambda l: l.clearance_category == 'vat')
+            .account_id, self.vat)
+        self.assertEqual(inv.amount_residual, 1696250 - 100000)
+
+    def test_13_migrated_advances_on_billed_files_close_without_documents(self):
+        # Owner, 23/10/2026: a migrated staff advance is asked for
+        # documents only on an OPEN file and when paid after the ledger
+        # cutoff (31/08/2026). Billed file, or paid before: closed.
+        billed = self._file("2026IM0413", "2026-04-01")
+        billed.write({'state': 'in_progress'})
+        adv = self._load_expense(billed, 80000, 'settled', "FA-T13a", advance=True,
+                                 paid_on="2026-09-22")
+        self.assertEqual(adv.state, 'settled')
+        self._load_invoice(billed, "EL26IM913", debours=[("KCT", 80000)])
+        open_file = self._file("2026IM0414", "2026-04-02")
+        open_file.write({'state': 'in_progress'})
+        recent = self._load_expense(open_file, 50000, 'settled', "FA-T13b", advance=True,
+                                    paid_on="2026-09-22")
+        old = self._load_expense(open_file, 30000, 'settled', "FA-T13c", advance=True,
+                                 accounting='record_only', paid_on="2026-08-15")
+        (billed + open_file).action_migration_finalize()
+        # billed file: closed, reclassified at the payment date
+        self.assertEqual(adv.state, 'justified')
+        just = adv.justification_move_id
+        self.assertTrue(just)
+        self.assertEqual(just.date, date(2026, 9, 22))
+        self.assertEqual(just.line_ids.filtered(lambda l: l.debit).account_id, self.legacy_oop)
+        self.assertEqual(just.line_ids.filtered(lambda l: l.credit).account_id, self.advance)
+        self.assertEqual(billed.unjustified_advance_total, 0)
+        self.assertEqual(billed.result_status, 'posted')
+        # open file: the recent one is still the holder's to justify
+        self.assertEqual(recent.state, 'settled')
+        self.assertEqual(open_file.unjustified_advance_total, 50000)
+        # open file, paid before the cutoff: closed, nothing posted
+        self.assertEqual(old.state, 'justified')
+        self.assertFalse(old.justification_move_id)
+        # finalize again: nothing twice
+        (billed + open_file).action_migration_finalize()
+        self.assertEqual(self.env['account.move'].search_count(
+            [('logistics_file_id', '=', billed.id),
+             ('clearance_entry_type', '=', 'justification')]), 1)
+
+    def test_14_an_approved_migrated_advance_paid_later_on_a_billed_file_closes(self):
+        file = self._file("2026IM0415", "2026-05-01")
+        file.write({'state': 'in_progress'})
+        sage = self._load_expense(file, 40000, 'approved', "FA-T14a", channel=None,
+                                  advance=True)
+        cash = self._load_expense(file, 60000, 'approved', "FA-T14b", advance=True)
+        self.assertEqual(cash.journal_id, self.till, "the channel names the till")
+        self._load_invoice(file, "EL26IM915", debours=[("KCT", 100000)])
+        file.action_migration_finalize()
+        self.assertEqual(file.billing_status, 'billed')
+        self.assertEqual(file.result_status, 'pending')
+        # paid in Sage: confirmed -> justified, nothing posted
+        sage.with_user(self.finance_head).action_confirm_sage_payment(
+            "AFD-2026", date(2026, 8, 27))
+        self.assertEqual(sage.state, 'justified')
+        self.assertFalse(sage.settlement_move_id)
+        self.assertFalse(sage.justification_move_id)
+        # paid through the till in Odoo: settled AND justified on the spot
+        cash.sudo().with_context(**MIG).write({'state': 'settlement_approved'})
+        cash.with_user(self.cashier).action_settle()
+        self.assertEqual(cash.state, 'justified')
+        pay = cash.settlement_move_id
+        self.assertEqual(pay.line_ids.filtered(lambda l: l.debit).account_id, self.advance)
+        just = cash.justification_move_id
+        self.assertTrue(just)
+        self.assertEqual(just.line_ids.filtered(lambda l: l.debit).account_id, self.legacy_oop)
+        self.assertEqual(just.line_ids.filtered(lambda l: l.credit).account_id, self.advance)
+        self.assertEqual(file.unjustified_advance_total, 0)
+        self.assertEqual(file.result_status, 'posted')
+
+    def test_15_a_reload_cannot_change_the_mode_of_a_posted_payment(self):
+        file = self._file("2026IM0416", "2026-05-01")
+        file.write({'state': 'in_progress'})
+        paid = self._load_expense(file, 70000, 'settled', "FA-T15", paid_on="2026-09-10")
+        self.assertTrue(paid.settlement_move_id)
+        with self.assertRaises(UserError):
+            paid.with_context(**MIG).write({'payment_mode': 'advance',
+                                            'employee_id': self.employee.id,
+                                            'target_state': 'justified'})
+        self.assertEqual(paid.state, 'settled')
+        self.assertFalse(paid.justification_move_id)
+
+    def test_16_several_invoices_give_one_result_on_one_side(self):
+        # Owner, 24/10/2026: a file with several invoices got a result
+        # after each posting, swinging between loss and gain. Expected:
+        # one entry per file, after every document is posted, net.
+        file = self._file("2026IM0416", "2026-04-01")
+        file.write({'state': 'in_progress'})
+        self._load_expense(file, 1000000, 'settled', "FA-T16", paid_on="2026-09-05")
+        self._load_invoice(file, "EL26IM916A", debours=[("KCT", 600000)],
+                           when="2026-09-10")
+        self._load_invoice(file, "EL26IM916B", debours=[("Scanner", 800000)],
+                           when="2026-09-20")
+        self._load_invoice(file, "AV26IM916C", debours=[("Scanner", 100000)],
+                           when="2026-09-25", refund=True)
+        file.action_migration_finalize()
+        self.assertEqual(file.debours_billed, 1300000, "credit note deducted")
+        self.assertEqual(file.debours_result, 300000)
+        self.assertEqual(file.result_status, 'posted')
+        moves, totals = self._result_lines(file)
+        self.assertEqual(len(moves), 1, "one result entry per file")
+        self.assertEqual(totals['gain'], 300000)
+        self.assertEqual(totals['loss'], 0, "never both sides")
+        self.assertEqual(moves.date, date(2026, 9, 25),
+                         "dated the last document, every one posted first")
+        file.action_migration_finalize()
+        self.assertEqual(len(file._result_moves()), 1)
+
+    def test_17_a_reopened_file_books_nothing_before_its_next_bill(self):
+        # Normal billing after the migration: the second invoice posts
+        # only the difference, on one side; a cost confirmed while the
+        # file is re-opened is not booked as a loss in between.
+        file = self._file("2026IM0417", "2026-04-01")
+        file.write({'state': 'in_progress'})
+        self._load_expense(file, 1000000, 'settled', "FA-T17a", paid_on="2026-09-05")
+        self._load_invoice(file, "EL26IM917", debours=[("KCT", 1200000)])
+        file.action_migration_finalize()
+        moves, totals = self._result_lines(file)
+        self.assertEqual(totals['gain'], 200000)
+        self.assertEqual(len(moves), 1)
+        reason = self.env.ref('elite_clearance.reopen_reason_additional_expenditure')
+        self.env['logistics.file.reopen.wizard'].with_context(
+            clearance_migration=False).create({
+                'file_id': file.id, 'reason_id': reason.id,
+                'reason': "Frais de scanner reçus tard",
+                'target_state': 'in_progress'}).with_user(self.cs_head).action_reopen()
+        self.assertEqual(file.billing_status, 'reopened')
+        late = self._load_expense(file, 100000, 'approved', "FA2609917", channel=None,
+                                  sage_match="AFD-2001 02/10/2026 proposed")
+        late.with_user(self.finance_head).action_confirm_sage_payment(
+            "AFD-2001", date(2026, 10, 2))
+        self.assertEqual(late.state, 'settled')
+        self.assertEqual(file.result_status, 'pending',
+                         "re-opened: nothing booked before the next bill")
+        self.assertEqual(len(file._result_moves()), 1, "no loss in between")
+        live = file.with_context(clearance_migration=False)
+        live.customs_fee_amount = 50000
+        live.action_close_operations()
+        live.action_create_invoice()
+        live.invoice_id.action_post()
+        self.assertEqual(file.billing_round, 2)
+        # billed at cost: the result is unchanged and nothing is booked
+        self.assertEqual(file.debours_result, 200000)
+        self.assertEqual(file._result_already_posted(), 200000)
+        self.assertEqual(len(file._result_moves()), 1)
+        self.assertEqual(file.result_status, 'posted')
 
     def test_11_loading_twice_duplicates_nothing(self):
         Expense = self.env['logistics.expense'].with_context(**MIG)

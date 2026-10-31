@@ -50,8 +50,8 @@ class TestBillingWizard(TransactionCase):
         cls.service = env['logistics.service.type'].create({
             'name': "Wizard test", 'code': "T-WIZ", 'commission_rate': 2.0})
         cls.file = env['logistics.file'].create({
-            'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW000001",
+            'customs_regime': 'im4', 'transport_by_company': 'no',
+            'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': cls.client.id, 'service_type_id': cls.service.id})
@@ -235,8 +235,8 @@ class TestBillingWizard(TransactionCase):
         self.assertIn('action_open_billing', arch,
                       "the Billing button is stripped from the form")
         self.assertIn('action_request_reopen_imported', arch)
-        self.assertNotIn('action_mark_complete', arch,
-                         "closing is Customer Service's since 02/10/2026")
+        self.assertIn('action_mark_complete', arch,
+                      "the biller closes the file once billed (24/10/2026)")
         self.assertIn('bill_stands', arch)
         head = self._user("CS Head W", 'customer_service_manager')
         head_arch = self._form_arch(head)
@@ -290,7 +290,7 @@ class TestBillingWizard(TransactionCase):
         them blank - and must be able to complete them there rather than
         being stuck behind a form that will not save."""
         old = self.env['logistics.file'].with_context(legacy_import=True).create({
-            'customs_regime': 'im4', 'customs_fee_amount': 30000,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'customs_fee_amount': 30000,
             'partner_id': self.client.id, 'service_type_id': self.service.id})
         old.with_context(legacy_import=True).write({'state': 'ops_closed'})
         self.assertFalse(old.bl_awb_ref)
@@ -301,6 +301,12 @@ class TestBillingWizard(TransactionCase):
             wizard.action_create_invoice()
         self.assertIn("N° BL / N° LTA", str(caught.exception))
         self.assertIn("Valeur RVC", str(caught.exception))
+        # the whole block is demanded (owner 24/10/2026)
+        self.assertIn("Reference", str(caught.exception))
+        self.assertIn("Fournisseur", str(caught.exception))
+        self.assertIn("colis", str(caught.exception))
+        self.assertIn("Poids", str(caught.exception))
+        self.assertIn("TC", str(caught.exception))
         # half an answer is refused in billing words, not opening words
         wizard.shipment_bl_awb_ref = "MEDUW000002"
         with self.assertRaises(ValidationError) as caught:
@@ -308,12 +314,22 @@ class TestBillingWizard(TransactionCase):
         self.assertIn("cannot be invoiced", str(caught.exception))
         wizard.write({'shipment_bl_awb_ref': "MEDUW000002",
                       'shipment_goods': "Carreaux",
-                      'shipment_cargo_value': 500000})
+                      'shipment_cargo_value': 500000,
+                      'shipment_reference': "PO-77",
+                      'shipment_supplier': "FOSHAN TILES",
+                      'shipment_package_count': 40,
+                      'shipment_weight_kg': 18000,
+                      'shipment_container_count': 1,
+                      'shipment_container_type': "40"})
         self.assertFalse(wizard.shipment_details_missing)
         wizard.action_create_invoice()
         self.assertEqual(old.bl_awb_ref, "MEDUW000002")
         self.assertEqual(old.goods_description, "Carreaux")
         self.assertEqual(old.cargo_value, 500000)
+        self.assertEqual(old.client_reference, "PO-77")
+        self.assertEqual(old.supplier_name, "FOSHAN TILES")
+        self.assertEqual((old.package_count, old.weight_kg), (40, 18000))
+        self.assertEqual((old.container_count, old.container_type), (1, "40"))
         self.assertTrue(old.invoice_id)
 
     def test_24_no_full_name_no_invoice(self):
@@ -398,17 +414,13 @@ class TestBillingWizard(TransactionCase):
             lambda l: l.account_id == self.engaged))
         self.assertNotEqual(debours.name, services.name,
                             "two numbers, one after the other")
-        # billed is billed: no third invoice, and completion wants both
+        # billed is billed: no third invoice
         with self.assertRaises(UserError):
             self._wizard().action_create_invoice()
         self.assertTrue(self.file.bill_stands)
         self.assertFalse(self.file.invoices_posted)
-        with self.assertRaises(UserError):
-            self.file.action_mark_complete()
         services.action_post()
         self.assertFalse(self.file.invoices_posted, "both, not one")
-        with self.assertRaises(UserError):
-            self.file.action_mark_complete()
         debours.action_post()
         self.assertTrue(self.file.invoices_posted)
         self.file.action_mark_complete()
@@ -517,8 +529,10 @@ class TestBillingWizard(TransactionCase):
             self.file.invoice_id.unlink()
 
     def test_34c_the_standing_half_cannot_be_re_negotiated(self):
-        """Only the missing half is issued, so a change to the standing
-        side would be recorded on the file and printed nowhere."""
+        """Only the missing half is issued. What the standing half
+        carries is billed and frozen: the screen counts it as charged
+        and does not propose it again (24/10/2026 - the halves being
+        freely composed, the standing one's lines are simply billed)."""
         wizard = self._wizard()
         wizard.split_invoices = True
         wizard.action_create_invoice()
@@ -526,15 +540,17 @@ class TestBillingWizard(TransactionCase):
         self.file.debours_invoice_id.button_cancel()
         again = self._wizard()
         self.assertEqual(again.reissue_kind, 'debours')
-        again.customs_fee_amount = 45000          # the standing side
-        with self.assertRaises(UserError) as caught:
-            again.action_create_invoice()
-        self.assertIn(services.name, str(caught.exception))
-        self.assertEqual(self.file.customs_fee_amount, 30000,
-                         "the frozen side is not recorded either")
-        again.customs_fee_amount = 30000
+        self.assertEqual(again.customs_fee_billed, 30000,
+                         "the fee on the standing half is charged")
+        self.assertEqual(again.customs_fee_amount, 0,
+                         "and not proposed again")
+        self.assertEqual(again.commission_billed, 2000)
+        self.assertEqual(again.commission_amount, 0,
+                         "the standing half carries the commission")
         again.action_create_invoice()
         self.assertEqual(self.file.invoice_id, services)
+        self.assertEqual(self.file.customs_fee_amount, 30000,
+                         "the declaration's fee is not rewritten")
         self.assertEqual(self.file.debours_invoice_id.amount_total, 100000)
 
     def test_35_the_services_half_can_be_issued_again_too(self):

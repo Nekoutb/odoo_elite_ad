@@ -28,12 +28,15 @@ class LogisticsExpenseCaptureWizard(models.TransientModel):
     currency_id = fields.Many2one(related='file_id.currency_id')
     category_id = fields.Many2one(
         'logistics.expense.category', string="Category", required=True)
+    # Required by the view, not the field (owner 28/10/2026, item 24): a
+    # transport cost goes on to its quotations without an amount - the
+    # quotations are where the amount comes from.
     description = fields.Char(
-        string="Additional Comments", required=True,
+        string="Additional Comments",
         help="Anything the category does not already say about this "
              "disbursement.")
     amount = fields.Monetary(
-        string="Amount", currency_field='currency_id', required=True)
+        string="Amount", currency_field='currency_id')
     date_requested = fields.Date(
         string="Requested On", required=True,
         default=fields.Date.context_today)
@@ -77,6 +80,37 @@ class LogisticsExpenseCaptureWizard(models.TransientModel):
              "somebody else. Administrative only: the requester stays "
              "accountable.")
     company_id = fields.Many2one(related='file_id.company_id')
+    # a transport cost is quoted first (owner 27/10/2026): the dialog
+    # sends the agent to the Transport Quotations screen instead
+    is_transport = fields.Boolean(related='category_id.is_transport')
+    # Owner 27/10/2026: the dialog names who is asking and for which
+    # service, because the service decides which head approves the cost
+    # and, later, the justification of the advance. The service is fixed
+    # for an agent of one service and chosen by somebody of several - or
+    # by an administrator, who belongs to none.
+    requester_id = fields.Many2one(
+        'res.users', string="Requested By", readonly=True,
+        default=lambda self: self.env.user.id)
+    requester_role = fields.Char(
+        string="Role", compute='_compute_requester_role')
+    originating_team = fields.Selection(
+        selection=lambda self: self.env['logistics.expense']
+        ._fields['originating_team'].selection,
+        string="Requesting Service",
+        default=lambda self: self.env['logistics.expense']
+        ._team_of_current_user(),
+        help="The service asking for the money. Its head approves the "
+             "cost, and accepts the receipts of an advance.")
+    team_is_fixed = fields.Boolean(compute='_compute_requester_role')
+
+    @api.depends('requester_id', 'originating_team')
+    def _compute_requester_role(self):
+        Expense = self.env['logistics.expense']
+        for wizard in self:
+            user = wizard.requester_id or self.env.user
+            wizard.team_is_fixed = len(Expense._teams_of_user(user)) == 1
+            wizard.requester_role = Expense._role_label(
+                user, wizard.originating_team)
 
     @api.model
     def default_get(self, field_names):
@@ -102,10 +136,14 @@ class LogisticsExpenseCaptureWizard(models.TransientModel):
             raise UserError(self.env._(
                 "%s is a manifesting vendor: enter the manifesting date "
                 "before the amount.", self.vendor_id.display_name))
-        if self.currency_id.compare_amounts(self.amount, 0.0) <= 0:
+        if not (self.description or "").strip():
+            raise UserError(self.env._(
+                "Say what the disbursement is for, in Additional Comments."))
+        if self.currency_id.is_zero(self.amount):
             raise UserError(self.env._(
                 "A disbursement of nothing is not a disbursement. Key "
-                "what was actually paid."))
+                "what was actually paid - or a negative amount for a "
+                "refund."))
         if self.vendor_id and self.is_advance:
             raise UserError(self.env._(
                 "A supplier is paid OR the money is advanced to you, not "
@@ -118,7 +156,19 @@ class LogisticsExpenseCaptureWizard(models.TransientModel):
                     "An advance stands against the requester, and you have "
                     "no employee record for it to stand against. Ask the "
                     "administrator to create one, then key the advance."))
+        if self.is_transport and not self.is_advance:
+            raise UserError(self.env._(
+                "A transport cost is quoted first: press Continue to "
+                "Transport Quotations, document the transporters' offers "
+                "and submit them. The disbursement is created once the "
+                "General Manager approves. (A staff advance for a transport "
+                "is still keyed here.)"))
+        teams = self.env['logistics.expense']._teams_of_current_user()
+        if teams and self.originating_team not in teams:
+            raise UserError(self.env._(
+                "You key costs for your own service. Choose one of yours."))
         expense = self.env['logistics.expense'].create({
+            'originating_team': self.originating_team,
             'file_id': self.file_id.id,
             'category_id': self.category_id.id,
             'description': self.description,
@@ -150,3 +200,36 @@ class LogisticsExpenseCaptureWizard(models.TransientModel):
         file = self.file_id
         self._capture()
         return file.action_add_expense()
+
+    def action_open_transport(self):
+        """The transport category was chosen: on to the quotations, with
+        what was already typed (owner 27/10/2026) - and the documents
+        dropped on the dialog and the service chosen, which were lost
+        until 28/10/2026 (role audit item 24). The request is created
+        here, in draft, so they have somewhere to go; the agent reviews
+        them there, adds the delivery location and the quotations."""
+        self.ensure_one()
+        Request = self.env['logistics.transport.request']
+        Request._check_logistics()
+        context = self.file_id.action_request_transport()['context']
+        vals = {
+            'file_id': self.file_id.id,
+            'category_id': self.category_id.id,
+            'object_description': (self.description
+                                   or context.get('default_object_description')
+                                   or self.category_id.name),
+        }
+        if self.originating_team:
+            vals['originating_team'] = self.originating_team
+        request = Request.create(vals)
+        dropped = self.attachment_ids
+        if dropped:
+            request.attachment_ids = dropped
+        return {
+            'type': 'ir.actions.act_window',
+            'name': request.name,
+            'res_model': request._name,
+            'res_id': request.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }

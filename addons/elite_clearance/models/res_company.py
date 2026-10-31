@@ -1,4 +1,4 @@
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 # Every approval checkpoint in the module resolves through this table:
@@ -17,7 +17,8 @@ APPROVAL_KINDS = {
     'expense': ("clearance_expense_approver_ids",
                 ('elite_clearance.group_clearance_ops_manager',
                  'elite_clearance.group_clearance_customer_service_manager',
-                 'elite_clearance.group_clearance_transit_manager'),
+                 'elite_clearance.group_clearance_transit_manager',
+                 'elite_clearance.group_clearance_logistics_manager'),
                 "approve expenses before disbursement"),
     # Finance proposes how an expense is paid; the Head of Service Finance signs it.
     'settlement': ("clearance_settlement_approver_ids",
@@ -52,8 +53,13 @@ APPROVAL_KINDS = {
     'justification_finance': ("clearance_justification_finance_approver_ids",
                               ('elite_clearance.group_clearance_finance_manager',),
                               "sign an advance justification"),
+    # ... by the head of the service that keyed the advance (owner
+    # 27/10/2026), the same head who approved it.
     'justification': ("clearance_justification_approver_ids",
-                      ('elite_clearance.group_clearance_ops_manager',),
+                      ('elite_clearance.group_clearance_ops_manager',
+                       'elite_clearance.group_clearance_customer_service_manager',
+                       'elite_clearance.group_clearance_transit_manager',
+                       'elite_clearance.group_clearance_logistics_manager'),
                       "approve the justification of a staff advance"),
     # Recharging the client at anything other than cost. Above cost needs
     # Operations; below cost needs Operations AND the Head of Service Finance,
@@ -84,8 +90,11 @@ APPROVAL_KINDS = {
     'file_open': ("clearance_file_open_approver_ids",
                   ('elite_clearance.group_clearance_customer_service_manager',),
                   "approve the opening of a file"),
+    # The Billing Agent closes the file once its bill is issued (owner
+    # 24/10/2026); the Head of Customer Service still may.
     'file_close': ("clearance_file_close_approver_ids",
-                   ('elite_clearance.group_clearance_customer_service_manager',),
+                   ('elite_clearance.group_clearance_billing',
+                    'elite_clearance.group_clearance_customer_service_manager'),
                    "close a file for good"),
     'ops_close': ("clearance_ops_close_approver_ids",
                   ('elite_clearance.group_clearance_ops_manager',),
@@ -94,6 +103,19 @@ APPROVAL_KINDS = {
                        ('elite_clearance.group_clearance_ops_manager',),
                        "waive unjustified staff advances so a file can be "
                        "billed"),
+    # A transport quotation is signed three times, in this order (owner
+    # 27/10/2026): the Head of Service Operations, the Head of Customer
+    # Service, the General Manager - whose signature sends the order.
+    'transport_ops': ("clearance_transport_ops_approver_ids",
+                      ('elite_clearance.group_clearance_ops_manager',),
+                      "approve a transport quotation (Operations)"),
+    'transport_cs': ("clearance_transport_cs_approver_ids",
+                     ('elite_clearance.group_clearance_customer_service_manager',),
+                     "approve a transport quotation (Customer Service)"),
+    'transport_gm': ("clearance_transport_gm_approver_ids",
+                     ('elite_clearance.group_clearance_manager',),
+                     "approve a transport quotation and issue the order "
+                     "(General Manager)"),
 }
 
 
@@ -151,12 +173,11 @@ class ResCompany(models.Model):
     clearance_oop_payable_account_id = fields.Many2one(
         'account.account', string="Débours à Engager (471xx)",
         help="Where an approved disbursement waits between being approved "
-             "and being paid. Naming it switches on the two-stage "
-             "treatment (owner spec 01/10/2026): the vendor is credited "
-             "when the disbursement is approved and this account carries "
-             "the debit, and paying it moves that debit across to Débours "
-             "Engagés, which is what billing recharges. Leave it empty "
-             "and a disbursement posts nothing until it is paid.")
+             "and being paid: approval posts Dr this account / Cr the "
+             "vendor (401); paying it moves the debit across to Débours "
+             "Engagés, which is what billing recharges. Empty: approval "
+             "debits Débours Engagés directly. Files opened on or before "
+             "the legacy cutoff keep 471100.")
     clearance_credit_note_title = fields.Char(
         string="Credit note title", default="Avoir N°",
         help="Printed where the invoice says 'Facture doit N°'. The credit "
@@ -207,6 +228,18 @@ class ResCompany(models.Model):
     # Equivalent containers (owner 16/10/2026): cargo that is not
     # containerised still counts as a number of containers, the weight
     # divided by this, so a file is sized the same way whatever it carries.
+    # The currencies a cargo value may be declared in (owner 24/10/2026):
+    # EUR on day one, and Customer Service adds others under Clearance ->
+    # Configuration -> Cargo Currencies without an administrator. The
+    # list is the company's own: it does not activate the currency for
+    # Accounting, which is a different decision.
+    clearance_cargo_currency_ids = fields.Many2many(
+        'res.currency', 'clearance_company_cargo_currency_rel',
+        'company_id', 'currency_id', string="Cargo Currencies",
+        context={'active_test': False},
+        help="The currencies offered for a file's Valeur RVC, besides the "
+             "company's own. Customer Service maintains the list under "
+             "Clearance -> Configuration -> Cargo Currencies.")
     clearance_tonnes_per_container = fields.Float(
         string="Tonnes per Equivalent Container", digits=(8, 2),
         help="For a file ticked Not Containerised: the cargo weight is "
@@ -353,6 +386,70 @@ class ResCompany(models.Model):
         help="Who may allow a file to be billed while a staff advance is "
              "still unjustified. Empty = any Clearance Head of Service Operations.")
 
+    # Transport quotations (owner 27/10/2026): how many offers an amount
+    # calls for, from whom, and who signs.
+    clearance_transport_tier1_max = fields.Float(
+        string="Transport Tier 1 - Up To", digits=(16, 0), default=150000.0,
+        help="Below this amount, the first tier applies: as many "
+             "quotations as set beside it. 150 000 by default.")
+    clearance_transport_tier2_max = fields.Float(
+        string="Transport Tier 2 - Up To", digits=(16, 0), default=500000.0,
+        help="From the first threshold up to this amount, the second tier "
+             "applies; above it, the third. 500 000 by default.")
+    clearance_transport_tier1_quotes = fields.Integer(
+        string="Quotations Required - Tier 1", default=1,
+        help="At least this many quotations from approved transporters "
+             "below the first threshold. One by default.")
+    clearance_transport_tier2_quotes = fields.Integer(
+        string="Quotations Required - Tier 2", default=2,
+        help="Between the two thresholds. Two by default.")
+    clearance_transport_tier3_quotes = fields.Integer(
+        string="Quotations Required - Tier 3", default=3,
+        help="Above the second threshold. Three by default.")
+    clearance_transport_vendor_ids = fields.Many2many(
+        'res.partner', 'res_company_clearance_transport_vendor_rel',
+        'company_id', 'partner_id', string="Approved Transporters",
+        help="The transporters the General Manager has approved. A "
+             "quotation is taken from these and no other; a transport "
+             "request naming anybody else is refused at submission.")
+    clearance_transport_extra_clause = fields.Text(
+        string="Additional Costs Clause",
+        default="Aucun coût additionnel ne sera engagé sans en avoir "
+                "préalablement informé la société et obtenu son accord "
+                "écrit.",
+        help="Proposed on every transport quotation and printed on the "
+             "quotation and the purchase order.")
+    clearance_transport_ops_approver_ids = fields.Many2many(
+        'res.users', 'clearance_transport_ops_approver_rel',
+        string="Transport Quotation Approvers (Operations)",
+        help="The first signature on a transport quotation. Empty = any "
+             "Head of Service Operations.")
+    clearance_transport_cs_approver_ids = fields.Many2many(
+        'res.users', 'clearance_transport_cs_approver_rel',
+        string="Transport Quotation Approvers (Customer Service)",
+        help="The second signature. Empty = any Head of Customer Service.")
+    clearance_transport_gm_approver_ids = fields.Many2many(
+        'res.users', 'clearance_transport_gm_approver_rel',
+        string="Transport Quotation Approvers (General Manager)",
+        help="The third signature, which sends the purchase order and "
+             "creates the disbursement. Empty = any General Manager.")
+
+    def _clearance_transport_tier(self, amount):
+        """(quotations required, the tier as words) for an amount."""
+        self.ensure_one()
+        tier1 = self.clearance_transport_tier1_max or 0.0
+        tier2 = self.clearance_transport_tier2_max or 0.0
+        money = lambda v: "{:,.0f}".format(v).replace(",", " ")  # noqa: E731
+        if amount < tier1:
+            return (max(self.clearance_transport_tier1_quotes, 1),
+                    self.env._("under %s", money(tier1)))
+        if amount < tier2:
+            return (max(self.clearance_transport_tier2_quotes, 1),
+                    self.env._("from %(low)s to %(high)s",
+                               low=money(tier1), high=money(tier2)))
+        return (max(self.clearance_transport_tier3_quotes, 1),
+                self.env._("%s and above", money(tier2)))
+
     def _clearance_letterhead_details(self):
         """Address, NIU, RCCM and telephone, as the invoice footer reads
         them: one line, dash-separated, from the company record."""
@@ -381,6 +478,40 @@ class ResCompany(models.Model):
         if partner and partner.commercial_partner_id.clearance_vat_exempt:
             return self.env['account.tax']
         return self.clearance_service_tax_ids or self.account_sale_tax_id
+
+    def _clearance_may(self, kind):
+        """Whether the current user passes this checkpoint - asked by the
+        screens, which show a button only to whoever it is for."""
+        try:
+            self._clearance_check_approver(kind)
+        except UserError:
+            return False
+        return True
+
+    @api.model
+    def _clearance_sync_named_approvers(self):
+        """Everybody named in an approver list carries the marker group,
+        and nobody else does (owner 28/10/2026, role audit item 22)."""
+        group = self.env.ref('elite_clearance.group_clearance_named_approver',
+                             raise_if_not_found=False)
+        if not group:
+            return
+        companies = self.sudo().with_context(active_test=False).search([])
+        named = self.env['res.users']
+        for field_name, _groups, _label in APPROVAL_KINDS.values():
+            named |= companies.mapped(field_name)
+        current = group.sudo().user_ids
+        commands = [(3, user.id) for user in current - named] \
+            + [(4, user.id) for user in named - current]
+        if commands:
+            group.sudo().write({'user_ids': commands})
+
+    def write(self, vals):
+        res = super().write(vals)
+        if any(name.startswith('clearance_') and name.endswith('_approver_ids')
+               for name in vals):
+            self._clearance_sync_named_approvers()
+        return res
 
     def _clearance_check_approver(self, kind):
         """Enforce the configured approver list for a checkpoint; fall back

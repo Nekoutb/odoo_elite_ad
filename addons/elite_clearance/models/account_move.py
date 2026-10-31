@@ -1,6 +1,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from .clearance_guard import called_by_workflow, is_system, trusted_flag
+
 try:
     from odoo.addons.account.models.company import STORNO_MANDATORY_COUNTRIES
 except ImportError:  # pragma: no cover - Odoo moved it
@@ -54,10 +56,15 @@ class AccountMove(models.Model):
     # one 'debours' invoice - the out-of-pocket expenses, no VAT - and one
     # 'services' invoice for the commission and fees, with VAT. The printed
     # document reads it to leave out the rows that do not apply.
+    # Since 24/10/2026 the halves of a split bill are freely composed:
+    # 'services' is invoice A (the file's invoice_id), 'debours' invoice
+    # B (its debours_invoice_id), whatever each carries. What the printed
+    # document shows - the VAT row, the advance rows - follows the lines
+    # it holds, not this flag.
     clearance_invoice_kind = fields.Selection(
-        [('full', "Disbursements and services"),
-         ('debours', "Disbursements only"),
-         ('services', "Services only")],
+        [('full', "Single invoice"),
+         ('debours', "Invoice B of a split bill"),
+         ('services', "Invoice A of a split bill")],
         string="Clearance Invoice Kind", copy=False, readonly=True)
 
     # ------------------------------------------------------------------
@@ -147,11 +154,125 @@ class AccountMove(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        self._clearance_guard_invoicing([
+            vals.get('move_type') or self.env.context.get('default_move_type')
+            or 'entry' for vals in vals_list])
         moves = super().create(vals_list)
         # Stamped at creation so a draft shows the file on every line, and
         # again at posting for the lines Odoo adds on its own.
         moves._clearance_stamp_analytic()
         return moves
+
+    # ------------------------------------------------------------------
+    # Issued, then confirmed (owner 24/10/2026)
+    # ------------------------------------------------------------------
+    # The billing screen ISSUES the invoice: a draft that already carries
+    # its own number, unique and sequential, posted to nothing. It stays
+    # frozen - lines, client, currency - until it is CONFIRMED (posted),
+    # or cancelled, in which case the number is spent and not reused. A
+    # contested invoice is cancelled or credited; it is never edited.
+    FROZEN_MOVE_FIELDS = ('invoice_line_ids', 'line_ids', 'partner_id',
+                          'currency_id', 'journal_id', 'fiscal_position_id',
+                          'invoice_payment_term_id')
+
+    def _clearance_issued(self):
+        """The clearance invoices among these that are issued and not
+        yet confirmed - the frozen ones."""
+        return self.filtered(
+            lambda m: m.logistics_file_id and m.move_type == 'out_invoice'
+            and m.state == 'draft' and not m.is_legacy
+            and m.name and m.name != '/')
+
+    # A clearance invoice is credited or cancelled through its own
+    # wizards - the reason first, the file kept in step - never by Odoo's
+    # Credit Note, Cancel or Reset to Draft (owner 28/10/2026, role audit
+    # item 12): those left the file reading billed.
+    def _clearance_guard_native(self, what):
+        documents = self.filtered(
+            lambda m: m.logistics_file_id
+            and m.move_type in ('out_invoice', 'out_refund'))
+        if not documents or is_system(self.env) or called_by_workflow() \
+                or trusted_flag(self.env, 'clearance_unlock'):
+            return
+        raise UserError(self.env._(
+            "%(inv)s is a clearance document: %(what)s is not done with "
+            "Odoo's own button. Use Credit Note or Cancel Invoice at the top "
+            "of the invoice - they take the reason and keep the file in "
+            "step.", inv=", ".join(documents.mapped('display_name')), what=what))
+
+    # Billing and Finance have the Invoicing rights their work needs, and
+    # no more (owner 28/10/2026, role audit item 19): Billing writes
+    # customer invoices and credit notes, Finance those and journal
+    # entries; neither enters a vendor bill. Checked here rather than by a
+    # record rule, because Odoo's own "All Journal Entries" rule for
+    # Invoicing users is OR-ed with any rule of ours. An accountant, an
+    # administrator and the module's own code pass.
+    INVOICING_SCOPE = {
+        'elite_clearance.group_clearance_billing': ('out_invoice', 'out_refund'),
+        'elite_clearance.group_clearance_finance': ('out_invoice', 'out_refund', 'entry'),
+    }
+
+    def _clearance_guard_invoicing(self, move_types):
+        user = self.env.user
+        if is_system(self.env) or user.has_group('account.group_account_user') \
+                or called_by_workflow():
+            return
+        allowed, scoped = set(), False
+        for group, types in self.INVOICING_SCOPE.items():
+            if user.has_group(group):
+                scoped = True
+                allowed.update(types)
+        if scoped and set(move_types) - allowed:
+            raise UserError(self.env._(
+                "Clearance Billing and Finance do not enter vendor bills or "
+                "receipts: the Accounting team does."))
+
+    def button_cancel(self):
+        self._clearance_guard_native(self.env._("cancelling"))
+        return super().button_cancel()
+
+    def button_draft(self):
+        self._clearance_guard_native(self.env._("resetting to draft"))
+        return super().button_draft()
+
+    def action_reverse(self):
+        self._clearance_guard_native(self.env._("a credit note"))
+        return super().action_reverse()
+
+    def _clearance_check_frozen(self, vals):
+        if trusted_flag(self.env, 'clearance_unlock') or trusted_flag(
+                self.env, 'clearance_migration'):
+            return
+        touched = [f for f in self.FROZEN_MOVE_FIELDS if f in vals]
+        if not touched:
+            return
+        frozen = self._clearance_issued()
+        if frozen:
+            raise UserError(self.env._(
+                "%(inv)s is issued and waiting to be confirmed: its lines "
+                "and its client are frozen under that number. Confirm it, "
+                "or cancel it (the number is not reused) and bill the file "
+                "again from the billing screen.",
+                inv=", ".join(frozen.mapped('name'))))
+
+    def write(self, vals):
+        self._clearance_check_frozen(vals)
+        self._clearance_guard_invoicing(self.mapped('move_type'))
+        return super().write(vals)
+
+    def _sequence_matches_date(self):
+        """A clearance invoice keeps the number it was issued under.
+
+        Odoo re-reads the year out of a posted move's name and, when the
+        invoice date disagrees, drops the name and numbers the move from
+        the journal sequence. An invoice issued as EL26IM0984 in December
+        and confirmed in January would come out INV/2027/0001. The series
+        is imposed by the file, so the name is right by construction.
+        """
+        if (self.logistics_file_id and self.move_type in ('out_invoice', 'out_refund')
+                and self.name and self.name != '/'):
+            return True
+        return super()._sequence_matches_date()
 
     def _post(self, soft=True):
         self._clearance_stamp_analytic()
@@ -229,6 +350,25 @@ class AccountMove(models.Model):
             words = "{:,}".format(rounded).replace(",", " ")
         return "%s %s" % (words.upper(), currency.name or "")
 
+    def _clearance_quantity_text(self, quantity):
+        """A quantity as the document shows it: whole when it is."""
+        text = "{:,.2f}".format(quantity or 0.0).rstrip('0').rstrip('.')
+        return text.replace(',', ' ')
+
+    def _clearance_cargo_value_text(self):
+        """The Valeur Facture as the owner's model prints it: the figure
+        in the cargo currency's own precision, the ISO code right after
+        (33 066 996XAF)."""
+        self.ensure_one()
+        file = self.logistics_file_id
+        currency = file.cargo_value_currency_id or self.currency_id
+        places = currency.decimal_places or 0
+        text = "{:,.{p}f}".format(file.cargo_value or 0.0, p=places)
+        whole, _dot, fraction = text.partition(".")
+        whole = whole.replace(",", " ")
+        figure = "%s,%s" % (whole, fraction) if fraction else whole
+        return "%s%s" % (figure, currency.name or "")
+
     def _clearance_money(self, amount):
         """A figure the way the document shows it: space-grouped, and to
         the currency's own precision rather than a hardcoded zero."""
@@ -287,11 +427,45 @@ class AccountMove(models.Model):
             # on the document that reverses that invoice would say the
             # client is owed money they were never charged.
             return (None, None, None)
-        return (
-            file.advance_had_amount if kind != 'debours' else None,
-            file.advance_had_vat_amount if kind != 'debours' else None,
-            file.advance_other_amount if kind != 'services' else None,
-        )
+        if kind == 'full':
+            return (file.advance_had_amount, file.advance_had_vat_amount,
+                    file.advance_other_amount)
+        # A split bill, freely composed (owner 24/10/2026): the HAD rows
+        # go with the document carrying the customs fee line, the other
+        # advances with the one carrying the disbursements - and only on
+        # a document addressed to the file's own client, whose money it
+        # is. A document carrying neither prints no advance row.
+        lines = self.invoice_line_ids.filtered(
+            lambda l: l.display_type == 'product' and not l.clearance_credited)
+        has_fee = bool(lines.filtered(
+            lambda l: l.clearance_service_kind == 'customs_fee'))
+        has_debours = bool(lines.filtered(
+            lambda l: l.clearance_category == 'debours'))
+        other = None
+        if self.partner_id == file.partner_id:
+            twin = ((file.invoice_id | file.debours_invoice_id) - self).filtered(
+                lambda m: m._clearance_stands()
+                and m.partner_id == file.partner_id)
+            twin_has_debours = bool(twin.invoice_line_ids.filtered(
+                lambda l: l.clearance_category == 'debours'
+                and not l.clearance_credited))
+            if has_debours or not twin_has_debours:
+                other = file.advance_other_amount
+        return (file.advance_had_amount if has_fee else None,
+                file.advance_had_vat_amount if has_fee else None,
+                other)
+
+    def _clearance_prints_vat(self):
+        """A document carrying only disbursements shows no VAT row - there
+        is none; every other clearance invoice shows it, at zero if need
+        be. Read off the lines since 24/10/2026: a split bill's halves
+        are composed freely, so the flag no longer says what is on it."""
+        self.ensure_one()
+        if (self.clearance_invoice_kind or 'full') == 'full':
+            return True
+        return bool(self.invoice_line_ids.filtered(
+            lambda l: l.display_type == 'product'
+            and l.clearance_category != 'debours'))
 
     def _clearance_advance_total(self):
         self.ensure_one()
@@ -311,6 +485,15 @@ class AccountMove(models.Model):
             return self.company_id.clearance_credit_note_title or "Avoir N°"
         return self.company_id.clearance_invoice_title or "Facture doit N°"
 
+    def action_clearance_print(self):
+        """The clearance document, confirmed or not (owner 26/10/2026):
+        an issued invoice may be previewed and downloaded before it is
+        confirmed."""
+        self.ensure_one()
+        return self.env.ref(
+            'elite_clearance.action_report_clearance_invoice').report_action(
+                self, config=False)
+
     def _clearance_designation(self, line):
         """What the Désignation column prints for one line.
 
@@ -327,12 +510,6 @@ class AccountMove(models.Model):
         if self._clearance_is_credit_note():
             return self.env._("Avoir — %s", name)
         return name
-
-    def _clearance_prints_vat(self):
-        """A disbursements-only invoice carries no VAT and shows no VAT
-        row; every other clearance invoice shows it, at zero if need be."""
-        self.ensure_one()
-        return (self.clearance_invoice_kind or 'full') != 'debours'
 
     # ------------------------------------------------------------------
     # Cancelling and crediting (owner spec 13/09/2026)
@@ -356,7 +533,8 @@ class AccountMove(models.Model):
         if not file:
             return False
         return self.env['logistics.file']._next_reference(
-            'credit', file.service_type_id, self.company_id)
+            'credit', file.service_type_id, self.company_id,
+            partner=self.partner_id)
 
     def _clearance_adjustment_account(self, amount):
         """Where the share of a recharge adjustment goes when one
@@ -513,12 +691,35 @@ class AccountMove(models.Model):
         lines = (self | credit).line_ids.filtered(
             lambda line: line.display_type == 'payment_term'
             and not line.reconciled and line.account_id.reconcile)
-        if len(lines) > 1 and len(lines.mapped('account_id')) == 1:
-            lines.reconcile()
+        # account by account: the client is debited by nature on up to
+        # three receivable accounts (owner 26/10/2026)
+        for account in lines.mapped('account_id'):
+            group = lines.filtered(lambda line: line.account_id == account)
+            if len(group) > 1:
+                group.reconcile()
 
 
 class AccountMoveLine(models.Model):
     _inherit = 'account.move.line'
+
+    # What an issued, unconfirmed clearance invoice's lines may not lose
+    # (owner 24/10/2026). The accounting columns Odoo keeps in step by
+    # itself are not on the list.
+    FROZEN_LINE_FIELDS = ('price_unit', 'quantity', 'discount', 'tax_ids',
+                          'product_id', 'account_id')
+
+    def write(self, vals):
+        if (not trusted_flag(self.env, 'clearance_unlock')
+                and not trusted_flag(self.env, 'clearance_migration')
+                and any(f in vals for f in self.FROZEN_LINE_FIELDS)):
+            frozen = self.move_id._clearance_issued()
+            if frozen:
+                raise UserError(self.env._(
+                    "%(inv)s is issued and waiting to be confirmed: its "
+                    "lines are frozen under that number. Confirm it, or "
+                    "cancel it and bill the file again.",
+                    inv=", ".join(frozen.mapped('name'))))
+        return super().write(vals)
 
     clearance_category = fields.Selection(
         [('debours', "Débours"), ('prestation', "Prestations"),

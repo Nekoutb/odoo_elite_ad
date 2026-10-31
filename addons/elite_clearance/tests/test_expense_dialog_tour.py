@@ -24,8 +24,8 @@ class TestExpenseDialogTour(HttpCase):
         service = env['logistics.service.type'].create({
             'name': "Tour service", 'code': "T-TOUR"})
         file = env['logistics.file'].create({
-            'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW000042",
+            'customs_regime': 'im4', 'transport_by_company': 'no',
+            'bl_awb_ref': "MEDUW000042", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': client.id, 'service_type_id': service.id})

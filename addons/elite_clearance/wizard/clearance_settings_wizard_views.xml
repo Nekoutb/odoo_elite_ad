@@ -28,10 +28,11 @@
                         <page string="Accounting">
                             <group>
                             <field name="clearance_oop_account_id" string="Out-of-Pocket Expenses Account" help="Balance-sheet account holding recoverable client disbursements until the invoice clears them."/>
-                            <field name="clearance_oop_payable_account_id" string="Débours à Engager (471xx)" help="Where an approved disbursement waits between being approved and being paid. Name it and the vendor is credited as soon as the disbursement is approved; paying it moves the debit across to Débours Engagés, which is what billing recharges. Leave it empty and nothing posts until payment."/>
+                            <field name="clearance_oop_payable_account_id" string="Débours à Engager (471xx)" help="Where an approved disbursement waits between being approved and being paid: approval posts Dr this account / Cr the vendor (401); paying it moves the debit across to Débours Engagés, which is what billing recharges. Empty: approval debits Débours Engagés directly. Files opened on or before the legacy cutoff keep 471100."/>
                             <field name="clearance_legacy_oop_account_id" string="Legacy Débours Account (471100)" help="The single débours account of files opened on or before the legacy cutoff: debited with the customer as partner, no accrual through the supplier, credited by the invoice."/>
                             <field name="clearance_oop_gain_account_id" string="Gain on Débours (758801)" help="Credited with the débours result of a fully paid legacy file when what was billed exceeds what was incurred."/>
                             <field name="clearance_oop_loss_account_id" string="Loss on Débours (658801)" help="Debited with the débours result of a fully paid legacy file when what was incurred exceeds what was billed."/>
+                            <field name="clearance_migration_suspense_account_id" string="Migration Estimates Payments in Transit Account" help="Credited by a Migration Estimate - a cost the TEESE load omitted, added back by Finance: Dr 471100 / Cr this account, described Migration Estimate. A payments in transit account: the estimate sits here until it is matched with the payment recorded in the bank statement."/>
                             <field name="clearance_vat_account_id" string="VAT Collected (443100)" help="Where the VAT line of a migrated invoice is credited."/>
                             <field name="clearance_handling_account_id" string="Handling Account" help="Where a Handling line is credited, with the invoice's customer as partner. Empty = the customer's own receivable account (411100), matched against the invoice inside the same entry so the open balance is the total less the Handling."/>
                             <field name="clearance_advance_account_id" string="Employee Advances Account" help="Where cash advances sit until justified with supporting documents."/>
@@ -44,13 +45,15 @@
                             <field name="clearance_file_fee_account_id" string="Frais de Dossier Income Account (706x)" help="Where the file-opening fee is credited. The third revenue line beside the commission and the customs fee, kept on its own account so all three are reportable apart."/>
                             <field name="clearance_misc_journal_id" string="Miscellaneous Journal" help="Used for advance justification entries."/>
                             <field name="clearance_sale_journal_id" string="Sales Journal" help="Journal the client clearance invoice is raised in. Empty = the company's first sales journal."/>
+                            <field name="clearance_receivable_debours_account_id" string="Receivable — Débours (411x)" help="The customer account the débours recharged on a clearance invoice are debited to: working capital. Empty = the customer's default receivable."/>
+                            <field name="clearance_receivable_had_account_id" string="Receivable — HAD (411x)" help="The customer account the Honoraires Agréés en Douane and their VAT are debited to. Empty = the customer's default receivable."/>
+                            <field name="clearance_receivable_services_account_id" string="Receivable — Other Services (411x)" help="The customer account the commission, the file fee and any other service, with their VAT, are debited to: the company's revenue to collect. Empty = the customer's default receivable."/>
                             </group>
                         </page>
                         <page string="Billing">
                             <group>
                             <field name="account_storno" string="Cancellations are negated instead of swapped" help="OFF, which is the owner's instruction of 19/09/2026: a credit note debits what the invoice credited - debit sales, credit receivables. ON: the same entry is booked again in the SAME columns with a minus sign, which is Odoo's storno accounting. The balances are identical either way; what changes is whether the revenue account's turnover carries both movements. It applies to every credit note the company issues, not only clearance ones."/>
-                            <field name="clearance_undisclosed_file_sequence_id" string="Undisclosed File Numbering" help="Where a file's reference comes from when its client is an undisclosed account. Open the sequence to set its prefix and its next number - once - and it carries on from there."/>
-                            <field name="clearance_undisclosed_invoice_sequence_id" string="Undisclosed Invoice Numbering" help="The same, for the invoices of an undisclosed account. Credit notes keep their own AV series either way."/>
+                            <field name="clearance_non_declarable_journal_ids" string="Non-Declarable Journals" help="Every line of every entry posted in these journals is ticked Non Declarable in the general ledger, whoever the partner and whatever raised the entry - a secondary till, for instance. A customer is ticked Non Declarable on their own record." widget="many2many_tags"/>
                             <field name="clearance_service_tax_ids" string="VAT on Service Fees" help="Applied to commission, customs fees and any other service line. Disbursements are never taxed here: they are the client's own liability paid on their behalf, outside the scope of VAT." widget="many2many_tags"/>
                             <field name="clearance_manifesting_vendor_ids" string="Manifesting Vendors" help="Keying a disbursement against one of these vendors asks for the manifesting date before the amount. Paying it ends the transit time of an Import Maritime file." widget="many2many_tags" domain="[('is_company', '=', True)]"/>
                             </group>
@@ -65,13 +68,14 @@
                             <field name="clearance_invoice_payment_terms" string="Payment conditions" help="Used when the invoice carries no payment term of its own."/>
                             <field name="clearance_invoice_complaint_days" string="Complaints window (days)"/>
                             <field name="clearance_tonnes_per_container" string="Tonnes per equivalent container" help="A file ticked Not Containerised counts as its weight divided by this, rounded to the nearest whole number and never below 1. At 35 tonnes, 40 tonnes of cargo count as 1 and 60 tonnes as 2."/>
+                            <field name="clearance_cargo_currency_ids" string="Cargo currencies" widget="many2many_tags" context="{'active_test': False}" help="The currencies a file's Valeur RVC may be declared in, besides the company's own. Customer Service maintains the same list under Configuration &gt; Cargo Currencies."/>
                             <field name="clearance_invoice_bank_ids" string="Bank accounts on the invoice" help="Which accounts print, and in what order. Empty prints the first two the company has. Maintain the accounts themselves under Invoicing &gt; Bank Accounts." widget="many2many_tags"/>
                             </group>
                         </page>
-                        <page string="File Numbering" name="file_numbering">
-                            <p class="text-muted">For each service, the reference of the last file opened in the old system - for example 2026IM0019. The next file opened here for that service takes the number after it: 2026IM0020.</p>
+                        <page string="Numbering" name="file_numbering">
+                            <p class="text-muted">One series per document and per service - files (2026IM0640), invoices (EL26IM994), debit notes (EL26NDIM195), credit notes (AV26IM016). Type the last reference the old system used in each; the next document created here continues from it, with the series' own number of digits. The year is part of every prefix and moves on 1 January by itself.</p>
                             <group>
-                            <button name="action_open_file_numbering" type="object" string="Set the Last Legacy File Numbers" class="btn-link" icon="fa-arrow-right"/>
+                            <button name="action_open_file_numbering" type="object" string="Set the Reference Series" class="btn-link" icon="fa-arrow-right"/>
                             </group>
                             <p class="text-muted">Disbursements are numbered FA, the year, the month, then the running number of the year - FA26051022. Key the last reference the old system issued and the next disbursement keyed here takes the number after it, with its own month.</p>
                             <group>
@@ -84,6 +88,21 @@
                             <button name="action_open_turnaround_targets" type="object" string="Set Targets" class="btn-link" icon="fa-arrow-right"/>
                             </group>
                         </page>
+                        <page string="Transport">
+                            <p class="text-muted">A transport cost is quoted before it is keyed: the agent documents the transporters' offers on the file, retains one, and the Head of Service Operations, the Head of Customer Service and the General Manager sign in turn. How many offers an amount calls for, and from whom, is set here.</p>
+                            <group>
+                            <field name="clearance_transport_tier1_max" string="Tier 1 - up to" help="Below this amount the first tier applies. 150 000 by default."/>
+                            <field name="clearance_transport_tier1_quotes" string="Quotations required - tier 1"/>
+                            <field name="clearance_transport_tier2_max" string="Tier 2 - up to" help="From the first threshold up to this amount the second tier applies; above it the third. 500 000 by default."/>
+                            <field name="clearance_transport_tier2_quotes" string="Quotations required - tier 2"/>
+                            <field name="clearance_transport_tier3_quotes" string="Quotations required - tier 3 (above)"/>
+                            <field name="clearance_transport_vendor_ids" string="Approved transporters" widget="many2many_tags" domain="[('is_company', '=', True)]" help="Only these may be quoted. A request naming any other transporter is refused at submission."/>
+                            <field name="clearance_transport_extra_clause" string="Additional costs clause" help="Proposed on every quotation and printed on the quotation and the purchase order."/>
+                            </group>
+                            <group>
+                            <button name="action_open_transport_conditions" type="object" string="Word the Standard Payment Conditions" class="btn-link" icon="fa-arrow-right"/>
+                            </group>
+                        </page>
                         <page string="Approvals">
                             <group>
                             <field name="clearance_waiver_approver_ids" string="Waiver Approvers" help="Who may sign a document waiver - the signature starts the work. Empty = any Head of Customer Service." widget="many2many_tags"/>
@@ -94,6 +113,7 @@
                             <field name="clearance_file_open_approver_ids" string="File Opening Approvers" help="Who approves a file a Customer Service Agent has opened, before work can start on it. Empty = any Head of Customer Service." widget="many2many_tags"/>
                             <field name="clearance_file_close_approver_ids" string="File Closing Approvers" help="Who closes a billed file for good. Empty = any Head of Customer Service." widget="many2many_tags"/>
                             <field name="clearance_reopen_approver_ids" string="Reopening Approvers" help="Who may reopen a file that has been closed - for more billing, a credit note or any other adjustment. Empty = any Head of Customer Service." widget="many2many_tags"/>
+                            <field name="clearance_billing_service_approver_ids" string="Billable Service Approvers" help="Who may approve a new billable service proposed by Billing. Empty = any Head of Service Operations." widget="many2many_tags"/>
                             <field name="clearance_sage_confirm_approver_ids" string="Sage Payment Confirmation Approvers" help="Who may confirm that an approved disbursement nobody paid here was paid in Sage, or cancel its approval. Empty = any Head of Service Finance." widget="many2many_tags"/>
                             <field name="clearance_ops_close_approver_ids" string="Operations Close Approvers" help="Who may close a file for operations. Empty = any Clearance Head of Service Operations." widget="many2many_tags"/>
                             <field name="clearance_justification_approver_ids" string="Justification Approvers" help="Who may approve that the documents attached to a staff advance really justify it. Empty = any Clearance Head of Service Operations." widget="many2many_tags"/>
@@ -104,6 +124,9 @@
                             <field name="clearance_treasury_approver_ids" string="Treasury" help="Who may pay from a bank or mobile-money journal once the Head of Service Finance has approved the settlement. Empty = any Clearance Treasury user." widget="many2many_tags"/>
                             <field name="clearance_reopen_imported_approver_ids" string="Imported-File Reopening Approvers" help="Who may approve reopening a file imported from the legacy system so it can be worked and billed again. Empty = any Clearance Head of Service Operations." widget="many2many_tags"/>
                             <field name="clearance_advance_waiver_approver_ids" string="Unjustified Advance Waiver Approvers" help="Who may allow a file to be billed while a staff advance is still unsupported on 421101. Empty = any Clearance Head of Service Operations." widget="many2many_tags"/>
+                            <field name="clearance_transport_ops_approver_ids" string="Transport Quotation Approvers (Operations)" help="The first signature on a transport quotation. Empty = any Head of Service Operations." widget="many2many_tags"/>
+                            <field name="clearance_transport_cs_approver_ids" string="Transport Quotation Approvers (Customer Service)" help="The second signature. Empty = any Head of Customer Service." widget="many2many_tags"/>
+                            <field name="clearance_transport_gm_approver_ids" string="Transport Quotation Approvers (General Manager)" help="The third signature, which sends the purchase order and creates the disbursement. Empty = any General Manager." widget="many2many_tags"/>
                             </group>
                         </page>
                     </notebook>

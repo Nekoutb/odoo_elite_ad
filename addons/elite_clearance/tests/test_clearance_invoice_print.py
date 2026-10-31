@@ -66,7 +66,7 @@ class TestClearanceInvoicePrint(TransactionCase):
 
     def _billed_file(self, amount=566899, quantity=None, split=False):
         file = self.env['logistics.file'].create({
-            'customs_regime': 'im4',
+            'customs_regime': 'im4', 'transport_by_company': 'no',
             'partner_id': self.client.id,
             'service_type_id': self.service.id,
             'bl_awb_ref': "MEDUWA265794",
@@ -101,7 +101,9 @@ class TestClearanceInvoicePrint(TransactionCase):
         if quantity is not None:
             line = file.invoice_id.invoice_line_ids.filtered(
                 lambda l: l.clearance_category == 'debours')[0]
-            line.quantity = quantity
+            # an issued invoice is frozen (24/10/2026); this is the
+            # printer's fixture, not a user editing the document
+            line.with_context(clearance_unlock=True).quantity = quantity
         return file
 
     def _html(self, invoice):
@@ -114,7 +116,7 @@ class TestClearanceInvoicePrint(TransactionCase):
         file = self._billed_file()
         text = self._html(file.invoice_id)
         for label in ("Facture doit N°", "N° BL/N° LTA", "Reference",
-                      "N° Dossier", "Fournisseur", "Produits", "Valeur RVC",
+                      "N° Dossier", "Fournisseur", "Produits", "Valeur Facture",
                       "NBRE TC", "Type de TC", "POIDS (KG)", "NBRE DE COLIS",
                       "Catégorie", "Désignation", "Unité", "Quantité",
                       "Prix unitaire", "Montant", "Sous total",
@@ -196,7 +198,9 @@ class TestClearanceInvoicePrint(TransactionCase):
         invoice = self._billed_file().invoice_id
         xaf = self.env.ref('base.XAF')
         xaf.active = True
-        invoice.currency_id = xaf
+        # the currency of an issued invoice is frozen (24/10/2026): this
+        # swaps it only to exercise the formatter
+        invoice.with_context(clearance_unlock=True).currency_id = xaf
         self.assertEqual(invoice._clearance_money(6049966),
                          "6" + nbsp + "049" + nbsp + "966")
         self.assertEqual(invoice._clearance_money(53504),
@@ -269,8 +273,8 @@ class TestClearanceInvoicePrint(TransactionCase):
     def test_15_previewing_an_unbilled_file_says_so(self):
         from odoo.exceptions import UserError
         file = self.env['logistics.file'].create({
-            'customs_regime': 'im4', 'partner_id': self.client.id,
-            'bl_awb_ref': "MEDUW000001",
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'partner_id': self.client.id,
+            'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'service_type_id': self.service.id})
@@ -365,9 +369,9 @@ class TestClearanceInvoicePrint(TransactionCase):
         bare = self.env['res.partner'].create({
             'name': "Bare Client P", 'is_company': True})
         file = self.env['logistics.file'].create({
-            'customs_regime': 'im4', 'partner_id': bare.id,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'partner_id': bare.id,
             'service_type_id': self.service.id,
-            'bl_awb_ref': "MEDUW000009",
+            'bl_awb_ref': "MEDUW000009", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises",
             'cargo_value': 500000.0})
         self.assertTrue(file.name, "opening the file is not blocked")
@@ -386,9 +390,9 @@ class TestClearanceInvoicePrint(TransactionCase):
         bare = self.env['res.partner'].create({
             'name': "Bare Client Q", 'is_company': True})
         file = self.env['logistics.file'].create({
-            'customs_regime': 'im4', 'partner_id': bare.id,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'partner_id': bare.id,
             'service_type_id': self.service.id,
-            'bl_awb_ref': "MEDUW000010",
+            'bl_awb_ref': "MEDUW000010", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises",
             'cargo_value': 500000.0})
         file.state = 'in_progress'
@@ -432,7 +436,8 @@ class TestClearanceInvoicePrint(TransactionCase):
         debours = self._html(file.debours_invoice_id)
         services = self._html(file.invoice_id)
         # the disbursements document
-        self.assertIn("Retrait tardif", debours)
+        # the category prints, not the description (owner 26/10/2026)
+        self.assertIn(">%s</span>" % self.category.name, debours)
         self.assertIn("<td>Debours</td>", debours)
         self.assertNotIn("<td>Prestations</td>", debours)
         self.assertNotIn("Honoraires", debours)
@@ -443,7 +448,7 @@ class TestClearanceInvoicePrint(TransactionCase):
         self.assertIn(file.debours_invoice_id._clearance_money(12345), debours)
         # the services document
         self.assertIn("Honoraires", services)
-        self.assertNotIn("Retrait tardif", services)
+        self.assertNotIn(">%s</span>" % self.category.name, services)
         self.assertNotIn("<td>Debours</td>", services)
         self.assertIn("<td>Prestations</td>", services)
         self.assertIn("TVA SUR PRESTATIONS", services)
@@ -478,7 +483,7 @@ class TestClearanceInvoicePrint(TransactionCase):
             html, "the second document must start on its own page")
         # each document is the right half
         first, second = html.split('class="page o_clearance_invoice"')[1:3]
-        self.assertIn("Retrait tardif", first)
+        self.assertIn(">%s</span>" % self.category.name, first)
         self.assertNotIn("TVA SUR PRESTATIONS", first)
         self.assertIn("TVA SUR PRESTATIONS", second)
 

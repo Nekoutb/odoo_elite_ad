@@ -34,3 +34,16 @@ from . import test_legacy_uploads
 from . import test_handling
 from . import test_expense_numbering
 from . import test_owner_spec_2110
+from . import test_owner_spec_2510
+from . import test_owner_spec_2510b
+from . import test_owner_spec_2610
+from . import test_owner_spec_2610b
+from . import test_owner_spec_2610c
+from . import test_owner_spec_2610d
+from . import test_owner_spec_2610e
+from . import test_owner_spec_2710
+from . import test_expense_routing_2710
+from . import test_transport_2710
+from . import test_role_walkthrough
+from . import test_role_audit_2810
+from . import test_migration_contra_3110

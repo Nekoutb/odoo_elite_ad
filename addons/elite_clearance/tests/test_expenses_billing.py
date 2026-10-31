@@ -48,8 +48,8 @@ class TestExpensesAndBilling(TransactionCase):
         cls.service = env['logistics.service.type'].create({
             'name': "Import test", 'code': "T-IMP2", 'commission_rate': 2.0})
         cls.file = env['logistics.file'].create({
-            'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW000001",
+            'customs_regime': 'im4', 'transport_by_company': 'no',
+            'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': cls.client.id, 'service_type_id': cls.service.id})
@@ -79,9 +79,11 @@ class TestExpensesAndBilling(TransactionCase):
         self.assertEqual(exp.state, 'settled')
         move = exp.settlement_move_id
         self.assertEqual(move.state, 'posted')
-        # Named to a vendor, so the entry routes through that vendor's
-        # payable account and has four lines rather than two.
-        engaged = move.line_ids.filtered(lambda l: l.account_id == self.oop_account)
+        # Named to a vendor (25/10/2026): the débours was recognised
+        # against the vendor on approval; the payment is Dr 401 / Cr
+        # the journal, the two 401 legs matched.
+        engaged = exp.accrual_move_id.line_ids.filtered(
+            lambda l: l.account_id == self.oop_account)
         self.assertEqual(engaged.debit, 500000)
         cash = move.line_ids.filtered(
             lambda l: l.account_id == self.momo_journal.default_account_id)
@@ -152,9 +154,7 @@ class TestExpensesAndBilling(TransactionCase):
         fee_lines = real.filtered(lambda l: l.account_id == self.fee_account)
         self.assertEqual(sum(oop_lines.mapped('price_unit')), 1000000)
         self.assertEqual(sorted(fee_lines.mapped('price_unit')), [20000, 75000])
-        # complete only after the invoice is posted
-        with self.assertRaises(UserError):
-            self.file.action_mark_complete()
+        # closing waits for the bill to be ISSUED, not posted (24/10/2026)
         inv.action_post()
         # posted invoice credits OOP by the recharge amount
         oop_move_lines = inv.line_ids.filtered(
@@ -201,14 +201,14 @@ class TestExpensesAndBilling(TransactionCase):
             else self.env['logistics.service.type'].search(
                 [('code', '=', 'IM')], limit=1)
         f1 = self.env['logistics.file'].create({
-            'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW000001",
+            'customs_regime': 'im4', 'transport_by_company': 'no',
+            'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': self.client.id, 'service_type_id': st_im.id})
         f2 = self.env['logistics.file'].create({
-            'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW000001",
+            'customs_regime': 'im4', 'transport_by_company': 'no',
+            'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': self.client.id, 'service_type_id': st_im.id})

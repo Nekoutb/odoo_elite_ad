@@ -3,7 +3,7 @@ import re
 import string
 import unicodedata
 
-from odoo import fields, models
+from odoo import api, fields, models
 
 # Words that say nothing about who a client is, so they never earn a letter
 # in the slug. French and English, because Elimelec's ledger holds both.
@@ -42,16 +42,28 @@ class ResPartner(models.Model):
              "is for searching and for the file references.")
 
     # Some clearance work is done on an account the business does not
-    # show beside the rest of it (owner spec 15/09/2026). An undisclosed
-    # account's files and invoices are numbered from their own series, set
-    # up once and continuing from wherever the numbering already stands.
+    # declare beside the rest of it (owner spec 15/09/2026, redone
+    # 27/10/2026 as "Non Declarable"): every journal line of every entry
+    # linked to the customer is ticked Non Declarable in the general
+    # ledger, and every posted entry carries a second, sequential number
+    # in addition to the ordinary one (the evening's revision: the
+    # ordinary numbering is the same for everybody).
+    clearance_non_declarable = fields.Boolean(
+        string="Non Declarable", tracking=True,
+        help="Every journal line of every entry linked to this customer "
+             "or vendor is ticked Non Declarable in the general ledger, and "
+             "every posted entry carries a second, sequential number "
+             "(Undeclared N°) in addition to its ordinary number.")
+    # the older reading of the same fact, kept for the file's ribbon
     clearance_disclosure = fields.Selection(
         [('disclosed', "Disclosed"), ('undisclosed', "Undisclosed")],
-        string="Clearance Account", default='disclosed', required=True,
-        help="Undisclosed: files and invoices for this client take their "
-             "references from the undisclosed series configured under "
-             "Clearance -> Configuration -> Settings, not from the "
-             "ordinary per-service-type numbering.")
+        string="Clearance Account", compute='_compute_clearance_disclosure')
+
+    @api.depends('clearance_non_declarable')
+    def _compute_clearance_disclosure(self):
+        for partner in self:
+            partner.clearance_disclosure = (
+                'undisclosed' if partner.clearance_non_declarable else 'disclosed')
     # Owner spec 10/10/2026: VAT is billed unless the customer is ticked
     # exempt. Off by default, so forgetting it charges VAT rather than
     # forgetting VAT.

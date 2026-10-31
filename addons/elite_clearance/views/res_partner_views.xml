@@ -20,7 +20,10 @@
                        invisible="not is_company"
                        groups="elite_clearance.group_clearance_user"
                        placeholder="the full legal name, as it prints on an invoice"/>
-                <field name="clearance_disclosure"
+                <!-- Non Declarable (owner 27/10/2026): every entry linked to
+                     this customer is ticked in the general ledger and their
+                     documents count on their own series. -->
+                <field name="clearance_non_declarable"
                        groups="elite_clearance.group_clearance_manager"/>
                 <field name="clearance_vat_exempt"
                        groups="elite_clearance.group_clearance_user"/>

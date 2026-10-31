@@ -36,9 +36,9 @@ class TestOwnerSpec0809(TransactionCase):
 
     def _file(self, user=None, **extra):
         vals = {
-            'customs_regime': 'im4', 'partner_id': self.client.id,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'partner_id': self.client.id,
             'service_type_id': self.service.id,
-            'bl_awb_ref': "MEDUW000100",
+            'bl_awb_ref': "MEDUW000100", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
         }
@@ -98,24 +98,27 @@ class TestOwnerSpec0809(TransactionCase):
         for name in ('port_id', 'shipment_type', 'incoterm_id',
                      'package_count', 'weight_kg', 'cargo_value_currency_id',
                      'importer_name'):
-            self.assertEqual(asked.get(name), "state == 'draft'",
+            # ... of whoever may amend the opening (owner 28/10/2026)
+            self.assertEqual(asked.get(name), "(state == 'draft') and can_edit_opening",
                              "%s must be keyed when the file is opened" % name)
         for name in ('container_count', 'container_type'):
             self.assertEqual(
                 asked.get(name),
-                "not not_containerised and state == 'draft'",
+                "(not not_containerised and state == 'draft') and can_edit_opening",
                 "%s is asked for only when there IS a container" % name)
         # the two the invoice prints are demanded for longer, and a
         # constraint backs them - that rule predates this one
         for name in ('customs_regime', 'cargo_value'):
-            self.assertEqual(asked.get(name), "state in ('draft', 'in_progress')")
+            self.assertEqual(asked.get(name),
+                             "(state in ('draft', 'in_progress')) and can_edit_opening")
 
     def test_05_cargo_that_is_not_in_a_container_says_so(self):
         file = self._file(container_count=2, container_type="40HC")
         arch = self._form_arch()
         for name in ('container_count', 'container_type'):
             node = arch.xpath("//group[@name='cargo']//field[@name='%s']" % name)[0]
-            self.assertEqual(node.get('readonly'), "not_containerised")
+            self.assertEqual(node.get('readonly'),
+                             "(not_containerised) or not can_edit_opening")
             self.assertEqual(node.get('force_save'), "1",
                              "a readonly value is dropped on save without it")
         file.not_containerised = True
@@ -183,6 +186,10 @@ class TestOwnerSpec0809(TransactionCase):
         # The gate is the request now: the agent is told at once, and the
         # head is never handed a file that cannot start.
         file = self._file(user=self.author)
+        # the fixture carries the cargo figures since 24/10/2026 (every
+        # bill needs them); this test is about a file keyed without them
+        file.write({'package_count': 0, 'weight_kg': 0.0,
+                    'not_containerised': False})
         with self.assertRaises(UserError) as caught:
             file.with_user(self.author).action_request_opening()
         self.assertIn("Packages", str(caught.exception))
@@ -211,15 +218,30 @@ class TestOwnerSpec0809(TransactionCase):
         rows = self.env['clearance.turnaround'].with_user(stranger).search(
             [('file_id', '=', file.id)])
         self.assertFalse(rows, "another company sees no step of this file")
+        # a draft is Customer Service's alone (owner 28/10/2026)
+        self.assertFalse(
+            self.env['clearance.turnaround'].with_user(self.other).search(
+                [('file_id', '=', file.id)]),
+            "Finance does not see the steps of a draft")
+        file.write({'package_count': 12, 'weight_kg': 800.0,
+                    'not_containerised': True})
+        self._opened(file)
         self.assertTrue(
             self.env['clearance.turnaround'].with_user(self.other).search(
                 [('file_id', '=', file.id)]),
-            "Finance of the same company does, draft or not")
+            "Finance of the same company does, once work has started")
+        self.assertFalse(
+            self.env['clearance.turnaround'].with_user(stranger).search(
+                [('file_id', '=', file.id)]),
+            "and another company still does not")
 
     # -- 6. a file is everybody's from the moment it is opened ----------
     # (owner 10/10/2026, reversing the 08/09/2026 draft-is-the-author's
     # rule: Customer Service opens it, and Operations, Transit and
     # Finance see it under Files at once)
+    # Owner 28/10/2026 (role audit, item 20), reversing 10/10 for the
+    # draft: before its work starts a file is Customer Service's alone -
+    # the General Manager included - and every team's afterwards.
     def test_06_a_draft_file_is_seen_by_every_team(self):
         file = self._file(user=self.author)
         self.assertEqual(file.state, 'draft')
@@ -227,13 +249,13 @@ class TestOwnerSpec0809(TransactionCase):
 
         self.assertTrue(file.with_user(self.author).read(['name']),
                         "its author sees it")
-        self.assertTrue(file.with_user(self.manager).read(['name']),
-                        "a manager can find a file left behind")
-        self.assertTrue(
-            self.env['logistics.file'].with_user(self.other).search(
-                [('id', '=', file.id)]),
-            "Finance sees it under Files before work has started")
-        self.assertTrue(file.with_user(self.other).read(['name']))
+        self.assertTrue(file.with_user(self.cs_head).read(['name']),
+                        "the Head of Customer Service sees it")
+        for who in (self.manager, self.other):
+            self.assertFalse(
+                self.env['logistics.file'].with_user(who).search(
+                    [('id', '=', file.id)]),
+                "%s does not see a draft" % who.name)
         self.assertFalse(
             self.env.ref('elite_clearance.rule_logistics_file_draft_is_the_authors',
                          raise_if_not_found=False),
@@ -249,3 +271,5 @@ class TestOwnerSpec0809(TransactionCase):
                 [('id', '=', file.id)]),
             "once work has started it belongs to everyone who works it")
         self.assertTrue(file.with_user(self.other).read(['name']))
+        self.assertTrue(file.with_user(self.manager).read(['name']),
+                        "the General Manager too, once work has started")

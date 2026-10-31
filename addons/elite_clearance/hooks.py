@@ -54,6 +54,22 @@ def configure_expense_sequence(env):
         sequence.sudo().write(vals)
 
 
+def seed_urgent_category(env):
+    """The "Débours urgent" category (owner 26/10/2026): justifiable,
+    requested without its document, converted before billing."""
+    Cat = env['logistics.expense.category']
+    for company in env['res.company'].search([]):
+        if Cat.with_context(active_test=False).search(
+                [('code', '=', 'DURG'), ('company_id', '=', company.id)], limit=1):
+            continue
+        if Cat.with_context(active_test=False).search(
+                [('code', '=', 'DURG'), ('company_id', '=', False)], limit=1):
+            continue
+        Cat.create({'code': 'DURG', 'name': "Débours urgent", 'sequence': 5,
+                    'justification': 'justifiable', 'is_urgent': True,
+                    'company_id': company.id})
+
+
 def seed_clearance_master_data(env):
     """Seed Elite Advisors' real service types, document checklists and
     expense categories. Create-if-missing by code, so it is safe on fresh
@@ -205,8 +221,28 @@ def seed_clearance_master_data(env):
         if not Cat.search([('code', '=', code),
                            ('company_id', '=', company.id)], limit=1):
             Cat.create({'code': code, 'name': name, 'sequence': seq * 10})
+    # the urgent category (owner 26/10/2026)
+    seed_urgent_category(env)
     # transit rules per service (owner 16/10/2026)
     seed_transit_rules(env)
     # the Handling component and the disbursement series (owner 20/10/2026)
     seed_handling_service(env)
     configure_expense_sequence(env)
+    # the cargo currencies (owner 24/10/2026)
+    seed_cargo_currencies(env)
+
+
+def seed_cargo_currencies(env):
+    """EUR and USD offered for the Valeur RVC from day one (owner
+    24/10/2026: "include EURO as an option"). Only a company with NO
+    list yet is touched: a list Customer Service trimmed stays trimmed.
+    The currencies are not activated for Accounting - the file's field
+    reads the company's list with active_test off."""
+    Currency = env['res.currency'].with_context(active_test=False)
+    seeds = Currency.search([('name', 'in', ('EUR', 'USD'))])
+    for company in env['res.company'].search([]):
+        if company.clearance_cargo_currency_ids:
+            continue
+        company.write({'clearance_cargo_currency_ids': [
+            (4, currency.id) for currency in seeds
+            if currency != company.currency_id]})

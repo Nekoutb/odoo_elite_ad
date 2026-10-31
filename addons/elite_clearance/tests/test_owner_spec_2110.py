@@ -27,7 +27,7 @@ class TestOwnerSpec2110(TransactionCase):
     def _file(self, partner):
         return self.env['logistics.file'].with_context(skip_checklist=True).create({
             'partner_id': partner.id, 'service_type_id': self.service.id,
-            'customs_regime': 'im4', 'bl_awb_ref': "BL-E-%s" % partner.id,
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "BL-E-%s" % partner.id, 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST",
             'goods_description': "Marchandises", 'cargo_value': 1000.0,
             'package_count': 1, 'weight_kg': 10.0, 'not_containerised': True,
             'shipment_type': 'conventional', 'importer_name': "Importateur",

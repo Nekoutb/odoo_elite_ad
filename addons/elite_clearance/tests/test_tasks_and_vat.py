@@ -46,8 +46,8 @@ class TestTasksAndVat(TransactionCase):
         cls.service = env['logistics.service.type'].create({
             'name': "VAT test", 'code': "Z-VAT", 'commission_rate': 2.0})
         cls.file = env['logistics.file'].create({
-            'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUW000001",
+            'customs_regime': 'im4', 'transport_by_company': 'no',
+            'bl_awb_ref': "MEDUW000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': cls.client.id, 'service_type_id': cls.service.id})
@@ -185,12 +185,10 @@ class TestTasksAndVat(TransactionCase):
         self.assertEqual(action['res_id'], self.file.id)
         self.assertEqual(action['view_mode'], 'form')
 
-    def test_08b_a_queue_of_several_opens_the_queue(self):
-        """Odoo takes a form's pager from the LIST that selected the
-        record, so a task that jumps straight to a record leaves the
-        arrows reading 1 / 1. Opening the queue instead means one click
-        in and then the arrows walk the rest of it (owner, 11/09/2026).
-        """
+    def test_08b_a_queue_of_several_still_opens_the_record_itself(self):
+        """Owner 26/10/2026: the row goes straight to the expense, the
+        file or the settlement - no list in between (which was the rule
+        of 11/09/2026, for the form's arrows)."""
         second = self.env['logistics.expense'].create({
             'file_id': self.file.id, 'category_id': self.category.id,
             'description': "Crane hire", 'amount': 45000})
@@ -203,14 +201,12 @@ class TestTasksAndVat(TransactionCase):
         Task = self.env['clearance.task'].with_user(ops)
         waiting = Task.search([('kind', '=', 'expense_approve')])
         self.assertGreaterEqual(len(waiting), 2)
-        action = waiting[0].action_open()
+        row = waiting.filtered(lambda t: t.res_id == second.id)
+        action = row.action_open()
         self.assertEqual(action['res_model'], 'logistics.expense')
-        self.assertEqual(action['view_mode'], 'list,form')
-        self.assertNotIn('res_id', action,
-                         "the queue is the landing page, not one record")
-        self.assertEqual(action['domain'], [('id', 'in', waiting.mapped('res_id'))])
-        self.assertIn(second.id, action['domain'][0][2])
-        self.assertIn(third.id, action['domain'][0][2])
+        self.assertEqual(action['view_mode'], 'form')
+        self.assertEqual(action['res_id'], second.id,
+                         "the expense itself is the landing page")
         self.assertEqual(action['name'], "Approve expense")
         # and a different queue is a different list
         other = Task.search([('kind', '=', 'ops_close')], limit=1)

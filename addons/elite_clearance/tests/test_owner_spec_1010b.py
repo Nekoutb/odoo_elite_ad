@@ -88,7 +88,7 @@ class TestOwnerSpec1010b(TransactionCase):
         if user:
             File = File.with_user(user)
         vals = {
-            'customs_regime': 'im4', 'bl_awb_ref': "MEDUB000577",
+            'customs_regime': 'im4', 'transport_by_company': 'no', 'bl_awb_ref': "MEDUB000577", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0, 'partner_id': self.client.id,
             'service_type_id': self.service.id}
@@ -109,6 +109,9 @@ class TestOwnerSpec1010b(TransactionCase):
             'file_id': file.id, 'category_id': self.category.id,
             'description': "Retour conteneur vide", 'amount': amount,
             'journal_id': journal.id, 'vendor_id': self.vendor.id})
+        self.env['ir.attachment'].with_user(requester).create({
+            'name': "devis.pdf", 'res_model': 'logistics.expense',
+            'res_id': exp.id, 'raw': b"quote"})
         exp.action_submit()
         # back in the root env: each step below says who performs it
         exp = exp.with_env(self.env)
@@ -137,10 +140,19 @@ class TestOwnerSpec1010b(TransactionCase):
         return Wizard.with_context(active_id=file.id).create({})
 
     # =================================================================
-    # 1. every clearance team sees a file from the moment it is opened
+    # 1. every clearance team sees a file from the moment its work starts;
+    # a draft is Customer Service's alone (owner 28/10/2026, reversing
+    # 10/10/2026 for the draft)
     def test_01_every_team_sees_a_file_customer_service_has_opened(self):
-        file = self._file(user=self.cs_agent)
-        self.assertEqual(file.state, 'draft')
+        draft = self._file(user=self.cs_agent)
+        self.assertEqual(draft.state, 'draft')
+        for who in (self.ops_agent, self.ops_head, self.transit, self.finance):
+            self.assertFalse(self.env['logistics.file'].with_user(who).search(
+                [('id', '=', draft.id)]), "%s does not see a draft" % who.name)
+        for who in (self.cs_agent, self.cs_head):
+            self.assertTrue(self.env['logistics.file'].with_user(who).search(
+                [('id', '=', draft.id)]), "%s sees the draft" % who.name)
+        file = self._working_file()
         for who in (self.cs_agent, self.cs_head, self.ops_agent, self.ops_head,
                     self.transit, self.finance):
             found = self.env['logistics.file'].with_user(who).search(
@@ -165,6 +177,9 @@ class TestOwnerSpec1010b(TransactionCase):
         exp = self.env['logistics.expense'].with_user(self.ops_agent).create({
             'file_id': file.id, 'category_id': self.category.id,
             'description': "Retour conteneur vide", 'amount': 53081})
+        self.env['ir.attachment'].with_user(self.ops_agent).create({
+            'name': "devis.pdf", 'res_model': 'logistics.expense',
+            'res_id': exp.id, 'raw': b"quote"})
         rows = ongoing(self.ops_agent)
         self.assertEqual(len(rows), 1, "the file, once, for the requester")
         self.assertEqual(rows.res_model, 'logistics.file')
@@ -215,11 +230,12 @@ class TestOwnerSpec1010b(TransactionCase):
         self.assertIn("AFB", names)
         self.assertNotIn("Sales 1010b", names)
 
-    # 4. the ledger reads "<category> / <file>"
-    def test_04_every_journal_item_reads_category_slash_file(self):
+    # 4. the ledger reads "<file> — <description>" (25/10/2026; it
+    #    read "<category> / <file>" from 10/10/2026)
+    def test_04_every_journal_item_reads_file_dash_description(self):
         file = self._working_file()
         exp = self._settled(file, 47000, journal=self.bank)
-        label = "Retour vide / %s" % file.name
+        label = "%s — %s" % (file.name, exp.description)
         self.assertEqual(exp._ledger_label(), label)
         move = exp.settlement_move_id
         self.assertTrue(move)
@@ -253,8 +269,11 @@ class TestOwnerSpec1010b(TransactionCase):
         self.assertNotIn(voucher, exp.attachment_ids,
                          "a voucher is not a receipt and never a justification")
         self.assertFalse(exp.payment_evidence_ids)
-        self.assertFalse(exp.date_documents_submitted,
-                         "the voucher does not date a supporting document")
+        # the quote keyed with the request dated the documents; the
+        # voucher printed at payment did not move that date
+        self.assertTrue(exp.date_documents_submitted)
+        self.assertLessEqual(exp.date_documents_submitted, exp.date_settled,
+                             "the voucher does not date a supporting document")
 
         # what the document says
         html = self.env['ir.actions.report']._render_qweb_html(
@@ -278,13 +297,10 @@ class TestOwnerSpec1010b(TransactionCase):
         with self.assertRaises(UserError) as caught:
             file.with_user(self.ops_head).action_close_operations()
         self.assertIn("signed", str(caught.exception))
-        signed = self._document("avance-frais-signee.pdf", exp._name, 0,
-                                user=self.cashier)
-        exp.with_user(self.cashier).write(
-            {'signed_voucher_ids': [(4, signed.id)]})
-        self.assertEqual(signed.clearance_kind, 'signed')
-        self.assertEqual(exp.signed_voucher_ids, signed)
-        self.assertNotIn(signed, exp.attachment_ids)
+        # ... signed for in the system by whoever collected it (owner
+        # 28/10/2026: the paper copy is no longer uploaded)
+        exp.with_user(exp._cash_signoff_user()).action_sign_off_cash()
+        self.assertTrue(exp.cash_signoff_date)
         file.with_user(self.ops_head).action_close_operations()
         self.assertEqual(file.state, 'ops_closed')
 
@@ -302,8 +318,11 @@ class TestOwnerSpec1010b(TransactionCase):
             wizard.action_pay()
         self.assertFalse(exp.cash_voucher_ids, "no voucher for a bank")
 
-    # 6. a recharge is reviewed line by line, never on the total
-    def test_06_an_overcharge_and_an_undercharge_that_cancel_out_still_need_approval(self):
+    # 6. a recharge is reviewed line by line, never on the total - EXCEPT
+    # when the lines' differences cancel out exactly (owner 24/10/2026,
+    # revising 10/10/2026): an amount negated on one item and added to
+    # another charges the client what was disbursed, and nobody approves.
+    def test_06_an_overcharge_and_an_undercharge_that_cancel_out_need_no_approval(self):
         file = self._working_file()
         first = self._settled(file, 100000)
         second = self._settled(file, 80000)
@@ -314,37 +333,32 @@ class TestOwnerSpec1010b(TransactionCase):
         line2 = wizard.debours_line_ids.filtered(lambda l: l.expense_id == second)
         self.assertFalse(wizard.needs_review)
         line1.amount_recharged = 120000
+        self.assertTrue(wizard.needs_review, "20 000 over: a recharge")
         line2.amount_recharged = 60000
         self.assertEqual(wizard.debours_variance, 0.0, "the total is at cost")
-        self.assertTrue(wizard.needs_review,
-                        "and the lines are not: this is a recharge")
-        with self.assertRaises(UserError):
-            wizard.action_create_invoice()
-        line1.comment = "Agreed uplift"
-        line2.comment = "Commercial gesture"
-        wizard.action_submit_for_review()
-        self.assertEqual(file.recharge_state, 'requested')
-        self.assertEqual(file.recharge_amount, 180000)
+        self.assertFalse(wizard.needs_review,
+                         "and the lines cancel out: nothing to approve")
+        wizard._persist()
         self.assertEqual(first.recharge_amount, 120000)
         self.assertEqual(second.recharge_amount, 60000)
         self.assertTrue(file._recharge_lines_differ())
-        self.assertTrue(file._recharge_below_cost())
-        with self.assertRaises(UserError, msg="no screen, no shortcut"):
-            file.action_create_invoice()
-        # Operations, then the General Manager because one line is below cost
-        file.with_user(self.ops_head).action_approve_recharge_ops()
-        self.assertEqual(file.recharge_state, 'ops_approved')
-        file.with_user(self.gm).action_approve_recharge_gm()
-        self.assertEqual(file.recharge_state, 'approved')
-        wizard = self._wizard(file, user=self.biller)
-        self.assertFalse(wizard.needs_review, "approved for exactly these lines")
+        self.assertFalse(file._recharge_needs_approval())
+        self.assertEqual(file.recharge_state, 'none')
         wizard.action_create_invoice()
+        self.assertEqual(file.recharge_state, 'none')
         self.assertTrue(file.invoice_id)
         # the lines post at cost and each carries its share of the
-        # adjustment: +20,000 on one, -20,000 on the other
+        # adjustment: +20,000 on one, -20,000 on the other, and no
+        # adjustment line because the shares add up to nothing
         self.assertEqual(first.billed_line_id.move_id, file.invoice_id)
         self.assertEqual(first.billed_line_id.clearance_adjustment, 20000)
         self.assertEqual(second.billed_line_id.clearance_adjustment, -20000)
+        self.assertFalse(file.invoice_id.invoice_line_ids.filtered(
+            lambda l: l.clearance_category == 'adjustment'))
+        self.assertEqual(file.invoice_id.amount_untaxed - sum(
+            file.invoice_id.invoice_line_ids.filtered(
+                lambda l: l.clearance_category == 'prestation'
+            ).mapped('price_subtotal')), 180000)
 
     def test_07_moving_the_lines_after_approval_tears_the_approval_up(self):
         file = self._working_file()
@@ -352,24 +366,33 @@ class TestOwnerSpec1010b(TransactionCase):
         second = self._settled(file, 80000)
         file.action_close_operations()
         wizard = self._wizard(file, user=self.biller)
+        # 190 000 against 180 000: a recharge, approved line by line
         wizard.debours_line_ids.filtered(
             lambda l: l.expense_id == first).write(
             {'amount_recharged': 120000, 'comment': "uplift"})
         wizard.debours_line_ids.filtered(
             lambda l: l.expense_id == second).write(
-            {'amount_recharged': 60000, 'comment': "gesture"})
+            {'amount_recharged': 70000, 'comment': "gesture"})
+        self.assertTrue(wizard.needs_review)
         wizard.action_submit_for_review()
+        self.assertEqual(file.recharge_state, 'requested')
+        self.assertEqual(file.recharge_amount, 190000)
+        self.assertTrue(file._recharge_below_cost(), "one line is below cost")
+        with self.assertRaises(UserError, msg="no screen, no shortcut"):
+            file.action_create_invoice()
         file.with_user(self.ops_head).action_approve_recharge_ops()
+        self.assertEqual(file.recharge_state, 'ops_approved')
         file.with_user(self.gm).action_approve_recharge_gm()
         self.assertEqual(file.recharge_state, 'approved')
         # same total, different lines
         wizard = self._wizard(file, user=self.biller)
+        self.assertFalse(wizard.needs_review, "approved for exactly these lines")
         wizard.debours_line_ids.filtered(
             lambda l: l.expense_id == first).write(
             {'amount_recharged': 130000, 'comment': "more uplift"})
         wizard.debours_line_ids.filtered(
             lambda l: l.expense_id == second).write(
-            {'amount_recharged': 50000, 'comment': "bigger gesture"})
+            {'amount_recharged': 60000, 'comment': "bigger gesture"})
         self.assertTrue(wizard.needs_review,
                         "the approval was for other figures")
         with self.assertRaises(UserError):
@@ -390,7 +413,7 @@ class TestOwnerSpec1010b(TransactionCase):
             {'amount_recharged': 120000, 'comment': "uplift"})
         wizard.debours_line_ids.filtered(
             lambda l: l.expense_id == second).write(
-            {'amount_recharged': 60000, 'comment': "gesture"})
+            {'amount_recharged': 70000, 'comment': "gesture"})
         wizard.action_submit_for_review()
         file.with_user(self.ops_head).with_context(
             clearance_rejection_reason="Not agreed with the client"

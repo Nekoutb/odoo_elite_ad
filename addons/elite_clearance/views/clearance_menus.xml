@@ -16,9 +16,15 @@
               parent="menu_clearance_root" action="action_logistics_expense"
               sequence="20"/>
 
+    <!-- a transport cost is quoted first (owner 27/10/2026) -->
+    <menuitem id="menu_clearance_transport" name="Transport Quotations"
+              parent="menu_clearance_root" action="action_logistics_transport_request"
+              sequence="25"/>
+
+    <!-- Finance reaches the Invoices under it (owner 28/10/2026) -->
     <menuitem id="menu_clearance_billing" name="Billing"
               parent="menu_clearance_root" sequence="30"
-              groups="group_clearance_billing,group_clearance_ops_manager"/>
+              groups="group_clearance_billing,group_clearance_ops_manager,group_clearance_finance"/>
 
     <!-- Billing and Finance only: reading an account.move needs
          accounting rights, and an Head of Service Operations has none. -->
@@ -27,9 +33,14 @@
               action="action_clearance_invoices" sequence="5"
               groups="group_clearance_billing,group_clearance_finance"/>
 
+    <menuitem id="menu_clearance_billing_templates" name="Billing Templates"
+              parent="menu_clearance_billing" action="action_logistics_billing_template"
+              sequence="35" groups="group_clearance_billing"/>
+
     <menuitem id="menu_clearance_billing_services" name="Billable Services"
               parent="menu_clearance_billing"
-              action="action_logistics_billing_service" sequence="10"/>
+              action="action_logistics_billing_service" sequence="10"
+              groups="group_clearance_billing,group_clearance_ops_manager"/>
 
     <menuitem id="menu_clearance_reporting" name="Reporting"
               parent="menu_clearance_root" sequence="70"
@@ -50,6 +61,12 @@
     <menuitem id="menu_clearance_reopenings" name="Reopenings"
               parent="menu_clearance_reporting"
               action="action_logistics_file_reopening" sequence="40"/>
+
+    <!-- Non Declarable (owner 27/10/2026): the journal items of the
+         non-declarable customers and journals, read apart. -->
+    <menuitem id="menu_clearance_general_ledger_nd" name="General Ledger — Non Declarable"
+              parent="menu_clearance_reporting" action="action_clearance_general_ledger_nd"
+              sequence="80" groups="account.group_account_readonly"/>
 
     <!-- Handling due to customers (owner's brief, 20/10/2026): journal
          items, so Billing and Finance only - the operations heads have
@@ -83,29 +100,52 @@
               groups="group_clearance_manager,group_clearance_admin"/>
 
     <!-- Configuration -->
+    <!-- Customer Service opens it for the two things that are theirs,
+         Customers and Cargo Currencies (owner 28/10/2026); every other
+         entry stays the General Manager's. -->
     <menuitem id="menu_clearance_config" name="Configuration"
               parent="menu_clearance_root" sequence="90"
-              groups="group_clearance_manager"/>
+              groups="group_clearance_manager,group_clearance_customer_service"/>
 
     <menuitem id="menu_clearance_service_type" name="Service Types"
-              parent="menu_clearance_config" action="action_logistics_service_type" sequence="10"/>
+              parent="menu_clearance_config" action="action_logistics_service_type" sequence="10"
+              groups="group_clearance_manager"/>
 
     <menuitem id="menu_clearance_document_type" name="Document Types"
-              parent="menu_clearance_config" action="action_logistics_document_type" sequence="20"/>
+              parent="menu_clearance_config" action="action_logistics_document_type" sequence="20"
+              groups="group_clearance_manager"/>
 
     <menuitem id="menu_clearance_expense_category" name="Expense Categories"
-              parent="menu_clearance_config" action="action_logistics_expense_category" sequence="30"/>
+              parent="menu_clearance_config" action="action_logistics_expense_category" sequence="30"
+              groups="group_clearance_manager"/>
+
+    <menuitem id="menu_clearance_transport_conditions" name="Transport Payment Conditions"
+              parent="menu_clearance_config" action="action_logistics_transport_condition" sequence="35"
+              groups="group_clearance_manager"/>
+
+    <menuitem id="menu_clearance_reference_series" name="Reference Series"
+              parent="menu_clearance_config" action="action_clearance_reference_series_open" sequence="45"
+              groups="group_clearance_manager"/>
 
     <menuitem id="menu_clearance_port" name="Ports"
-              parent="menu_clearance_config" action="action_logistics_port" sequence="40"/>
+              parent="menu_clearance_config" action="action_logistics_port" sequence="40"
+              groups="group_clearance_manager"/>
 
     <menuitem id="menu_clearance_customers" name="Customers"
               parent="menu_clearance_config"
-              action="action_clearance_customers" sequence="5"/>
+              action="action_clearance_customers" sequence="5"
+              groups="group_clearance_customer_service,group_clearance_manager"/>
 
     <!-- The Clearance Administrator sets each user's language (owner
          14/10/2026). The action lives in the wizard file, which loads
          before this one; the menu lives here because its parent does. -->
+    <!-- Customer Service maintains the currencies a cargo value may be
+         declared in (owner 24/10/2026). -->
+    <menuitem id="menu_clearance_cargo_currencies" name="Cargo Currencies"
+              parent="menu_clearance_config"
+              action="action_clearance_cargo_currency_wizard" sequence="6"
+              groups="group_clearance_customer_service,group_clearance_manager,group_clearance_admin"/>
+
     <menuitem id="menu_clearance_user_languages" name="User Languages"
               parent="menu_clearance_config"
               action="action_clearance_user_language_wizard" sequence="7"
@@ -113,15 +153,18 @@
 
     <menuitem id="menu_clearance_reopen_reasons" name="Reopening Reasons"
               parent="menu_clearance_config"
-              action="action_logistics_reopen_reason" sequence="47"/>
+              action="action_logistics_reopen_reason" sequence="47"
+              groups="group_clearance_manager"/>
 
     <menuitem id="menu_clearance_transit_settings" name="Transit Time Settings"
               parent="menu_clearance_config"
-              action="action_logistics_service_type_transit" sequence="45"/>
+              action="action_logistics_service_type_transit" sequence="45"
+              groups="group_clearance_manager"/>
 
     <menuitem id="menu_clearance_turnaround_targets" name="Turnaround Targets"
               parent="menu_clearance_config"
-              action="action_clearance_turnaround_target" sequence="50"/>
+              action="action_clearance_turnaround_target" sequence="50"
+              groups="group_clearance_manager"/>
 
     <!-- The General Manager's page, not Odoo's res.config.settings:
          that one refuses anybody who is not an administrator, and the

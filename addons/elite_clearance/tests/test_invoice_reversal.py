@@ -61,8 +61,8 @@ class TestInvoiceReversal(TransactionCase):
     def setUp(self):
         super().setUp()
         self.file = self.env['logistics.file'].create({
-            'customs_regime': 'im4',
-            'bl_awb_ref': "MEDUZ000001",
+            'customs_regime': 'im4', 'transport_by_company': 'no',
+            'bl_awb_ref': "MEDUZ000001", 'client_reference': "REF-TEST", 'supplier_name': "FOURNISSEUR TEST", 'package_count': 10, 'weight_kg': 500.0, 'not_containerised': True,
             'goods_description': "Marchandises diverses",
             'cargo_value': 1000000.0,
             'partner_id': self.client.id,
@@ -396,8 +396,9 @@ class TestInvoiceReversal(TransactionCase):
         credited = credit.invoice_line_ids.filtered(
             lambda l: l.display_type == 'product')
         for line in credited:
-            self.assertIn("Avoir — %s" % line.name, html,
+            self.assertIn(credit._clearance_designation(line), html,
                           "each designation names itself a credit")
+            self.assertTrue(credit._clearance_designation(line).startswith("Avoir — "))
         self.assertIn("Wrong figure agreed with the client.", html)
         self.assertNotIn("RESTE", html)
         # and it is the clearance document, not Odoo's
