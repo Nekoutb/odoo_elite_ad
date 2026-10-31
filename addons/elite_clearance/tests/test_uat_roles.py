@@ -573,10 +573,10 @@ class TestUatRoles(TransactionCase):
                        "an entry posted in the miscellaneous journal")
             debit = move.line_ids.filtered(lambda l: l.debit)
             credit = move.line_ids.filtered(lambda l: l.credit)
-            self.check(debit.account_id == self.engaged and debit.partner_id == self.client
+            self.check(debit.account_id == self.pending and debit.partner_id == self.client
                        and credit.account_id == self.vendor.property_account_payable_id
                        and credit.partner_id == self.vendor,
-                       "Dr Debours engages (the customer) / Cr 401 (the vendor)")
+                       "Dr Debours a engager (the customer) / Cr 401 (the vendor)")
             self.check(all(move.line_ids.mapped('analytic_distribution')), "every line carries the analytic")
 
         with self.case('UAT-10', "The Head of Service Finance signs the settlement", 'FINM'):

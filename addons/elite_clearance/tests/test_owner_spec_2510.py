@@ -159,7 +159,9 @@ class TestOwnerSpec2510(TransactionCase):
         exp.action_submit_settlement()
         self.assertEqual(exp.state, 'settlement_submitted')
         self.assertTrue(exp.accrual_move_id, "recognised against the vendor")
-        self.assertEqual(self._balance(self.engaged, file), 50000)
+        # on Débours à Engager until it is paid (owner 31/10/2026)
+        self.assertEqual(self._balance(self.accrual, file), 50000)
+        self.assertEqual(self._balance(self.engaged, file), 0)
         # a colleague may not
         self.assertFalse(exp.with_user(self.colleague).cancel_path)
         with self.assertRaises(UserError):
@@ -173,6 +175,7 @@ class TestOwnerSpec2510(TransactionCase):
         self.assertEqual(exp.cancelled_by_id, self.requester)
         self.assertEqual(self._balance(self.engaged, file), 0,
                          "the recognition is reversed")
+        self.assertEqual(self._balance(self.accrual, file), 0)
         self.assertEqual(self._balance(self.payable, file), 0)
         self.assertEqual(file.oop_total, 0)
 

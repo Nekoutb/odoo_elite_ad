@@ -172,10 +172,12 @@ class ResCompany(models.Model):
     # (owner spec 15/09/2026).
     clearance_oop_payable_account_id = fields.Many2one(
         'account.account', string="Débours à Engager (471xx)",
-        help="Retired on 25/10/2026: every disbursement to a vendor is "
-             "recognised on approval against the vendor, debiting the "
-             "Out-of-Pocket Expenses account itself. Kept for databases "
-             "that set it; no longer read.")
+        help="Where an approved disbursement waits between being approved "
+             "and being paid: approval posts Dr this account / Cr the "
+             "vendor (401); paying it moves the debit across to Débours "
+             "Engagés, which is what billing recharges. Empty: approval "
+             "debits Débours Engagés directly. Files opened on or before "
+             "the legacy cutoff keep 471100.")
     clearance_credit_note_title = fields.Char(
         string="Credit note title", default="Avoir N°",
         help="Printed where the invoice says 'Facture doit N°'. The credit "

@@ -8,7 +8,8 @@ vendor). Paying it is Dr 401 / Cr the till or the bank's holding
 account, and the two 401 legs are matched in the same action. Billing
 then recharges from Débours engagés, as it always did. There is no
 intermediate "à engager" account any more: the setting of 01/10/2026
-is retired, and the second class proves it changes nothing.
+was retired then, and restored by the owner on 31/10/2026: the second
+class proves approval debits it and payment moves it to Débours engagés.
 """
 
 from odoo.exceptions import UserError
@@ -296,25 +297,53 @@ class TestOopAccrual(AccrualCase):
 
 
 @tagged('post_install', '-at_install')
-class TestOopRetiredSetting(AccrualCase):
-    """The à-engager account named on an older database changes nothing."""
+class TestOopToEngage(AccrualCase):
+    """Débours à Engager, restored by the owner on 31/10/2026: approval
+    debits it, paying moves the debit across to Débours engagés in the
+    payment entry, and both of its legs are matched."""
 
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
         cls.env.company.clearance_oop_payable_account_id = cls.to_engage.id
 
-    def test_01_the_setting_is_ignored(self):
+    def test_01_approval_debits_debours_a_engager(self):
         exp = self._approved()
         debit = exp.accrual_move_id.line_ids.filtered(lambda l: l.debit > 0)
-        self.assertEqual(debit.account_id, self.engaged)
-        self.assertEqual(self._balance(self.to_engage), 0)
+        self.assertEqual(debit.account_id, self.to_engage)
+        self.assertEqual(debit.partner_id, self.client)
+        self.assertEqual(self._balance(self.to_engage), 100000)
+        self.assertEqual(self._balance(self.engaged), 0, "nothing engaged yet")
+        self.assertEqual(self._balance(self.payable, self.vendor), -100000)
 
-    def test_02_paying_it_still_matches_the_vendor(self):
+    def test_02_paying_it_moves_the_debit_to_debours_engages(self):
         exp = self._upto_settlement_submitted()
         exp.action_approve_settlement()
         exp.action_settle()
-        self.assertEqual(self._balance(self.engaged), 100000)
+        move = exp.settlement_move_id
+        self.assertEqual(move.journal_id, self.cash, "one payment entry")
+        self.assertEqual(self._balance(self.engaged), 100000,
+                         "what billing recharges")
         self.assertEqual(self._balance(self.to_engage), 0)
         self.assertEqual(self._balance(self.payable), 0)
         self.assertEqual(self._balance(self.cash.default_account_id), -100000)
+        legs = (exp.accrual_move_id | move).line_ids.filtered(
+            lambda l: l.account_id == self.to_engage)
+        self.assertEqual(len(legs), 2)
+        self.assertTrue(all(legs.mapped('reconciled')), "matched, as 401 is")
+
+    def test_03_an_expense_approved_before_the_setting_is_paid_as_it_was(self):
+        self.env.company.clearance_oop_payable_account_id = False
+        exp = self._upto_settlement_submitted()
+        self.env.company.clearance_oop_payable_account_id = self.to_engage
+        exp.action_approve_settlement()
+        exp.action_settle()
+        self.assertFalse(self.to_engage in exp.settlement_move_id.line_ids.account_id)
+        self.assertEqual(self._balance(self.engaged), 100000)
+        self.assertEqual(self._balance(self.to_engage), 0)
+
+    def test_04_refusing_an_approved_one_clears_debours_a_engager(self):
+        exp = self._approved()
+        exp._reverse_accrual("test")
+        self.assertEqual(self._balance(self.to_engage), 0)
+        self.assertEqual(self._balance(self.payable), 0)

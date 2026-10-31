@@ -1145,7 +1145,9 @@ class LogisticsExpense(models.Model):
             'ref': self._entry_ref(),
             'line_ids': self._signed_lines(
                 [(debit_account, partner, self.amount, 0.0),
-                 (credit_account, credit_partner, 0.0, self.amount)],
+                 (credit_account, credit_partner, 0.0, self.amount)]
+                + ([] if advance
+                   else self._engage_postings(self.accrual_move_id)),
                 analytic, label),
         })
         move.action_post()

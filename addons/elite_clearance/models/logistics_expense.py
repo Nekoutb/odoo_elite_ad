@@ -1181,11 +1181,33 @@ class LogisticsExpense(models.Model):
 
     def _oop_accrual_account(self):
         """The débours account an approved disbursement is debited to
-        the moment it is owed: the engaged-disbursements account itself
-        (owner brief 25/10/2026 - no intermediate "à engager" account
-        any more; the setting of 01/10/2026 is retired and ignored)."""
+        the moment it is owed: Débours à Engager when the company names
+        one (owner 31/10/2026, restoring the setting of 01/10/2026 that
+        the brief of 25/10/2026 had retired), else Débours Engagés
+        itself. Paying it moves the debit across to Débours Engagés
+        (`_engage_postings`), which is what billing recharges."""
         self.ensure_one()
-        return self.company_id.clearance_oop_account_id
+        return (self.company_id.clearance_oop_payable_account_id
+                or self.company_id.clearance_oop_account_id)
+
+    def _engage_postings(self, accrual):
+        """Dr Débours Engagés / Cr Débours à Engager, the customer on
+        both, when the recognition went to Débours à Engager: added to
+        the payment entry so paying the vendor and engaging the débours
+        are one act, and reversing the payment reverses both. Nothing
+        when the recognition went straight to Débours Engagés - an
+        expense approved before the setting was filled, or a legacy
+        file on 471100."""
+        self.ensure_one()
+        to_engage = self.company_id.clearance_oop_payable_account_id
+        engaged = self.company_id.clearance_oop_account_id
+        if (not accrual or not to_engage or not engaged
+                or to_engage == engaged
+                or to_engage not in accrual.sudo().line_ids.account_id):
+            return []
+        customer = self.file_id.partner_id.commercial_partner_id
+        return [(engaged, customer, self.amount, 0.0),
+                (to_engage, customer, 0.0, self.amount)]
     def _accrual_postings(self, account, payable):
         """Dr débours, partner = the file's customer / Cr 401, partner =
         the vendor (owner brief 25/10/2026)."""
@@ -1272,16 +1294,19 @@ class LogisticsExpense(models.Model):
         reconciliation (owner brief 25/10/2026). Lines already matched
         are left alone."""
         self.ensure_one()
-        payable = self._vendor_payable_account()
-        if not payable or not payable.reconcile:
-            return
-        lines = self.env['account.move.line'].sudo()
-        for move in moves:
-            if move and move.state == 'posted':
-                lines |= move.sudo().line_ids.filtered(
-                    lambda l: l.account_id == payable and not l.reconciled)
-        if len(lines) >= 2:
-            lines.reconcile()
+        # Débours à Engager too, when it allows reconciliation: its debit
+        # at approval and its credit at payment are matched the same way
+        # (owner 31/10/2026)
+        accounts = (self._vendor_payable_account()
+                    | self.company_id.clearance_oop_payable_account_id)
+        for account in accounts.filtered('reconcile'):
+            lines = self.env['account.move.line'].sudo()
+            for move in moves:
+                if move and move.state == 'posted':
+                    lines |= move.sudo().line_ids.filtered(
+                        lambda l: l.account_id == account and not l.reconciled)
+            if len(lines) >= 2:
+                lines.reconcile()
     def _accrual_journal(self):
         """The miscellaneous journal: no money moves, so it is not the
         till's or the bank's."""
@@ -1899,12 +1924,13 @@ class LogisticsExpense(models.Model):
                 # The debt was recognised on approval (owner brief
                 # 25/10/2026): paying it is Dr 401 (the vendor) / Cr the
                 # journal's holding account or the till, and the two 401
-                # legs are matched below. The débours stays where the
-                # recognition put it, which is what billing recharges.
+                # legs are matched below. A recognition on Débours à
+                # Engager is moved across to Débours Engagés in the
+                # same entry (owner 31/10/2026); billing recharges that.
                 postings = [
                     (payable, exp.vendor_id, exp.amount, 0.0),
                     (credit_account, exp.vendor_id, 0.0, exp.amount),
-                ]
+                ] + exp._engage_postings(exp.accrual_move_id)
             else:
                 if direct and exp.vendor_id:
                     # the débours carries the file's customer (25/10/2026)

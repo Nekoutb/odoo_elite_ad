@@ -28,6 +28,7 @@
                         <page string="Accounting">
                             <group>
                             <field name="clearance_oop_account_id" string="Out-of-Pocket Expenses Account" help="Balance-sheet account holding recoverable client disbursements until the invoice clears them."/>
+                            <field name="clearance_oop_payable_account_id" string="Débours à Engager (471xx)" help="Where an approved disbursement waits between being approved and being paid: approval posts Dr this account / Cr the vendor (401); paying it moves the debit across to Débours Engagés, which is what billing recharges. Empty: approval debits Débours Engagés directly. Files opened on or before the legacy cutoff keep 471100."/>
                             <field name="clearance_legacy_oop_account_id" string="Legacy Débours Account (471100)" help="The single débours account of files opened on or before the legacy cutoff: debited with the customer as partner, no accrual through the supplier, credited by the invoice."/>
                             <field name="clearance_oop_gain_account_id" string="Gain on Débours (758801)" help="Credited with the débours result of a fully paid legacy file when what was billed exceeds what was incurred."/>
                             <field name="clearance_oop_loss_account_id" string="Loss on Débours (658801)" help="Debited with the débours result of a fully paid legacy file when what was incurred exceeds what was billed."/>

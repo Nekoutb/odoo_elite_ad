@@ -14,7 +14,8 @@
                             <field name="clearance_oop_account_id"/>
                         </setting>
                         <setting string="Débours à Engager (471xx)"
-                                 help="Where an approved disbursement waits between being approved and being paid. Name it and the vendor is credited as soon as the disbursement is approved; paying it moves the debit across to Débours Engagés, which is what billing recharges. Leave it empty and nothing posts until payment.">
+                                 help="Where an approved disbursement waits between being approved and being paid: approval posts Dr this account / Cr the vendor (401); paying it moves the debit across to Débours Engagés, which is what billing recharges. Empty: approval debits Débours Engagés directly. Files opened on or before the legacy cutoff keep 471100.">
+                            <field name="clearance_oop_payable_account_id"/>
                         </setting>
                         <setting string="Legacy Débours Account (471100)"
                                  help="The single débours account of files opened on or before the legacy cutoff: debited with the customer as partner, no accrual through the supplier, credited by the invoice.">
