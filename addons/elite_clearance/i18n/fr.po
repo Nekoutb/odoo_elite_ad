@@ -36,6 +36,22 @@ msgstr ""
 
 #. module: elite_clearance
 #. odoo-python
+#: code:addons/elite_clearance/models/legacy_uploads.py:0
+msgid ""
+"%(account)s cannot be a migration contra: tick Allow Reconciliation, so the imported statement or cash-register line can be matched against it."
+msgstr ""
+"%(account)s ne peut pas être une contrepartie de migration : cochez « Autoriser le lettrage », afin que la ligne de relevé ou de brouillard de caisse importée puisse y être lettrée."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/legacy_uploads.py:0
+msgid ""
+"%(account)s is the account of %(journal)s itself: a migrated payment credits the account in transit (BIT / 5711x1), which the imported statement or cash register then clears."
+msgstr ""
+"%(account)s est le compte même de %(journal)s : un paiement migré crédite le compte en transit (BIT / 5711x1), que le relevé ou le brouillard de caisse importé solde ensuite."
+
+#. module: elite_clearance
+#. odoo-python
 #: code:addons/elite_clearance/models/logistics_expense.py:0
 msgid ""
 "%(amount)s recognised as owed to %(vendor)s: debited to %(account)s, credited to the vendor's account until it is paid."
@@ -471,6 +487,14 @@ msgstr ""
 #: code:addons/elite_clearance/models/logistics_transport.py:0
 msgid "%(q)s is not a quotation of %(req)s."
 msgstr "%(q)s n'est pas une cotation de %(req)s."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/legacy_uploads.py:0
+msgid ""
+"%(ref)s is a migrated payment through the till %(journal)s, which has no account in transit: it would credit the till, and the imported cash register would credit it a second time. Set the Migration Contra (571101 / 571111) on its channel under Clearance -> Legacy uploads -> Payment Channels, and reload."
+msgstr ""
+"%(ref)s est un paiement migré passé par la caisse %(journal)s, qui n'a pas de compte en transit : il créditerait la caisse, et le brouillard de caisse importé la créditerait une seconde fois. Renseignez la contrepartie de migration (571101 / 571111) sur son canal sous Clearance -> Legacy uploads -> Canaux de paiement, puis rechargez."
 
 #. module: elite_clearance
 #. odoo-python
@@ -1478,6 +1502,13 @@ msgid ""
 "A cost of this category is quoted first: the Add a Disbursement dialog sends the agent to the Transport Quotations screen, and the disbursement is created once the General Manager has approved a quotation. Ticked by itself when the name starts with Transport."
 msgstr ""
 "Un débours de cette catégorie se cote d'abord : la fenêtre Ajouter un débours envoie l'agent vers l'écran Cotations transport, et le débours est créé une fois qu'une cotation a été approuvée par le Directeur Général. Coché de lui-même lorsque le nom commence par Transport."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__migration_estimate
+msgid ""
+"A cost the TEESE load omitted, added back by Finance: posted Dr 471100 / Cr the Migration Estimates Suspense Account, described \"Migration Estimate\", with no supplier leg."
+msgstr ""
+"Un débours omis par le chargement TEESE, réintégré par la Finance : comptabilisé D 471100 / C le compte d'attente des estimations de migration, libellé « Migration Estimate », sans écriture fournisseur."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_account_payment__clearance_needs_attribution
@@ -4456,6 +4487,43 @@ msgstr "Avoirs"
 #: model:ir.model.fields,field_description:elite_clearance.field_logistics_invoice_credit_wizard__credit_total
 msgid "Credited"
 msgstr "Créditée"
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_migration_suspense_account_id
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_migration_suspense_account_id
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_migration_suspense_account_id
+msgid ""
+"Credited by a Migration Estimate - a cost the TEESE load omitted, added back by Finance: Dr 471100 / Cr this account, described \"Migration Estimate\". The bank suspense account the unmatched payments of those costs sit in."
+msgstr ""
+"Crédité par une estimation de migration - un débours omis par le chargement TEESE et réintégré par la Finance : D 471100 / C ce compte, libellé « Migration Estimate ». Le compte d'attente bancaire où se trouvent les paiements non rapprochés de ces débours."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid ""
+"Credited by a Migration Estimate - a cost the TEESE load omitted, added back by Finance: Dr 471100 / Cr this account, described Migration Estimate."
+msgstr ""
+"Crédité par une estimation de migration - un débours omis par le chargement TEESE et réintégré par la Finance : D 471100 / C ce compte, libellé « Migration Estimate »."
+
+#. module: elite_clearance
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+msgid ""
+"Credited by a Migration Estimate - a cost the TEESE load omitted, added back by Finance: Dr 471100 / Cr this account, described Migration Estimate. The bank suspense account the unmatched payments of those costs sit in."
+msgstr ""
+"Crédité par une estimation de migration - un débours omis par le chargement TEESE et réintégré par la Finance : D 471100 / C ce compte, libellé « Migration Estimate ». Le compte d'attente bancaire où se trouvent les paiements non rapprochés de ces débours."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_payment_channel__contra_account_id
+msgid ""
+"Credited by a migrated payment through this channel: the bank's BIT (521x01), Maviance's (558xxx) or the till's in-transit account (571101 / 571111). The imported statement or cash-register line is matched against it, so it nets to zero. A payment keyed in Odoo never uses it: it credits the journal as usual. Empty for a bank: the journal's own holding account. Required for a till."
+msgstr ""
+"Crédité par un paiement migré passé par ce canal : le BIT de la banque (521x01), celui de Maviance (558xxx) ou le compte de caisse en transit (571101 / 571111). La ligne de relevé ou de brouillard de caisse importée y est lettrée, de sorte qu'il se solde à zéro. Un paiement saisi dans Odoo ne l'utilise jamais : il crédite le journal comme d'habitude. Vide pour une banque : le compte d'attente propre au journal. Obligatoire pour une caisse."
+
+#. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_logistics_expense__migration_contra_account_id
+msgid ""
+"Credited by the migrated payment instead of the till or the bank: the BIT or in-transit account the imported statement or cash register clears. Given by the load, or by the channel's mapping. Never used for a payment made in Odoo."
+msgstr ""
+"Crédité par le paiement migré au lieu de la caisse ou de la banque : le BIT ou le compte en transit que le relevé ou le brouillard de caisse importé solde. Donné par le chargement, ou par la correspondance du canal. Jamais utilisé pour un paiement effectué dans Odoo."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_oop_gain_account_id
@@ -7503,6 +7571,30 @@ msgstr "Méthode"
 msgid "Migrated staff advance closed without documents: %(why)s. %(posted)s"
 msgstr ""
 "Avance au personnel migrée clôturée sans justificatifs : %(why)s. %(posted)s"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_payment_channel__contra_account_id
+msgid "Migration Contra (BIT / Transit)"
+msgstr "Contrepartie de migration (BIT / transit)"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__migration_contra_account_id
+msgid "Migration Contra Account"
+msgstr "Compte de contrepartie de migration"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_logistics_expense__migration_estimate
+msgid "Migration Estimate"
+msgstr "Estimation de migration"
+
+#. module: elite_clearance
+#: model:ir.model.fields,field_description:elite_clearance.field_clearance_settings_wizard__clearance_migration_suspense_account_id
+#: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_migration_suspense_account_id
+#: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_migration_suspense_account_id
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
+msgid "Migration Estimates Suspense Account"
+msgstr "Compte d'attente des estimations de migration"
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_sage_payment_wizard__sage_match
