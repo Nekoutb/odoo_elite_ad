@@ -46,6 +46,22 @@ msgstr ""
 #. odoo-python
 #: code:addons/elite_clearance/models/legacy_uploads.py:0
 msgid ""
+"%(account)s cannot hold the Migration Estimates: tick Allow Reconciliation, so the payment in the bank statement can be matched against it."
+msgstr ""
+"%(account)s ne peut pas recevoir les estimations de migration : cochez « Autoriser le lettrage », afin que le paiement du relevé bancaire puisse y être lettré."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/legacy_uploads.py:0
+msgid ""
+"%(account)s is the account of %(journal)s itself: a Migration Estimate credits a payments in transit account, which the payment in the bank statement is then matched against."
+msgstr ""
+"%(account)s est le compte même de %(journal)s : une estimation de migration crédite un compte de paiements en transit, avec lequel le paiement du relevé bancaire est ensuite lettré."
+
+#. module: elite_clearance
+#. odoo-python
+#: code:addons/elite_clearance/models/legacy_uploads.py:0
+msgid ""
 "%(account)s is the account of %(journal)s itself: a migrated payment credits the account in transit (BIT / 5711x1), which the imported statement or cash register then clears."
 msgstr ""
 "%(account)s est le compte même de %(journal)s : un paiement migré crédite le compte en transit (BIT / 5711x1), que le relevé ou le brouillard de caisse importé solde ensuite."
@@ -1506,9 +1522,9 @@ msgstr ""
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_logistics_expense__migration_estimate
 msgid ""
-"A cost the TEESE load omitted, added back by Finance: posted Dr 471100 / Cr the Migration Estimates Suspense Account, described \"Migration Estimate\", with no supplier leg."
+"A cost the TEESE load omitted, added back by Finance: posted Dr 471100 / Cr the Migration Estimates Payments in Transit Account, described \"Migration Estimate\", with no supplier leg."
 msgstr ""
-"Un débours omis par le chargement TEESE, réintégré par la Finance : comptabilisé D 471100 / C le compte d'attente des estimations de migration, libellé « Migration Estimate », sans écriture fournisseur."
+"Un débours omis par le chargement TEESE, réintégré par la Finance : comptabilisé D 471100 / C le compte de paiements en transit des estimations de migration, libellé « Migration Estimate », sans écriture fournisseur."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_account_payment__clearance_needs_attribution
@@ -4493,23 +4509,17 @@ msgstr "Créditée"
 #: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_migration_suspense_account_id
 #: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_migration_suspense_account_id
 msgid ""
-"Credited by a Migration Estimate - a cost the TEESE load omitted, added back by Finance: Dr 471100 / Cr this account, described \"Migration Estimate\". The bank suspense account the unmatched payments of those costs sit in."
+"Credited by a Migration Estimate - a cost the TEESE load omitted, added back by Finance: Dr 471100 / Cr this account, described \"Migration Estimate\". A payments in transit account: the estimate sits here until it is matched with the payment recorded in the bank statement, so it must allow reconciliation and cannot be a bank or till account."
 msgstr ""
-"Crédité par une estimation de migration - un débours omis par le chargement TEESE et réintégré par la Finance : D 471100 / C ce compte, libellé « Migration Estimate ». Le compte d'attente bancaire où se trouvent les paiements non rapprochés de ces débours."
-
-#. module: elite_clearance
-#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
-msgid ""
-"Credited by a Migration Estimate - a cost the TEESE load omitted, added back by Finance: Dr 471100 / Cr this account, described Migration Estimate."
-msgstr ""
-"Crédité par une estimation de migration - un débours omis par le chargement TEESE et réintégré par la Finance : D 471100 / C ce compte, libellé « Migration Estimate »."
+"Crédité par une estimation de migration - un débours omis par le chargement TEESE et réintégré par la Finance : D 471100 / C ce compte, libellé « Migration Estimate ». Un compte de paiements en transit : l'estimation y reste jusqu'à son lettrage avec le paiement enregistré dans le relevé bancaire ; il doit donc autoriser le lettrage et ne peut être un compte de banque ou de caisse."
 
 #. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid ""
-"Credited by a Migration Estimate - a cost the TEESE load omitted, added back by Finance: Dr 471100 / Cr this account, described Migration Estimate. The bank suspense account the unmatched payments of those costs sit in."
+"Credited by a Migration Estimate - a cost the TEESE load omitted, added back by Finance: Dr 471100 / Cr this account, described Migration Estimate. A payments in transit account: the estimate sits here until it is matched with the payment recorded in the bank statement."
 msgstr ""
-"Crédité par une estimation de migration - un débours omis par le chargement TEESE et réintégré par la Finance : D 471100 / C ce compte, libellé « Migration Estimate ». Le compte d'attente bancaire où se trouvent les paiements non rapprochés de ces débours."
+"Crédité par une estimation de migration - un débours omis par le chargement TEESE et réintégré par la Finance : D 471100 / C ce compte, libellé « Migration Estimate ». Un compte de paiements en transit : l'estimation y reste jusqu'à son lettrage avec le paiement enregistré dans le relevé bancaire."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_payment_channel__contra_account_id
@@ -7593,8 +7603,8 @@ msgstr "Estimation de migration"
 #: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_migration_suspense_account_id
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
-msgid "Migration Estimates Suspense Account"
-msgstr "Compte d'attente des estimations de migration"
+msgid "Migration Estimates Payments in Transit Account"
+msgstr "Compte de paiements en transit des estimations de migration"
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_sage_payment_wizard__sage_match
