@@ -5223,6 +5223,7 @@ msgstr "Débours urgent"
 #: model:ir.model.fields,field_description:elite_clearance.field_res_company__clearance_oop_payable_account_id
 #: model:ir.model.fields,field_description:elite_clearance.field_res_config_settings__clearance_oop_payable_account_id
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid "Débours à Engager (471xx)"
 msgstr ""
 
@@ -10162,15 +10163,6 @@ msgid "Retained Quotation"
 msgstr "Cotation retenue"
 
 #. module: elite_clearance
-#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_oop_payable_account_id
-#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_oop_payable_account_id
-#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_oop_payable_account_id
-msgid ""
-"Retired on 25/10/2026: every disbursement to a vendor is recognised on approval against the vendor, debiting the Out-of-Pocket Expenses account itself. Kept for databases that set it; no longer read."
-msgstr ""
-"Retiré le 25/10/2026 : tout débours payé à un fournisseur est constaté à l'approbation contre le fournisseur, au débit du compte Débours lui-même. Conservé pour les bases qui l'avaient renseigné ; n'est plus lu."
-
-#. module: elite_clearance
 #: model_terms:ir.ui.view,arch_db:elite_clearance.logistics_expense_view_form
 msgid "Return to Finance"
 msgstr "Renvoyer à Finance"
@@ -13202,11 +13194,15 @@ msgstr ""
 "D'où vient la référence d'un dossier lorsque son client est un compte non divulgué. Définissez le préfixe et le prochain numéro sur la séquence elle-même, une fois, et elle continue à partir de là."
 
 #. module: elite_clearance
+#: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_oop_payable_account_id
+#: model:ir.model.fields,help:elite_clearance.field_res_company__clearance_oop_payable_account_id
+#: model:ir.model.fields,help:elite_clearance.field_res_config_settings__clearance_oop_payable_account_id
 #: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:elite_clearance.clearance_settings_wizard_view_form
 msgid ""
-"Where an approved disbursement waits between being approved and being paid. Name it and the vendor is credited as soon as the disbursement is approved; paying it moves the debit across to Débours Engagés, which is what billing recharges. Leave it empty and nothing posts until payment."
+"Where an approved disbursement waits between being approved and being paid: approval posts Dr this account / Cr the vendor (401); paying it moves the debit across to Débours Engagés, which is what billing recharges. Empty: approval debits Débours Engagés directly. Files opened on or before the legacy cutoff keep 471100."
 msgstr ""
-"Où un débours approuvé attend entre son approbation et son paiement. Renseignez-le et le fournisseur est crédité dès l'approbation du débours ; le paiement transfère le débit vers Débours Engagés, qui est ce que la facturation refacture. Laissez-le vide et rien n'est comptabilisé avant le paiement."
+"Où un débours approuvé attend entre son approbation et son paiement : l'approbation comptabilise D ce compte / C le fournisseur (401) ; le paiement transfère le débit vers Débours Engagés, que la facturation refacture. Vide : l'approbation débite directement Débours Engagés. Les dossiers ouverts au plus tard à la date de bascule conservent 471100."
 
 #. module: elite_clearance
 #: model:ir.model.fields,help:elite_clearance.field_clearance_settings_wizard__clearance_undisclosed_invoice_sequence_id
