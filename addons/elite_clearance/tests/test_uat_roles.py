@@ -601,7 +601,8 @@ class TestUatRoles(TransactionCase):
             self.check(exp.cash_voucher_ids, "the voucher was printed into its box")
             self.check(not exp.payment_evidence_ids and exp.request_document_ids, "request documents stay apart")
             move = exp.settlement_move_id
-            self.check(move and len(move.line_ids) == 2, "two lines: Dr 401 / Cr the till")
+            self.check(move and len(move.line_ids) == 4 and self.pending in move.line_ids.account_id and self.engaged in move.line_ids.account_id,
+                       "four lines: Dr 401 / Cr the till, and Dr Debours engages / Cr Debours a engager")
             label = "%s — Manutention" % file.name
             self.check(all(l.name == label for l in move.line_ids), "every line reads file — description: %s" % move.line_ids.mapped('name'))
             accounts = move.line_ids.mapped('account_id')

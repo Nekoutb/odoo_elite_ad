@@ -1298,7 +1298,8 @@ class LogisticsExpense(models.Model):
         # at approval and its credit at payment are matched the same way
         # (owner 31/10/2026)
         accounts = (self._vendor_payable_account()
-                    | self.company_id.clearance_oop_payable_account_id)
+                    or self.env['account.account']
+                    ) | self.company_id.clearance_oop_payable_account_id
         for account in accounts.filtered('reconcile'):
             lines = self.env['account.move.line'].sudo()
             for move in moves:
