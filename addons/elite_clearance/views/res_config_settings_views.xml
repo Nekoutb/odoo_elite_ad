@@ -28,8 +28,8 @@
                                  help="Debited with the débours result of a fully paid legacy file when what was incurred exceeds what was billed.">
                             <field name="clearance_oop_loss_account_id"/>
                         </setting>
-                        <setting string="Migration Estimates Suspense Account"
-                                 help="Credited by a Migration Estimate - a cost the TEESE load omitted, added back by Finance: Dr 471100 / Cr this account, described Migration Estimate. The bank suspense account the unmatched payments of those costs sit in.">
+                        <setting string="Migration Estimates Payments in Transit Account"
+                                 help="Credited by a Migration Estimate - a cost the TEESE load omitted, added back by Finance: Dr 471100 / Cr this account, described Migration Estimate. A payments in transit account: the estimate sits here until it is matched with the payment recorded in the bank statement.">
                             <field name="clearance_migration_suspense_account_id"/>
                         </setting>
                         <setting string="VAT Collected (443100)"

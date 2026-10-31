@@ -93,6 +93,28 @@ def _check_migration_contra(account, journal):
             "line can be matched against it.", account=account.display_name))
 
 
+def _check_estimate_transit(account):
+    """The Migration Estimates account is a payments in transit account
+    (owner 31/10/2026): the estimate waits there to be matched with the
+    payment in the bank statement. So it is reconcilable, and it is not
+    a bank or till account, which the statement itself moves."""
+    env = account.env
+    journal = env['account.journal'].sudo().search([
+        ('type', 'in', ('bank', 'cash')),
+        ('default_account_id', '=', account.id)], limit=1)
+    if journal:
+        raise ValidationError(env._(
+            "%(account)s is the account of %(journal)s itself: a Migration "
+            "Estimate credits a payments in transit account, which the "
+            "payment in the bank statement is then matched against.",
+            account=account.display_name, journal=journal.name))
+    if not account.reconcile:
+        raise ValidationError(env._(
+            "%(account)s cannot hold the Migration Estimates: tick Allow "
+            "Reconciliation, so the payment in the bank statement can be "
+            "matched against it.", account=account.display_name))
+
+
 def _migrating(env):
     # honoured for the system only (owner 28/10/2026, role audit item 11):
     # sent by anybody else over RPC it would replay a cost to justified
@@ -191,11 +213,22 @@ class ResCompany(models.Model):
              "old system's VAT is not reproducible from a rate, so the "
              "load gives it as its own line and it lands here.")
     clearance_migration_suspense_account_id = fields.Many2one(
-        'account.account', string="Migration Estimates Suspense Account",
+        'account.account',
+        string="Migration Estimates Payments in Transit Account",
+        domain=[('reconcile', '=', True)],
         help="Credited by a Migration Estimate - a cost the TEESE load "
              "omitted, added back by Finance: Dr 471100 / Cr this account, "
-             "described \"Migration Estimate\". The bank suspense account "
-             "the unmatched payments of those costs sit in.")
+             "described \"Migration Estimate\". A payments in transit "
+             "account: the estimate sits here until it is matched with the "
+             "payment recorded in the bank statement, so it must allow "
+             "reconciliation and cannot be a bank or till account.")
+
+    @api.constrains('clearance_migration_suspense_account_id')
+    def _check_migration_suspense_account(self):
+        for company in self:
+            account = company.clearance_migration_suspense_account_id
+            if account:
+                _check_estimate_transit(account)
 
     @api.model
     def _clearance_legacy_cutoff(self):
@@ -935,7 +968,8 @@ class LogisticsExpense(models.Model):
     migration_estimate = fields.Boolean(
         string="Migration Estimate", copy=False, readonly=True,
         help="A cost the TEESE load omitted, added back by Finance: posted "
-             "Dr 471100 / Cr the Migration Estimates Suspense Account, "
+             "Dr 471100 / Cr the Migration Estimates Payments in Transit "
+             "Account, "
              "described \"Migration Estimate\", with no supplier leg.")
     MIGRATION_ONLY_FIELDS = ('migration_contra_account_id', 'migration_estimate')
     target_state = fields.Selection(
@@ -1143,14 +1177,15 @@ class LogisticsExpense(models.Model):
         return self._payment_credit_account()
 
     def _post_migration_estimate(self, when=None):
-        """Dr 471100 (customer, file) / Cr the suspense account the
-        unmatched bank payments of the omitted costs sit in, every line
-        described "Migration Estimate" (owner brief 31/10/2026). No
-        supplier leg: the cost was never in TEESE."""
+        """Dr 471100 (customer, file) / Cr the payments in transit account
+        the estimate waits in until it is matched with the payment in the
+        bank statement, every line described "Migration Estimate" (owner
+        brief 31/10/2026). No supplier leg: the cost was never in TEESE."""
         self.ensure_one()
         suspense = self._get_company_account(
             'clearance_migration_suspense_account_id',
-            "Migration Estimates Suspense account")
+            "Migration Estimates Payments in Transit account")
+        _check_estimate_transit(suspense)
         debours = (self._legacy_oop_account() if self._legacy_scheme()
                    else self._get_company_account(
                        'clearance_oop_account_id', "Out-of-Pocket account"))

@@ -271,6 +271,40 @@ class TestMigrationContra(TransactionCase):
             self.assertTrue(name.startswith("Migration Estimate"), name)
         self.assertTrue(move.ref.startswith("Migration Estimate"))
 
+    def test_06b_the_estimate_is_matched_with_the_bank_statement(self):
+        """The account is a payments in transit account (owner
+        31/10/2026): the statement's payment, Dr transit / Cr bank, is
+        matched against the estimate and the account nets to zero."""
+        file = self._file(opened="2026-03-02", name="2026IM0992")
+        exp = self._load(file, 60000, "EST-02", None, paid_on="2026-09-12",
+                         migration_estimate=True)
+        bank_account = self.bank.default_account_id
+        statement = self.env['account.move'].create({
+            'move_type': 'entry', 'journal_id': self.misc.id,
+            'date': date(2026, 9, 14), 'ref': "Relevé AFB",
+            'line_ids': [
+                (0, 0, {'name': "Paiement", 'account_id': self.suspense.id,
+                        'debit': 60000, 'credit': 0}),
+                (0, 0, {'name': "Paiement", 'account_id': bank_account.id,
+                        'debit': 0, 'credit': 60000})]})
+        statement.action_post()
+        lines = (exp.settlement_move_id.line_ids | statement.line_ids).filtered(
+            lambda l: l.account_id == self.suspense)
+        lines.reconcile()
+        self.assertTrue(all(lines.mapped('reconciled')))
+        self.assertEqual(self._balance(self.suspense), 0)
+
+    def test_06c_the_estimates_account_must_be_a_transit_account(self):
+        company = self.env.company
+        loose = self.env['account.account'].create({
+            'code': 'W471801', 'name': "Attente non lettrable",
+            'account_type': 'asset_current', 'reconcile': False})
+        with self.assertRaises(ValidationError):
+            company.write({'clearance_migration_suspense_account_id': loose.id})
+        with self.assertRaises(ValidationError):
+            company.write({'clearance_migration_suspense_account_id':
+                           self.till.default_account_id.id})
+
     # ------------------------------------------------------------------
     # the migration fields are the load's alone
     # ------------------------------------------------------------------
