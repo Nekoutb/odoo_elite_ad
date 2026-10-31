@@ -132,6 +132,9 @@
                     <field name="source" readonly="1"/>
                     <field name="teese_ref"/>
                     <field name="teese_channel" invisible="not teese_channel"/>
+                    <field name="migration_contra_account_id" invisible="not migration_contra_account_id"
+                           groups="elite_clearance.group_clearance_finance"/>
+                    <field name="migration_estimate" invisible="not migration_estimate"/>
                     <field name="accounting" readonly="state not in ('draft', 'submitted')"
                            groups="elite_clearance.group_clearance_finance"/>
                     <field name="billing_round" readonly="1"/>
@@ -248,6 +251,7 @@
             <list string="Legacy Payment Channels" editable="bottom">
                 <field name="name"/>
                 <field name="journal_id"/>
+                <field name="contra_account_id"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
             </list>
         </field>

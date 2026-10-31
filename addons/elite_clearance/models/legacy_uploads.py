@@ -40,7 +40,7 @@ from datetime import date, timedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from .clearance_guard import is_system, trusted_flag
+from .clearance_guard import guard_workflow, is_system, trusted_flag
 
 CUTOFF_PARAM = 'clearance.legacy_cutoff_date'
 CUTOFF_DEFAULT = '2026-10-16'
@@ -74,6 +74,25 @@ STATE_RANK = {state: i for i, (state, _, _) in enumerate(REPLAY_STEPS, start=1)}
 STATE_RANK['draft'] = 0
 
 
+def _check_migration_contra(account, journal):
+    """A migration contra is cleared by matching the imported statement
+    or cash-register line against it: it must be reconcilable, and it
+    must not be the till or the bank account itself (owner brief
+    31/10/2026), or the money is counted twice."""
+    env = account.env
+    if journal and account == journal.sudo().default_account_id:
+        raise ValidationError(env._(
+            "%(account)s is the account of %(journal)s itself: a migrated "
+            "payment credits the account in transit (BIT / 5711x1), which "
+            "the imported statement or cash register then clears.",
+            account=account.display_name, journal=journal.name))
+    if not account.reconcile:
+        raise ValidationError(env._(
+            "%(account)s cannot be a migration contra: tick Allow "
+            "Reconciliation, so the imported statement or cash-register "
+            "line can be matched against it.", account=account.display_name))
+
+
 def _migrating(env):
     # honoured for the system only (owner 28/10/2026, role audit item 11):
     # sent by anybody else over RPC it would replay a cost to justified
@@ -96,6 +115,20 @@ class ClearancePaymentChannel(models.Model):
         domain="[('type', 'in', ('cash', 'bank'))]",
         help="The till or bank the money left through. A load row naming "
              "a channel with no journal is refused.")
+    # Owner brief 31/10/2026: the Sept-Oct bank statements and cash
+    # register are imported on their own, so a migrated payment credits
+    # an account in transit that the import then clears - never the
+    # till or the bank itself, or the money leaves twice.
+    contra_account_id = fields.Many2one(
+        'account.account', string="Migration Contra (BIT / Transit)",
+        domain="[('reconcile', '=', True)]",
+        help="Credited by a migrated payment through this channel: the "
+             "bank's BIT (521x01), Maviance's (558xxx) or the till's "
+             "in-transit account (571101 / 571111). The imported statement "
+             "or cash-register line is matched against it, so it nets to "
+             "zero. A payment keyed in Odoo never uses it: it credits the "
+             "journal as usual. Empty for a bank: the journal's own "
+             "holding account. Required for a till.")
     company_id = fields.Many2one(
         'res.company', required=True, default=lambda self: self.env.company)
 
@@ -103,14 +136,26 @@ class ClearancePaymentChannel(models.Model):
         'unique(name, company_id)',
         "Each legacy channel is mapped once per company.")
 
+    @api.constrains('contra_account_id', 'journal_id')
+    def _check_contra_account(self):
+        for channel in self.filtered('contra_account_id'):
+            _check_migration_contra(channel.contra_account_id, channel.journal_id)
+
+    @api.model
+    def _channel_for(self, name, company):
+        key = (name or "").strip()
+        if not key:
+            return self
+        return self.search([('name', '=ilike', key),
+                            ('company_id', '=', company.id)], limit=1)
+
     @api.model
     def _journal_for(self, name, company):
         """The journal a legacy channel name maps to, or raise."""
         key = (name or "").strip()
         if not key:
             return self.env['account.journal']
-        channel = self.search([('name', '=ilike', key),
-                               ('company_id', '=', company.id)], limit=1)
+        channel = self._channel_for(key, company)
         if not channel or not channel.journal_id:
             raise UserError(self.env._(
                 "The legacy payment channel '%(name)s' is not mapped to a "
@@ -145,6 +190,12 @@ class ResCompany(models.Model):
         help="Where the VAT line of a migrated invoice is credited. The "
              "old system's VAT is not reproducible from a rate, so the "
              "load gives it as its own line and it lands here.")
+    clearance_migration_suspense_account_id = fields.Many2one(
+        'account.account', string="Migration Estimates Suspense Account",
+        help="Credited by a Migration Estimate - a cost the TEESE load "
+             "omitted, added back by Finance: Dr 471100 / Cr this account, "
+             "described \"Migration Estimate\". The bank suspense account "
+             "the unmatched payments of those costs sit in.")
 
     @api.model
     def _clearance_legacy_cutoff(self):
@@ -872,6 +923,21 @@ class LogisticsExpense(models.Model):
              "loaded from Sage (paid on or before the cutoff), so the "
              "disbursement is kept for the file's history and nothing is "
              "posted.")
+    # Owner brief 31/10/2026: what a migrated payment credits, and the
+    # costs Finance adds back.
+    migration_contra_account_id = fields.Many2one(
+        'account.account', string="Migration Contra Account", copy=False,
+        readonly=True,
+        help="Credited by the migrated payment instead of the till or the "
+             "bank: the BIT or in-transit account the imported statement "
+             "or cash register clears. Given by the load, or by the "
+             "channel's mapping. Never used for a payment made in Odoo.")
+    migration_estimate = fields.Boolean(
+        string="Migration Estimate", copy=False, readonly=True,
+        help="A cost the TEESE load omitted, added back by Finance: posted "
+             "Dr 471100 / Cr the Migration Estimates Suspense Account, "
+             "described \"Migration Estimate\", with no supplier leg.")
+    MIGRATION_ONLY_FIELDS = ('migration_contra_account_id', 'migration_estimate')
     target_state = fields.Selection(
         [('submitted', "Submitted"), ('approved', "Approved"),
          ('settlement_submitted', "Settlement submitted"),
@@ -929,6 +995,7 @@ class LogisticsExpense(models.Model):
         # (The first build had two `write` methods in this class and the
         # second silently replaced the first - cost one CI cycle.)
         self._check_not_frozen(vals)
+        guard_workflow(self, vals, self.MIGRATION_ONLY_FIELDS)
         if _migrating(self.env) and 'payment_mode' in vals:
             # A reload may not turn a posted payment into an advance (or
             # back): the settlement entry stands on the wrong account and
@@ -995,23 +1062,31 @@ class LogisticsExpense(models.Model):
                 "Configure the Clearance Miscellaneous Journal in Settings."))
         return journal
 
-    def _post_legacy_settlement(self, when=None):
+    def _post_legacy_settlement(self, when=None, migrated=False):
         """A payment to a payee recognised against the vendor: Dr 401
         (vendor) / Cr the channel, the 401 legs matched (owner brief
         25/10/2026). Not recognised (no vendor, or no payable account):
         Dr 471100 (customer, file) / Cr the channel, as before. A staff
         advance: Dr 421101 (employee) / Cr the channel. Nothing for
-        record_only."""
+        record_only.
+
+        `migrated` - the payment replayed from the TEESE load (owner brief
+        31/10/2026): the channel is its migration contra, the BIT or the
+        in-transit account the separately imported statement or cash
+        register clears, never the till itself. A payment made in Odoo
+        later, on the same expense, credits the journal as usual."""
         self.ensure_one()
         if self.accounting == 'record_only':
             return self.env['account.move']
+        if migrated and self.migration_estimate:
+            return self._post_migration_estimate(when)
         if not self.journal_id:
             raise UserError(self.env._(
                 "Choose the payment channel on %s.", self.name))
         advance = (self.payment_mode == 'advance'
                    and self.justification_required)
         customer = self.file_id.partner_id.commercial_partner_id
-        credit_account = self._payment_credit_account()
+        credit_account = self._migration_payment_credit_account(migrated)
         label = self._ledger_label()
         analytic = self._analytic_distribution()
         if advance:
@@ -1043,6 +1118,59 @@ class LogisticsExpense(models.Model):
         if not advance:
             self._reconcile_payable_legs(self.accrual_move_id, move)
         return move
+    def _migration_payment_credit_account(self, migrated):
+        """The channel a payment credits when no migration contra is
+        named. A migrated bank payment falls back on the journal's own
+        holding account, which is a BIT; a migrated till payment has no
+        such account and would credit the till the cash-register import
+        credits again - refused."""
+        if migrated:
+            if self.migration_contra_account_id:
+                _check_migration_contra(
+                    self.migration_contra_account_id, self.journal_id)
+            elif self.journal_id.type == 'cash':
+                raise UserError(self.env._(
+                    "%(ref)s is a migrated payment through the till "
+                    "%(journal)s, which has no account in transit: it would "
+                    "credit the till, and the imported cash register would "
+                    "credit it a second time. Set the Migration Contra "
+                    "(571101 / 571111) on its channel under Clearance -> "
+                    "Legacy uploads -> Payment Channels, and reload.",
+                    ref=self.teese_ref or self.name,
+                    journal=self.journal_id.name))
+        if migrated and self.migration_contra_account_id:
+            return self.migration_contra_account_id
+        return self._payment_credit_account()
+
+    def _post_migration_estimate(self, when=None):
+        """Dr 471100 (customer, file) / Cr the suspense account the
+        unmatched bank payments of the omitted costs sit in, every line
+        described "Migration Estimate" (owner brief 31/10/2026). No
+        supplier leg: the cost was never in TEESE."""
+        self.ensure_one()
+        suspense = self._get_company_account(
+            'clearance_migration_suspense_account_id',
+            "Migration Estimates Suspense account")
+        debours = (self._legacy_oop_account() if self._legacy_scheme()
+                   else self._get_company_account(
+                       'clearance_oop_account_id', "Out-of-Pocket account"))
+        customer = self.file_id.partner_id.commercial_partner_id
+        label = "Migration Estimate — %s" % self._ledger_label()
+        move = self.env['account.move'].sudo().create({
+            'move_type': 'entry',
+            'journal_id': self._misc_journal().id,
+            'logistics_file_id': self.file_id.id,
+            'clearance_entry_type': 'payment',
+            'date': when or fields.Date.context_today(self),
+            'ref': label,
+            'line_ids': self._signed_lines(
+                [(debours, customer, self.amount, 0.0),
+                 (suspense, customer, 0.0, self.amount)],
+                self._analytic_distribution(), label),
+        })
+        move.action_post()
+        return move
+
     def _post_legacy_justification(self, when=None):
         """Dr 471100 (customer, file) / Cr 421101 (employee)."""
         self.ensure_one()
@@ -1275,12 +1403,26 @@ class LogisticsExpense(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         if not _migrating(self.env):
+            for vals in vals_list:
+                guard_workflow(self.browse(), {
+                    k: v for k, v in vals.items()
+                    if k in self.MIGRATION_ONLY_FIELDS and v},
+                    self.MIGRATION_ONLY_FIELDS)
             return super().create(vals_list)
         for vals in vals_list:
             vals.setdefault('source', 'teese_migration')
             vals.setdefault('originating_team', False)
             vals.setdefault('date_requested', vals.get('date_submitted')
                             or fields.Date.context_today(self))
+            if 'accounting' not in vals:
+                # owner brief 31/10/2026: paid on or before the cutoff of
+                # the Sage ledger -> already in it, record only. An
+                # estimate is a cost Sage never had: it posts.
+                paid = vals.get('date_settled')
+                paid = fields.Date.to_date(str(paid)[:10]) if paid else None
+                vals['accounting'] = (
+                    'record_only' if paid and paid <= LEDGER_CUTOFF
+                    and not vals.get('migration_estimate') else 'post')
         # sudo: the originating-team gate is su-exempt, and the load runs
         # as an administrator who is not a team; legacy_import: the file
         # is in whatever state history left it
@@ -1305,8 +1447,15 @@ class LogisticsExpense(models.Model):
                     exp.teese_channel, exp.company_id)
                 if journal:
                     super(LogisticsExpense, exp).write({'journal_id': journal.id})
+            if exp.teese_channel and not exp.migration_contra_account_id:
+                contra = self.env['clearance.payment.channel']._channel_for(
+                    exp.teese_channel, exp.company_id).contra_account_id
+                if contra:
+                    super(LogisticsExpense, exp).write(
+                        {'migration_contra_account_id': contra.id})
             if (STATE_RANK.get(target, 0) >= STATE_RANK['settled']
                     and exp.payment_mode != 'advance' and not exp.journal_id
+                    and not exp.migration_estimate
                     and exp.accounting == 'post'):
                 raise UserError(self.env._(
                     "%(ref)s is to be loaded as paid and posted but names "
@@ -1336,7 +1485,8 @@ class LogisticsExpense(models.Model):
                     update[stamp_field] = fields.Datetime.now()
                 if who_field and not exp[who_field]:
                     update[who_field] = self.env.user.id
-                if state == 'approved' and exp.accounting == 'post':
+                if (state == 'approved' and exp.accounting == 'post'
+                        and not exp.migration_estimate):
                     # both legs for a post-cutoff payment (owner brief
                     # 25/10/2026): recognised at the approval date
                     when = (fields.Date.to_date(exp.date_approved)
@@ -1344,7 +1494,7 @@ class LogisticsExpense(models.Model):
                     exp._post_accrual(when=when)
                 if state == 'settled':
                     when = fields.Date.to_date(exp.date_settled) if exp.date_settled else None
-                    move = exp._post_legacy_settlement(when=when)
+                    move = exp._post_legacy_settlement(when=when, migrated=True)
                     if move:
                         update['settlement_move_id'] = move.id
                 if state == 'justified':

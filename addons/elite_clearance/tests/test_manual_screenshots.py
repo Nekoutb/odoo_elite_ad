@@ -573,7 +573,10 @@ class TestManualScreenshots(HttpCase):
                 'clearance_misc_journal_id': misc.id,
             })
             Channel = self.env['clearance.payment.channel']
-            Channel.create({'name': "CAISSE PRINCIPALE", 'journal_id': cls.cash.id})
+            Channel.create({'name': "CAISSE PRINCIPALE", 'journal_id': cls.cash.id,
+                            'contra_account_id': account(
+                                'M571101', "Caisse principale en transit",
+                                'asset_current', True).id})
             Channel.create({'name': "AFRILAND", 'journal_id': cls.bank.id})
             return {'legacy_settings': self.env.company}
 

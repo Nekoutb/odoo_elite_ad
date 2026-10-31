@@ -71,7 +71,10 @@ class TestHandling(TransactionCase):
             'name': "AFB handling", 'type': 'bank', 'code': 'HAFB'})
         cls.holding = give_holding_account(cls.bank)
         env['clearance.payment.channel'].create({
-            'name': "CAISSE HANDLING", 'journal_id': cls.till.id})
+            'name': "CAISSE HANDLING", 'journal_id': cls.till.id,
+            'contra_account_id': env['account.account'].create({
+                'code': 'H571101', 'name': "Caisse handling en transit",
+                'account_type': 'asset_current', 'reconcile': True}).id})
 
         cls.client = env['res.partner'].create({
             'name': "Client Handling", 'is_company': True,

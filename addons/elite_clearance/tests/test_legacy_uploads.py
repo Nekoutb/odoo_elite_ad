@@ -65,7 +65,13 @@ class TestLegacyUploads(TransactionCase):
             'name': "AFB test", 'type': 'bank', 'code': 'LAFB'})
         cls.holding = give_holding_account(cls.bank)
         Channel = env['clearance.payment.channel']
-        Channel.create({'name': "CAISSE SAGE TEST", 'journal_id': cls.till.id})
+        # a migrated till payment credits the till's account in transit,
+        # which the imported cash register clears (owner brief 31/10/2026)
+        cls.till_transit = env['account.account'].create({
+            'code': 'L571101', 'name': "Caisse principale en transit",
+            'account_type': 'asset_current', 'reconcile': True})
+        Channel.create({'name': "CAISSE SAGE TEST", 'journal_id': cls.till.id,
+                        'contra_account_id': cls.till_transit.id})
         Channel.create({'name': "AFB TEST", 'journal_id': cls.bank.id})
 
         cls.client = env['res.partner'].create({
@@ -474,7 +480,8 @@ class TestLegacyUploads(TransactionCase):
         self.assertEqual(debit.partner_id, self.vendor, "the vendor as partner")
         self.assertTrue(debit.reconciled, "the two 401 legs matched")
         credit = move.line_ids.filtered(lambda l: l.credit)
-        self.assertEqual(credit.account_id, self.till.default_account_id)
+        self.assertEqual(credit.account_id, self.till_transit,
+                         "the till in transit, never the till (brief 31/10)")
         self.assertFalse(old.accrual_move_id, "record_only recognises nothing")
         # a bank payment credits the bank's holding account
         bank = self._load_expense(file, 50000, 'settled', "FA-T10c",

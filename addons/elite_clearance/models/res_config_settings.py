@@ -67,6 +67,8 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.clearance_legacy_oop_account_id', readonly=False)
     clearance_oop_gain_account_id = fields.Many2one(
         related='company_id.clearance_oop_gain_account_id', readonly=False)
+    clearance_migration_suspense_account_id = fields.Many2one(
+        related='company_id.clearance_migration_suspense_account_id', readonly=False)
     clearance_oop_loss_account_id = fields.Many2one(
         related='company_id.clearance_oop_loss_account_id', readonly=False)
     clearance_vat_account_id = fields.Many2one(

@@ -89,6 +89,8 @@ class ClearanceSettingsWizard(models.TransientModel):
         related='company_id.clearance_legacy_oop_account_id', readonly=False)
     clearance_oop_gain_account_id = fields.Many2one(
         related='company_id.clearance_oop_gain_account_id', readonly=False)
+    clearance_migration_suspense_account_id = fields.Many2one(
+        related='company_id.clearance_migration_suspense_account_id', readonly=False)
     clearance_oop_loss_account_id = fields.Many2one(
         related='company_id.clearance_oop_loss_account_id', readonly=False)
     clearance_vat_account_id = fields.Many2one(
@@ -212,6 +214,7 @@ class ClearanceSettingsWizard(models.TransientModel):
         'clearance_sage_confirm_approver_ids',
         'clearance_legacy_oop_account_id',
         'clearance_oop_gain_account_id',
+        'clearance_migration_suspense_account_id',
         'clearance_oop_loss_account_id',
         'clearance_vat_account_id',
         # Handling and the disbursement series (owner, 20/10/2026)
